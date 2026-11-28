@@ -18,3 +18,7 @@ data/simulations/
 models/
 mlruns/
 sbi-logs/
+
+# IDE
+.idea/
+.vscode/

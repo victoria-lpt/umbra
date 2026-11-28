@@ -27,18 +27,30 @@ def _setup(verbose: bool = typer.Option(False, "--verbose", "-v")) -> None:
 def simulate(
     config: Path = DEFAULT_CONFIG,
     n: int | None = typer.Option(None, help="Override simulation.n_simulations"),
+    workers: int | None = typer.Option(None, help="Worker processes (0 = all cores)"),
+    seed: int | None = typer.Option(None, help="Override seed (use a new one for test sets)"),
     out: Path | None = None,
 ) -> None:
-    """Run the forward model and save (theta, x) pairs."""
+    """Run the forward model in parallel and save a ragged (theta, x) dataset."""
+    import time
+
     from umbra.simulation.dataset import build_dataset
     from umbra.simulation.nbody import ReboundSimulator
 
     cfg = load_config(config)
     n_sims = n or cfg.simulation.n_simulations
-    data = build_dataset(cfg, ReboundSimulator(), n_sims, np.random.default_rng(cfg.seed))
-    path = out or cfg.simulation.output_dir / f"sims_{n_sims}_seed{cfg.seed}.npz"
+    n_workers = cfg.simulation.n_workers if workers is None else workers
+    run_seed = cfg.seed if seed is None else seed
+    start = time.perf_counter()
+    data = build_dataset(cfg, ReboundSimulator(), n_sims, seed=run_seed, n_workers=n_workers)
+    elapsed = time.perf_counter() - start
+    path = out or cfg.simulation.output_dir / f"sims_{n_sims}_seed{run_seed}.npz"
     data.save(path)
-    typer.echo(f"saved {n_sims} simulations ({data.n_rejected} rejected) to {path}")
+    typer.echo(
+        f"saved {n_sims} simulations ({data.n_rejected} rejected) to {path}\n"
+        f"  {elapsed:.0f} s, {data.nbytes / 1e6:.1f} MB in RAM, "
+        f"{path.stat().st_size / 1e6:.1f} MB on disk, max {data.max_transits} transits/system"
+    )
 
 
 @app.command()
@@ -68,9 +80,11 @@ def validate(model: Path, data: Path, config: Path = DEFAULT_CONFIG) -> None:
     cfg = load_config(config)
     post = TrainedPosterior.load(model)
     test = SimulatedDataset.load(data)
-    k = min(cfg.validation.n_test, len(test.theta))
+    k = min(cfg.validation.n_test, len(test))
     n_s = cfg.validation.n_posterior_samples
-    ranks = sbc_ranks(test.theta[:k], test.x[:k], lambda x, n: post.sample(x, n), n_s)
+    x = test.dense(np.arange(k), post.width)
+    theta = test.theta[:k].astype(np.float64)
+    ranks = sbc_ranks(theta, x, post.sample_dense, n_s)
     levels = np.array([0.5, 0.68, 0.95])
     report = {
         "ks_pvalues": dict(

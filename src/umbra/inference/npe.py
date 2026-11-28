@@ -1,14 +1,22 @@
-"""Train and use an amortized neural posterior estimator with the `sbi` library."""
+"""Train and use an amortized neural posterior estimator.
+
+Uses sbi's density estimators and posterior class, but our own training
+loop: batches are padded on the fly from the ragged dataset, so RAM holds
+only real transits. This is what lets the training set grow to ~1e6 systems.
+"""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import copy
+import logging
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import torch
-from sbi.inference import NPE
+from numpy.typing import NDArray
+from sbi.inference import DirectPosterior
 from sbi.neural_nets import posterior_nn
 from sbi.utils import BoxUniform
 
@@ -16,7 +24,10 @@ from umbra.config import ExperimentConfig
 from umbra.domain import FloatArray
 from umbra.inference.embedding import TimingEmbedding
 from umbra.simulation.dataset import SimulatedDataset
+from umbra.simulation.features import F32Array, pad_batch
 from umbra.simulation.prior import THETA_NAMES, CompanionPrior
+
+log = logging.getLogger(__name__)
 
 
 def make_prior(cfg: ExperimentConfig) -> BoxUniform:
@@ -32,39 +43,122 @@ class TrainedPosterior:
     """Thin wrapper so callers never touch sbi/torch types directly."""
 
     posterior: Any
+    width: int
     theta_names: tuple[str, ...] = THETA_NAMES
+    history: list[dict[str, float]] = field(default_factory=list)
 
-    def sample(self, x: FloatArray, n: int, seed: int | None = None) -> FloatArray:
+    def sample_dense(self, x: F32Array, n: int, seed: int | None = None) -> FloatArray:
+        """Sample given one padded feature vector (as produced by pad_batch)."""
         if seed is not None:
             torch.manual_seed(seed)
         x_t = torch.as_tensor(x, dtype=torch.float32)
         samples = self.posterior.sample((n,), x=x_t, show_progress_bars=False)
         return np.asarray(samples.cpu().numpy(), dtype=np.float64)
 
+    def sample(
+        self, rows: F32Array, context: F32Array, n: int, seed: int | None = None
+    ) -> FloatArray:
+        """Sample given one system's ragged rows and context."""
+        x = pad_batch([rows], context[None, :], self.width)[0]
+        return self.sample_dense(x, n, seed)
+
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
-        torch.save({"posterior": self.posterior, "theta_names": self.theta_names}, path)
+        torch.save(
+            {
+                "posterior": self.posterior,
+                "width": self.width,
+                "theta_names": self.theta_names,
+                "history": self.history,
+            },
+            path,
+        )
 
     @classmethod
     def load(cls, path: Path) -> TrainedPosterior:
         blob = torch.load(path, weights_only=False)
-        return cls(posterior=blob["posterior"], theta_names=tuple(blob["theta_names"]))
+        return cls(
+            posterior=blob["posterior"],
+            width=int(blob["width"]),
+            theta_names=tuple(blob["theta_names"]),
+            history=list(blob["history"]),
+        )
+
+
+def _batches(indices: NDArray[np.int64], size: int) -> list[NDArray[np.int64]]:
+    return [indices[i : i + size] for i in range(0, len(indices), size)]
+
+
+def _tensors(data: SimulatedDataset, idx: NDArray[np.int64], width: int) -> tuple[Any, Any]:
+    theta = torch.from_numpy(np.ascontiguousarray(data.theta[idx]))
+    x = torch.from_numpy(data.dense(idx, width))
+    return theta, x
 
 
 def train_npe(cfg: ExperimentConfig, data: SimulatedDataset) -> TrainedPosterior:
+    tc = cfg.training
+    width = cfg.observation.max_transits
+    if data.max_transits > width:
+        raise ValueError(f"dataset has {data.max_transits} transits > max_transits={width}")
     torch.manual_seed(cfg.seed)
-    embedding = TimingEmbedding(
-        max_transits=cfg.observation.max_transits, out_dim=cfg.training.embedding_dim
+    rng = np.random.default_rng(cfg.seed)
+
+    perm = rng.permutation(len(data))
+    n_val = max(1, int(len(data) * tc.validation_fraction))
+    val_idx, train_idx = perm[:n_val], perm[n_val:]
+
+    # z_score_x="none": features are already scaled, and z-scoring padded zeros
+    # would mix padding into the statistics. theta is z-scored from a probe batch.
+    build = posterior_nn(
+        model=tc.density_estimator,
+        embedding_net=TimingEmbedding(max_transits=width, out_dim=tc.embedding_dim),
+        z_score_x="none",
     )
-    estimator = posterior_nn(model=cfg.training.density_estimator, embedding_net=embedding)
-    inference = NPE(prior=make_prior(cfg), density_estimator=estimator)
-    inference.append_simulations(
-        torch.as_tensor(data.theta, dtype=torch.float32),
-        torch.as_tensor(data.x, dtype=torch.float32),
-    )
-    net = inference.train(
-        training_batch_size=cfg.training.batch_size,
-        learning_rate=cfg.training.learning_rate,
-        max_num_epochs=cfg.training.max_epochs,
-    )
-    return TrainedPosterior(posterior=inference.build_posterior(net))
+    probe = rng.choice(train_idx, size=min(2048, len(train_idx)), replace=False)
+    estimator = build(*_tensors(data, probe, width))
+    optimizer = torch.optim.Adam(estimator.parameters(), lr=tc.learning_rate)
+
+    best_loss, best_state, stale = float("inf"), copy.deepcopy(estimator.state_dict()), 0
+    history: list[dict[str, float]] = []
+    for epoch in range(1, tc.max_epochs + 1):
+        estimator.train()
+        train_sum = 0.0
+        for idx in _batches(rng.permutation(train_idx), tc.batch_size):
+            theta, x = _tensors(data, idx, width)
+            loss = estimator.loss(theta, condition=x).mean()
+            optimizer.zero_grad()
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(estimator.parameters(), max_norm=5.0)
+            optimizer.step()
+            train_sum += loss.item() * len(idx)
+
+        estimator.eval()
+        val_sum = 0.0
+        with torch.no_grad():
+            for idx in _batches(val_idx, tc.batch_size):
+                theta, x = _tensors(data, idx, width)
+                val_sum += estimator.loss(theta, condition=x).sum().item()
+        record = {
+            "epoch": float(epoch),
+            "train_loss": train_sum / len(train_idx),
+            "val_loss": val_sum / len(val_idx),
+        }
+        history.append(record)
+        log.info("epoch %d  train %.4f  val %.4f", epoch, record["train_loss"], record["val_loss"])
+
+        if record["val_loss"] < best_loss - 1e-4:
+            best_loss, best_state, stale = (
+                record["val_loss"],
+                copy.deepcopy(estimator.state_dict()),
+                0,
+            )
+        else:
+            stale += 1
+            if stale >= tc.patience:
+                log.info("early stop at epoch %d (best val %.4f)", epoch, best_loss)
+                break
+
+    estimator.load_state_dict(best_state)
+    estimator.eval()
+    posterior = DirectPosterior(posterior_estimator=estimator, prior=make_prior(cfg))
+    return TrainedPosterior(posterior=posterior, width=width, history=history)

@@ -56,7 +56,8 @@ class ObservationConfig(_Strict):
 
 class SimulationConfig(_Strict):
     n_simulations: int = Field(gt=0)
-    batch_size: int = Field(gt=0)
+    chunk_size: int = Field(gt=0)
+    n_workers: int = Field(ge=0, description="0 = all CPU cores")
     output_dir: Path
 
 
@@ -66,6 +67,8 @@ class TrainingConfig(_Strict):
     max_epochs: int = Field(gt=0)
     batch_size: int = Field(gt=0)
     learning_rate: float = Field(gt=0)
+    validation_fraction: float = Field(gt=0.0, lt=1.0)
+    patience: int = Field(gt=0)
     output_dir: Path
 
 

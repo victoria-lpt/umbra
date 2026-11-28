@@ -1,52 +1,66 @@
-"""Encode variable-length timing data as a fixed-size vector for the network.
+"""Encode timing data for the network.
 
-Layout of x (length = max_transits * N_CHANNELS + N_CONTEXT):
+Storage is *ragged*: each system keeps only its real transits, as rows of
+N_ROW_CHANNELS float32 values, plus a small context vector. Padding to a
+fixed width happens per training batch (`pad_batch`), so RAM scales with the
+number of transits actually observed, not with the worst case.
 
-    per-transit block, zero-padded to max_transits rows, flattened row-major:
+Dense layout produced by `pad_batch` (what the embedding network reads),
+length = width * N_CHANNELS + N_CONTEXT:
+
+    per-transit block, zero-padded to `width` rows, flattened row-major:
         [time_frac, asinh(O-C minutes), log(sigma minutes), mask]
     context:
         [log(period_b_days), stellar_mass_msun]
-
-The embedding network (umbra.inference.embedding) un-flattens this and pools
-over the masked rows, so the result is invariant to padding and to gaps.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 import numpy as np
+from numpy.typing import NDArray
 
 from umbra.domain import FloatArray, TimingResiduals
 
-N_CHANNELS = 4
+N_ROW_CHANNELS = 3  # stored per transit
+N_CHANNELS = N_ROW_CHANNELS + 1  # + mask, added when padding
 N_CONTEXT = 2
 MINUTES_PER_DAY = 1440.0
 
-
-def feature_dim(max_transits: int) -> int:
-    return max_transits * N_CHANNELS + N_CONTEXT
+F32Array = NDArray[np.float32]
 
 
-def encode(
-    residuals: TimingResiduals,
-    context: FloatArray,
-    *,
-    t_ref: float,
-    span_days: float,
-    max_transits: int,
-) -> FloatArray:
-    n = len(residuals.epochs)
-    if n > max_transits:
-        raise ValueError(f"{n} transits exceeds max_transits={max_transits}; raise it in config")
-    block = np.zeros((max_transits, N_CHANNELS))
-    block[:n, 0] = (residuals.times_bjd - t_ref) / span_days
-    block[:n, 1] = np.arcsinh(residuals.oc_days * MINUTES_PER_DAY)
-    block[:n, 2] = np.log(residuals.sigma_days * MINUTES_PER_DAY)
-    block[:n, 3] = 1.0
-    ctx = np.array([np.log(context[0]), context[1]])
-    return np.concatenate([block.ravel(), ctx])
+def feature_dim(width: int) -> int:
+    return width * N_CHANNELS + N_CONTEXT
 
 
-def decode_block(x: FloatArray, max_transits: int) -> tuple[FloatArray, FloatArray]:
-    """Inverse of the layout above (used by tests and diagnostics)."""
-    block = x[: max_transits * N_CHANNELS].reshape(max_transits, N_CHANNELS)
-    return block, x[max_transits * N_CHANNELS :]
+def encode_rows(residuals: TimingResiduals, *, t_ref: float, span_days: float) -> F32Array:
+    """Per-transit features, shape (n_transits, N_ROW_CHANNELS), float32."""
+    rows = np.empty((len(residuals.epochs), N_ROW_CHANNELS), dtype=np.float32)
+    rows[:, 0] = (residuals.times_bjd - t_ref) / span_days
+    rows[:, 1] = np.arcsinh(residuals.oc_days * MINUTES_PER_DAY)
+    rows[:, 2] = np.log(residuals.sigma_days * MINUTES_PER_DAY)
+    return rows
+
+
+def encode_context(context: FloatArray) -> F32Array:
+    """Context features: [log(period_b_days), stellar_mass_msun], float32."""
+    return np.array([np.log(context[0]), context[1]], dtype=np.float32)
+
+
+def pad_batch(rows: Sequence[F32Array], contexts: F32Array, width: int) -> F32Array:
+    """Build the dense (batch, feature_dim(width)) array the network expects."""
+    batch = np.zeros((len(rows), width, N_CHANNELS), dtype=np.float32)
+    for i, r in enumerate(rows):
+        if len(r) > width:
+            raise ValueError(f"{len(r)} transits exceeds width={width}; raise max_transits")
+        batch[i, : len(r), :N_ROW_CHANNELS] = r
+        batch[i, : len(r), N_ROW_CHANNELS] = 1.0
+    return np.concatenate([batch.reshape(len(rows), -1), contexts], axis=1)
+
+
+def decode_block(x: FloatArray | F32Array, width: int) -> tuple[FloatArray, FloatArray]:
+    """Split one dense vector back into (rows block, context). For tests/diagnostics."""
+    block = np.asarray(x[: width * N_CHANNELS], dtype=np.float64).reshape(width, N_CHANNELS)
+    return block, np.asarray(x[width * N_CHANNELS :], dtype=np.float64)

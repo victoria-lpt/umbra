@@ -55,8 +55,8 @@ flowchart LR
         PR["prior.py<br/>θ, context"]
         NB["nbody.py<br/>REBOUND transit times"]
         OB["observe.py<br/>windows, gaps, noise"]
-        FE["features.py<br/>fixed-size x"]
-        DS["dataset.py<br/>(θ, x) pairs"]
+        FE["features.py<br/>ragged rows, per-batch padding"]
+        DS["dataset.py<br/>parallel build, ragged float32"]
     end
 
     subgraph INF["inference/ — ML (torch, sbi)"]
@@ -128,11 +128,31 @@ uv run pytest -m "not slow and not ml and not network"
 
 ```bash
 uv sync --extra dev --extra ml --extra data   # full stack
-uv run umbra simulate --n 2000                # small smoke-test dataset
+uv run umbra simulate --n 2000                # ~30 s on 16 cores
 uv run umbra train data/simulations/sims_2000_seed42.npz
-uv run umbra simulate --n 300 --out data/simulations/test.npz
-uv run umbra validate models/posterior.pt data/simulations/test.npz
+uv run umbra simulate --n 300 --seed 1001     # test set: MUST use a different seed
+uv run umbra validate models/posterior.pt data/simulations/sims_300_seed1001.npz
 ```
+
+> Simulation chunks are seeded by `(seed, chunk index)`, so a test set made with
+> the training seed would repeat the first training systems and make the
+> calibration check meaningless. Always pass a new `--seed` for test data.
+
+## Performance and memory
+
+Measured on a 16-core laptop CPU, no GPU:
+
+| Stage | Cost |
+|---|---|
+| Simulation | ~0.2 s CPU per system, spread over all cores (`--workers`, default all). 2k systems: 30 s; 100k: ~25 min; 1M: ~4 h |
+| Dataset in RAM | ~1 KB per system (ragged float32, only real transits). 1M systems ≈ 1 GB |
+| Dataset on disk | ~0.7 KB per system (compressed `.npz`) |
+| Training RAM | ~2 GB, set by PyTorch plus one batch, so it does **not** grow with dataset size. Lower `training.batch_size` to reduce it |
+| Training time | ~4 s per epoch per 2k systems on CPU; early stopping (`training.patience`) ends runs once validation loss stops improving |
+
+How it works: simulations are stored ragged (`rows` + `offsets`) and padded to
+`observation.max_transits` only one training batch at a time
+(`SimulatedDataset.dense`). Parallel runs are bit-identical for any worker count.
 
 ## Project layout
 
@@ -160,8 +180,8 @@ umbra/
    resonant TTVs; add a comparison against the analytic near-resonant formula of
    Lithwick, Xie & Wu (2012).
 3. **Small NPE end to end** (≈10k simulations) and pass the calibration checks.
-4. **Scale up** (≈10⁶ simulations; add a TTVFast backend), check degenerate cases
-   return multi-modal posteriors.
+4. **Scale up** (≈10⁶ simulations, ~4 h on 16 cores; a TTVFast backend would cut
+   this further), check degenerate cases return multi-modal posteriors.
 5. **Benchmark against MCMC / nested sampling** on 3–5 published systems
    (Kepler-88, Kepler-396, Kepler-51).
 6. **Apply** to the new TTV signals in the 2025 MNRAS and Nabbie 2026 catalogs.

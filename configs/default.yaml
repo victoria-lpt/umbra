@@ -24,7 +24,8 @@ observation:
 
 simulation:
   n_simulations: 100000
-  batch_size: 1000
+  chunk_size: 250          # simulations per worker task (also the unit of reproducibility)
+  n_workers: 0             # 0 = use every CPU core
   output_dir: data/simulations
 
 training:
@@ -33,6 +34,8 @@ training:
   max_epochs: 200
   batch_size: 512
   learning_rate: 5.0e-4
+  validation_fraction: 0.1
+  patience: 20             # epochs without validation improvement before stopping
   output_dir: models
 
 validation:

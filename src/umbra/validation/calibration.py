@@ -9,6 +9,7 @@ main thing that separates a trustworthy SBI result from a pretty plot.
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
@@ -16,11 +17,11 @@ from scipy import stats
 
 from umbra.domain import FloatArray
 
-Sampler = Callable[[FloatArray, int], FloatArray]
+Sampler = Callable[[NDArray[Any], int], FloatArray]
 
 
 def sbc_ranks(
-    theta_true: FloatArray, x: FloatArray, sampler: Sampler, n_samples: int
+    theta_true: FloatArray, x: NDArray[Any], sampler: Sampler, n_samples: int
 ) -> NDArray[np.int64]:
     """Rank of each true parameter among n_samples posterior draws.
 

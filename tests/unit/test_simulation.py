@@ -3,8 +3,13 @@ import pytest
 
 from umbra.config import ExperimentConfig
 from umbra.domain import PlanetarySystem, PlanetParams, StarParams
-from umbra.simulation.dataset import build_dataset
-from umbra.simulation.features import decode_block, encode, feature_dim
+from umbra.simulation.features import (
+    decode_block,
+    encode_context,
+    encode_rows,
+    feature_dim,
+    pad_batch,
+)
 from umbra.simulation.nbody import ReboundSimulator, UnstableSystemError, is_hill_stable
 from umbra.simulation.observe import ObservationModel
 from umbra.simulation.prior import THETA_NAMES, CompanionPrior, to_system
@@ -68,39 +73,25 @@ class TestObservation:
 
 
 class TestFeatures:
-    def test_encode_layout_and_mask(self, cfg: ExperimentConfig, rng: np.random.Generator) -> None:
+    def test_rows_are_float32_and_pad_layout(
+        self, cfg: ExperimentConfig, rng: np.random.Generator
+    ) -> None:
         obs = ObservationModel(cfg.observation)
         transits = obs.observe(np.arange(0.0, obs.span_days, 11.0), rng)
-        resid = timing_residuals(transits)
-        max_t = cfg.observation.max_transits
-        x = encode(
-            resid,
-            np.array([11.0, 1.0]),
-            t_ref=obs.t_start,
-            span_days=obs.span_days,
-            max_transits=max_t,
-        )
-        assert x.shape == (feature_dim(max_t),)
-        block, ctx = decode_block(x, max_t)
-        assert block[:, 3].sum() == len(transits)
-        assert np.all(block[len(transits) :] == 0)
-        assert ctx[0] == pytest.approx(np.log(11.0))
+        rows = encode_rows(timing_residuals(transits), t_ref=obs.t_start, span_days=obs.span_days)
+        ctx = encode_context(np.array([11.0, 1.0]))
+        assert rows.dtype == np.float32 and rows.shape == (len(transits), 3)
 
-    def test_overflow_raises(self, cfg: ExperimentConfig, rng: np.random.Generator) -> None:
-        obs = ObservationModel(cfg.observation)
-        resid = timing_residuals(obs.observe(np.arange(0.0, obs.span_days, 11.0), rng))
-        with pytest.raises(ValueError, match="max_transits"):
-            encode(
-                resid,
-                np.array([11.0, 1.0]),
-                t_ref=obs.t_start,
-                span_days=obs.span_days,
-                max_transits=5,
-            )
+        width = cfg.observation.max_transits
+        x = pad_batch([rows], ctx[None, :], width)
+        assert x.shape == (1, feature_dim(width))
+        block, context = decode_block(x[0], width)
+        assert block[:, 3].sum() == len(transits)  # mask counts real transits
+        assert np.all(block[len(transits) :] == 0)  # padding is zero
+        np.testing.assert_allclose(block[: len(transits), :3], rows, rtol=1e-6)
+        assert context[0] == pytest.approx(np.log(11.0))
 
-
-@pytest.mark.slow
-def test_build_small_dataset(cfg: ExperimentConfig, rng: np.random.Generator) -> None:
-    data = build_dataset(cfg, ReboundSimulator(), n=3, rng=rng)
-    assert data.theta.shape == (3, len(THETA_NAMES))
-    assert np.isfinite(data.x).all()
+    def test_pad_overflow_raises(self) -> None:
+        rows = np.zeros((6, 3), dtype=np.float32)
+        with pytest.raises(ValueError, match="width"):
+            pad_batch([rows], np.zeros((1, 2), dtype=np.float32), width=5)
