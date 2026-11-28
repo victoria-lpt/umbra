@@ -208,18 +208,52 @@ umbra/
 
 ## Roadmap
 
-1. ✅ **Reproduce published timings.** Kepler-88 b: 122 transits measured, matching
-   Holczer et al. 2016 to a median 2.6 min (within errors). See [Real data](#real-data-kepler-88).
-2. **Trust the simulator.** Unit tests already check the no-companion limit and
-   resonant TTVs; add a comparison against the analytic near-resonant formula of
-   Lithwick, Xie & Wu (2012).
-3. **Small NPE end to end** (≈10k simulations) and pass the calibration checks.
-4. **Scale up** (≈10⁶ simulations, ~4 h on 16 cores; a TTVFast backend would cut
-   this further), check degenerate cases return multi-modal posteriors.
-5. **Benchmark against MCMC / nested sampling** on 3–5 published systems
-   (Kepler-88, Kepler-396, Kepler-51).
-6. **Apply** to the new TTV signals in the 2025 MNRAS and Nabbie 2026 catalogs.
-7. **Release** the model and posterior catalog on Hugging Face with a model card.
+### Done
+
+- ✅ **Reproduce published timings.** Kepler-88 b: 122 transits measured, matching
+  Holczer et al. 2016 to a median 2.6 min (within errors). See [Real data](#real-data-kepler-88).
+- ✅ **Calibrated NPE end to end** on a targeted config, gated by coverage checks
+  (`umbra validate` → `run.json` → `umbra infer` refuses uncalibrated models).
+- ✅ **Fast simulator:** TTVFast backend (~25× faster), angle convention verified
+  against REBOUND; 60k systems in ~20 s on 16 cores.
+- ✅ **Realism:** measured per-transit timing errors, eccentric transiting planet,
+  mean-vs-osculating period handled explicitly.
+- ✅ **Posterior-guided TESS search** (forecast → stack at predicted times →
+  empirical false-alarm probability).
+- ✅ **Web UI** (`umbra ui`) and run records with progress/ETA.
+
+### Planned
+
+**Science**
+
+1. **Transit duration variations as an extra input.** Durations are already fitted
+   per transit; feeding them to the network helps break the mass–eccentricity
+   degeneracy that timing alone leaves.
+2. **Sequential NPE for single targets.** A few simulation rounds focused on one
+   system: sharper posteriors from ~10× fewer simulations.
+3. **Periodic angles.** Parametrise ω and mean anomaly as (cos, sin) pairs so the
+   flow handles the 0/2π wrap-around cleanly.
+4. **Trusting the simulator.** Compare against the analytic near-resonant TTV
+   formula (Lithwick, Xie & Wu 2012); reconcile the ~6 min REBOUND/TTVFast
+   difference for Jupiter-mass companions (period → semi-major-axis mass convention).
+5. **Richer systems.** Slow-trend nuisance for distant third bodies (e.g. Kepler-88 d),
+   mutual inclinations, then three-planet systems.
+6. **Benchmark against MCMC / nested sampling** on Kepler-88, Kepler-396 and
+   Kepler-51: same posterior, minutes instead of days.
+7. **Brighter TESS targets.** Use the guided search where TESS per-transit SNR is
+   higher, to extend baselines to 15 years.
+8. **Catalog run.** Apply to the ~260 KOIs with significant TTVs in Holczer et al.
+   2016 and to the new signals in the 2025 MNRAS and Nabbie et al. 2026 catalogs.
+9. **Release** the model and posterior catalog on Hugging Face (model card + dataset).
+
+**Engineering**
+
+10. **UI:** start simulate/train jobs from the Models page with live progress; host
+    a read-only demo on Hugging Face Spaces.
+11. **Data versioning:** checksums (DVC or a manifest) for `data/` and released models.
+12. **Docs site:** mkdocs-material on GitHub Pages, built from this README and docstrings.
+13. **Tests:** property-based tests (Hypothesis) for features and ephemeris fitting;
+    minimum coverage threshold in CI.
 
 ## Known simplifications (on purpose, for now)
 
