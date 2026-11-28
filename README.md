@@ -126,8 +126,13 @@ results disagree with simulations.
 | `period_ratio` | P_companion / P_transiting (> 1) |
 | `ecc_c`, `omega_c`, `mean_anomaly_c` | companion orbit shape and phase |
 | `log10_mass_b_earth` | transiting planet mass (nuisance parameter) |
+| `ecc_b`, `omega_b` | transiting planet orbit (optional nuisance: `prior.transiting_eccentricity`) |
+| `period_b_offset` | osculating / mean period − 1 of the transiting planet (derived, inferred) |
 
-Context (observed, fed to the network as part of x): transiting period, stellar mass.
+Context (observed, fed to the network as part of x): the transiting planet's
+**mean** period fitted to the transit times, and stellar mass. Simulations use
+the same observable (not the N-body input period), so real and simulated inputs
+match; `period_b_offset` lets posterior draws be re-simulated exactly.
 Sampling the context in training is what makes one network work for every system.
 
 ## Quick start
@@ -149,11 +154,100 @@ uv run umbra validate models/posterior.pt data/simulations/sims_300_seed1001.npz
 > the training seed would repeat the first training systems and make the
 > calibration check meaningless. Always pass a new `--seed` for test data.
 
+## Real data: Kepler-88
+
+Kepler-88 b (KOI-142.01) is the "king of TTVs": its transits arrive up to
+**12 hours** early or late. The cause, Kepler-88 c, never transits; it was
+found from these timings alone (Nesvorný et al. 2013). That makes it the
+honest test: **can umbra recover a known hidden planet from real Kepler data,
+without being told the answer?** The companion prior is broad (0.3–1000 M⊕,
+period ratio 1.2–3.5); published values are used only for comparison.
+
+### 1. Measuring transit times from real light curves
+
+```bash
+uv run umbra measure "KOI-142 b" --koi 142.01 --mission kepler --out examples/data/kepler88b.ecsv
+```
+
+![Measured O−C of Kepler-88 b](docs/images/kepler88_oc.png)
+
+**122 transits** measured from 18 quarters of Kepler long-cadence data
+(7 MB download, 260 MB peak RAM, ~1 min). Against the published catalogue of
+Holczer et al. 2016 the median difference is **2.6 min**, within the
+**3.7 min** median timing error. A matched-filter search finds each transit
+even when it is hours off schedule:
+
+![Three measured transits with fits](docs/images/kepler88_transits.png)
+
+### 2. Training a targeted, calibrated model
+
+```bash
+uv run umbra simulate --config configs/kepler88.yaml                 # 60k systems, 20 s
+uv run umbra simulate --config configs/kepler88.yaml --n 300 --seed 1088
+uv run umbra train data/simulations/sims_60000_seed88.npz --config configs/kepler88.yaml
+uv run umbra validate models/kepler88/posterior.pt data/simulations/sims_300_seed1088.npz \
+    --config configs/kepler88.yaml --plot docs/images/kepler88_calibration.png
+```
+
+| Step | Time | Peak RAM |
+|---|---|---|
+| Simulate 60,000 systems (TTVFast, 16 cores) | 20 s | 0.3 GB |
+| Train (137 epochs, early stopping) | 37 min | 0.9 GB |
+| Validate on 300 held-out systems | 9 s | 0.5 GB |
+
+The calibration gate passed: on systems the network never saw, the 50% / 68% /
+95% credible intervals contain the truth 45–55% / 65–73% / 94–98% of the time,
+for all 9 parameters.
+
+![Calibration: empirical vs nominal coverage](docs/images/kepler88_calibration.png)
+
+### 3. Result: the hidden planet
+
+```bash
+uv run umbra infer models/kepler88/posterior.pt examples/data/kepler88b.ecsv --config configs/kepler88.yaml
+uv run python examples/kepler88.py      # all figures + examples/data/kepler88_results.json
+```
+
+![Posterior for the hidden planet vs published Kepler-88 c](docs/images/kepler88_posterior.png)
+
+| | umbra (median, 68%) | Published Kepler-88 c |
+|---|---|---|
+| Mass | **204 M⊕** (62–580) | 214 M⊕ |
+| Period ratio P_c/P_b | three modes: ≈2.04, ≈2.5, ≈3.05 | 2.033 |
+| Eccentricity | 0.17 (0.07–0.26) | 0.057 |
+
+**What this shows:**
+
+- **The mass is recovered** from timings alone: 204 vs 214 M⊕.
+- **The period ratio is multi-modal, and that is physics, not noise.** The
+  three modes sit near the 2:1, 5:2 and 3:1 resonances, and all three produce
+  the same ~670-day TTV super-period that the data show (681 d for the
+  published 2:1 configuration). This is the TTV degeneracy described above;
+  a single best-fit number would hide it. Telling the modes apart needs extra
+  information (transit durations, radial velocities, or a sharper fit).
+- **Calibrated is not the same as sharp.** The posterior is honest but broad:
+  forecasts from posterior draws miss individual transits by ~5–10 h rms, while
+  the data constrain them to minutes. An amortized network trained on a broad
+  prior with 60k simulations does not extract all the information in 122 precise
+  timings. That is exactly what sequential inference (roadmap) is for.
+
+![Posterior predictive check on the Kepler data](docs/images/kepler88_predictive.png)
+
+### 4. TESS: honest negative result
+
+TESS observed Kepler-88 in 8 sectors (2021–2024), but each 2-minute point has
+~5,800 ppm noise against a 1,480 ppm transit: **per-transit SNR ≈ 3**. A blind
+search finds 0 of 21 transits, and blind stacking per season peaks at Δχ² ≈ 12
+(threshold 25). The posterior-guided stack (`umbra.timing.stacked`) needs the
+forecast to narrow the search; with today's ±120–150 h forecast it cannot yet,
+so the example reports the seasons as not guided. A sharper posterior would
+change that.
+
 ## Web UI
 
 ```bash
 uv sync --extra dev --extra ml --extra data --extra plots --extra fast --extra ui
-uv run umbra ui            # opens http://localhost:8501
+uv run umbra ui            # http://localhost:8501, this machine only (--address 0.0.0.0 to share)
 ```
 
 | Page | What it does |

@@ -203,6 +203,12 @@ def main() -> None:
         for s in summarize(samples, post.theta_names)
     }
     m_c, p_c = 10 ** samples[:, 0], samples[:, 1] * period
+    ratio = samples[:, 1]
+    hist, edges = np.histogram(ratio, bins=np.arange(1.2, 3.52, 0.02))
+    results["period_ratio_mode"] = round(float(edges[np.argmax(hist)] + 0.01), 3)
+    results["posterior_mass_near_published_ratio"] = round(
+        float(np.mean(np.abs(ratio - truths["period_ratio"]) < 0.04)), 3
+    )
     results |= {
         "posterior_median_68": summary,
         "mass_c_earth": [round(float(np.percentile(m_c, q)), 1) for q in (50, 16, 84)],
@@ -238,6 +244,7 @@ def main() -> None:
         make_simulator(cfg.simulation.backend),
         args.draws,
         np.random.default_rng(1),
+        match_until=float(measured.times_bjd.max()),
     )
     epochs = np.arange(pred.first_epoch, pred.first_epoch + pred.times.shape[1])
     kep = epochs <= measured.epochs.max() + 1
@@ -304,7 +311,7 @@ def main() -> None:
         extra=extra,
         title="Forecast into the TESS era from Kepler-only posterior",
     )
-    (OUT_DATA / "kepler88_results.json").write_text(json.dumps(results, indent=2))
+    (OUT_DATA / "kepler88_results.json").write_text(json.dumps(results, indent=2) + "\n")
     print(json.dumps(results, indent=2))
     print(f"figures written to {args.images}/")
 

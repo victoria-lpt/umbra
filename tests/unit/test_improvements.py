@@ -165,3 +165,11 @@ def test_predictive_times_aligns_epochs() -> None:
     )
     e = pred.first_epoch + 3
     assert np.nanmedian(pred.for_epoch(e)) == pytest.approx(1000.3 + e * 10.95, abs=0.01)
+
+
+def test_system_from_posterior_handles_models_without_offset() -> None:
+    from umbra.simulation.prior import system_from_posterior
+
+    theta = np.array([2.0, 2.0, 0.05, 1.0, 2.0, 1.0])
+    system = system_from_posterior(theta, CORE_THETA_NAMES, 10.95, 1.0, 0.0)
+    assert system.transiting.period_days == pytest.approx(10.95)

@@ -92,12 +92,24 @@ class CompanionPrior:
         return theta, context
 
 
+def mean_anomaly_at_transit(ecc: float, omega: float) -> float:
+    """Mean anomaly at mid-transit for an observer along +x (true longitude 0).
+
+    Transit happens at true anomaly f = -omega. For a circular orbit this is
+    simply -omega; for eccentric orbits convert via the eccentric anomaly.
+    """
+    f = -omega
+    e_anom = 2.0 * np.arctan2(np.sqrt(1 - ecc) * np.sin(f / 2), np.sqrt(1 + ecc) * np.cos(f / 2))
+    return float((e_anom - ecc * np.sin(e_anom)) % TWO_PI)
+
+
 def to_system(theta: FloatArray, context: FloatArray, phase_b: float = 0.0) -> PlanetarySystem:
     """Map *sampled* (theta, context) to a physical two-planet system.
 
     context[0] is the osculating period used by the N-body code. phase_b is
-    the transiting planet's mean anomaly at t=0 (for a circular orbit,
-    0 = mid-transit). theta may carry the optional (ecc_b, omega_b) pair.
+    the transiting planet's mean anomaly elapsed since mid-transit at t=0
+    (0 = transiting at t=0), for any eccentricity. theta may carry the optional
+    (ecc_b, omega_b) pair.
     """
     log_mc, p_ratio, ecc_c, omega_c, mean_c, log_mb = theta[:6]
     ecc_b, omega_b = (float(theta[6]), float(theta[7])) if len(theta) >= 8 else (0.0, 0.0)
@@ -107,7 +119,7 @@ def to_system(theta: FloatArray, context: FloatArray, phase_b: float = 0.0) -> P
         period_days=float(period_b),
         eccentricity=ecc_b,
         omega=omega_b,
-        mean_anomaly=phase_b,
+        mean_anomaly=float((mean_anomaly_at_transit(ecc_b, omega_b) + phase_b) % TWO_PI),
     )
     companion = PlanetParams(
         mass_earth=float(10**log_mc),
@@ -131,5 +143,7 @@ def system_from_posterior(
     """Rebuild the simulator input from one posterior draw (incl. derived params)."""
     idx = {n: i for i, n in enumerate(names)}
     sampled = np.array([theta_full[i] for n, i in idx.items() if n not in DERIVED_NAMES])
-    p_osc = period_b_mean * (1.0 + float(theta_full[idx["period_b_offset"]]))
+    # Models trained before the offset existed: assume osculating == mean period.
+    offset = float(theta_full[idx["period_b_offset"]]) if "period_b_offset" in idx else 0.0
+    p_osc = period_b_mean * (1.0 + offset)
     return to_system(sampled, np.array([p_osc, stellar_mass]), phase_b=phase_b)

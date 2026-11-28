@@ -284,7 +284,13 @@ def infer(
 
 
 @app.command()
-def ui(port: int = 8501, headless: bool = False) -> None:
+def ui(
+    port: int = 8501,
+    headless: bool = False,
+    address: str = typer.Option(
+        "localhost", help="Bind address. Default: this machine only; 0.0.0.0 shares on the network"
+    ),
+) -> None:
     """Launch the web UI (needs the [ui] extra). Run from the project root."""
     import subprocess
     import sys
@@ -298,6 +304,8 @@ def ui(port: int = 8501, headless: bool = False) -> None:
         str(app_path),
         "--server.port",
         str(port),
+        "--server.address",
+        address,
         "--browser.gatherUsageStats",
         "false",
     ]

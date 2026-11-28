@@ -428,6 +428,7 @@ def _predictive(
             make_simulator(cfg.simulation.backend),
             draws,
             np.random.default_rng(1),
+            match_until=float(np.max(measured.times_bjd)),
         )
     epochs = np.arange(pred.first_epoch, pred.first_epoch + pred.times.shape[1])
     st.plotly_chart(

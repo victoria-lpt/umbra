@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -41,11 +41,20 @@ def predictive_times(
     simulator: TransitTimeSimulator,
     n_draws: int,
     rng: np.random.Generator,
+    match_until: float | None = None,
+    match_iterations: int = 2,
 ) -> PredictiveTimes:
     """Simulate transit times from t_ref to t_end for random posterior draws.
 
     period_b is the *mean* period measured from the data; each draw's
     osculating period is rebuilt from its inferred `period_b_offset`.
+
+    Mean-period matching: the network infers that offset only to ~0.1%, but
+    forecasting individual transits over hundreds of orbits needs ~0.01%. So
+    each draw's osculating period is rescaled until its simulated mean period
+    over the observed window [t_ref, match_until] equals period_b. This
+    conditions the forecast on the observed mean ephemeris; inference itself
+    is unchanged. Set match_iterations=0 to disable.
 
     Draws whose simulation is unstable are skipped. Each simulated transit is
     assigned the epoch nearest to it on the linear ephemeris (valid while
@@ -56,7 +65,17 @@ def predictive_times(
     for theta in samples[rng.choice(len(samples), size=n_draws, replace=False)]:
         system = system_from_posterior(theta, names, period_b, stellar_mass, phase_b)
         try:
-            rows.append(simulator.transit_times(system, t_end - t_ref) + t_ref)
+            times = simulator.transit_times(system, t_end - t_ref) + t_ref
+            for _ in range(match_iterations):
+                window = times[times <= (match_until or t_end)]
+                p_sim = float(np.polyfit(np.arange(len(window)), window, 1)[0])
+                planets = list(system.planets)
+                scale = period_b / p_sim
+                planets[0] = replace(planets[0], period_days=planets[0].period_days * scale)
+                planets[1] = replace(planets[1], period_days=planets[1].period_days * scale)
+                system = replace(system, planets=tuple(planets))
+                times = simulator.transit_times(system, t_end - t_ref) + t_ref
+            rows.append(times)
         except UnstableSystemError:
             continue
     if not rows:
