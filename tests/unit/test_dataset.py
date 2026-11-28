@@ -77,7 +77,8 @@ def test_parallel_build_is_deterministic(cfg: ExperimentConfig) -> None:
     )
     one = build_dataset(small, _ConstantSimulator(), n=10, seed=7, n_workers=1)
     two = build_dataset(small, _ConstantSimulator(), n=10, seed=7, n_workers=2)
-    assert len(one) == 10 and one.theta.shape[1] == len(THETA_NAMES)
+    assert len(one) == 10 and one.theta.shape[1] == len(THETA_NAMES) + 1  # + derived offset
+    np.testing.assert_allclose(one.theta[:, -1], 0.0, atol=1e-6)  # no TTVs -> mean = osc
     np.testing.assert_array_equal(one.theta, two.theta)
     np.testing.assert_array_equal(one.rows, two.rows)
     other_seed = build_dataset(small, _ConstantSimulator(), n=10, seed=8, n_workers=1)

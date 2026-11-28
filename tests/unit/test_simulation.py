@@ -32,8 +32,8 @@ class TestPrior:
         for _ in range(100):
             theta, ctx = prior.sample(rng)
             assert theta.shape == (len(THETA_NAMES),)
-            assert np.all(theta >= prior.theta_bounds.low)
-            assert np.all(theta <= prior.theta_bounds.high)
+            assert np.all(theta >= prior.sampled_bounds.low)
+            assert np.all(theta <= prior.sampled_bounds.high)
             system = to_system(theta, ctx)
             assert system.planets[1].period_days > system.planets[0].period_days
 

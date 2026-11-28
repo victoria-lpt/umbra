@@ -1,4 +1,4 @@
-"""Command-line entry point: `umbra simulate | train | validate`."""
+"""Command-line entry point: `umbra simulate | train | validate | measure | infer`."""
 
 from __future__ import annotations
 
@@ -35,19 +35,21 @@ def simulate(
     import time
 
     from umbra.simulation.dataset import build_dataset
-    from umbra.simulation.nbody import ReboundSimulator
+    from umbra.simulation.nbody import make_simulator
 
     cfg = load_config(config)
     n_sims = n or cfg.simulation.n_simulations
     n_workers = cfg.simulation.n_workers if workers is None else workers
     run_seed = cfg.seed if seed is None else seed
     start = time.perf_counter()
-    data = build_dataset(cfg, ReboundSimulator(), n_sims, seed=run_seed, n_workers=n_workers)
+    simulator = make_simulator(cfg.simulation.backend)
+    data = build_dataset(cfg, simulator, n_sims, seed=run_seed, n_workers=n_workers)
     elapsed = time.perf_counter() - start
     path = out or cfg.simulation.output_dir / f"sims_{n_sims}_seed{run_seed}.npz"
     data.save(path)
     typer.echo(
-        f"saved {n_sims} simulations ({data.n_rejected} rejected) to {path}\n"
+        f"saved {n_sims} simulations ({data.n_rejected} rejected, "
+        f"{cfg.simulation.backend}) to {path}\n"
         f"  {elapsed:.0f} s, {data.nbytes / 1e6:.1f} MB in RAM, "
         f"{path.stat().st_size / 1e6:.1f} MB on disk, max {data.max_transits} transits/system"
     )
@@ -55,19 +57,59 @@ def simulate(
 
 @app.command()
 def train(data: Path, config: Path = DEFAULT_CONFIG, out: Path | None = None) -> None:
-    """Train the neural posterior estimator on saved simulations."""
+    """Train the neural posterior estimator; writes the model and its run record."""
+    import time
+
     from umbra.inference.npe import train_npe
+    from umbra.runrecord import environment, git_info, peak_rss_mb, sha256_file, write_record
     from umbra.simulation.dataset import SimulatedDataset
 
     cfg = load_config(config)
-    posterior = train_npe(cfg, SimulatedDataset.load(data))
+    dataset = SimulatedDataset.load(data)
+    start = time.perf_counter()
+    posterior = train_npe(cfg, dataset)
+    seconds = time.perf_counter() - start
     path = out or cfg.training.output_dir / "posterior.pt"
     posterior.save(path)
-    typer.echo(f"saved posterior to {path}")
+    hist = posterior.history
+    best = min(hist, key=lambda h: h["val_loss"])
+    rec = write_record(
+        path,
+        {
+            "config_file": str(config),
+            "config": cfg.model_dump(mode="json"),
+            "theta_names": list(posterior.theta_names),
+            "git": git_info(),
+            "data": {
+                "path": str(data),
+                "sha256": sha256_file(data),
+                "n_systems": len(dataset),
+                "n_rejected": dataset.n_rejected,
+                "max_transits": dataset.max_transits,
+            },
+            "training": {
+                "epochs": len(hist),
+                "best_epoch": int(best["epoch"]),
+                "best_val_loss": best["val_loss"],
+                "stopped_early": len(hist) < cfg.training.max_epochs,
+                "seconds": round(seconds, 1),
+                "peak_rss_mb": round(peak_rss_mb(), 1),
+            },
+            "environment": environment(),
+            "calibration": None,
+        },
+    )
+    typer.echo(f"saved posterior to {path}\nrun record: {rec}  (next: umbra validate)")
 
 
 @app.command()
-def validate(model: Path, data: Path, config: Path = DEFAULT_CONFIG) -> None:
+def validate(
+    model: Path,
+    data: Path,
+    config: Path = DEFAULT_CONFIG,
+    out: Path | None = typer.Option(None, help="Write the report as JSON"),
+    plot: Path | None = typer.Option(None, help="Write a coverage plot (needs [plots])"),
+) -> None:
     """Calibration report (SBC rank uniformity + interval coverage) on held-out sims."""
     from umbra.inference.npe import TrainedPosterior
     from umbra.simulation.dataset import SimulatedDataset
@@ -86,6 +128,12 @@ def validate(model: Path, data: Path, config: Path = DEFAULT_CONFIG) -> None:
     theta = test.theta[:k].astype(np.float64)
     ranks = sbc_ranks(theta, x, post.sample_dense, n_s)
     levels = np.array([0.5, 0.68, 0.95])
+    grid = np.linspace(0.05, 0.95, 19)
+    curve = central_interval_coverage(ranks, n_s, grid)
+    if plot is not None:
+        from umbra.plots import plot_coverage
+
+        plot_coverage(grid, curve, post.theta_names, plot)
     report = {
         "ks_pvalues": dict(
             zip(post.theta_names, rank_uniformity_pvalues(ranks, n_s).tolist(), strict=True)
@@ -95,7 +143,167 @@ def validate(model: Path, data: Path, config: Path = DEFAULT_CONFIG) -> None:
             for lvl, row in zip(levels, central_interval_coverage(ranks, n_s, levels), strict=True)
         },
     }
-    typer.echo(json.dumps(report, indent=2))
+    from umbra.runrecord import calibration_verdict, sha256_file, update_record
+
+    cov = central_interval_coverage(ranks, n_s, levels)
+    coverage = {name: cov[:, j].tolist() for j, name in enumerate(post.theta_names)}
+    passed, problems = calibration_verdict(levels.tolist(), coverage)
+    update_record(
+        model,
+        calibration={
+            "passed": passed,
+            "problems": problems,
+            "test_data": str(data),
+            "test_sha256": sha256_file(data),
+            "n_test": k,
+            "n_posterior_samples": n_s,
+            "levels": levels.tolist(),
+            "coverage": coverage,
+            "ks_pvalues": report["ks_pvalues"],
+            "curve": {
+                "levels": grid.round(3).tolist(),
+                "coverage": {n: curve[:, j].tolist() for j, n in enumerate(post.theta_names)},
+            },
+        },
+    )
+    text = json.dumps(report, indent=2)
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text)
+    typer.echo(text)
+    verdict = "PASSED" if passed else "FAILED"
+    typer.echo(f"calibration gate: {verdict}" + "".join(f"\n  - {p}" for p in problems))
+    if not passed:
+        raise typer.Exit(code=2)
+
+
+@app.command()
+def measure(
+    planet: str = typer.Argument(..., help="NASA Exoplanet Archive name, e.g. 'KOI-142 b'"),
+    koi: str | None = typer.Option(None, help="KOI for the Holczer mean ephemeris, e.g. 142.01"),
+    mission: list[str] = typer.Option(["kepler"], help="kepler and/or tess"),
+    out: Path = typer.Option(..., help="Output ECSV of transit times"),
+    search_hours: float = typer.Option(24.0, help="Half-width of the TTV search window"),
+    min_delta_chi2: float = typer.Option(25.0, help="Detection threshold (25 = 5 sigma)"),
+    cache: Path = Path("data/raw"),
+) -> None:
+    """Measure real transit times from MAST light curves (downloads are cached)."""
+    from umbra.data.archive import fetch_planet
+    from umbra.data.catalogs import holczer_transit_times
+    from umbra.data.lightcurves import measure_mission
+    from umbra.data.store import merge, save_transit_times
+    from umbra.domain import Mission
+    from umbra.timing.ephemeris import fit_linear_ephemeris
+
+    info = fetch_planet(planet, cache / "cache")
+    if koi:
+        eph = fit_linear_ephemeris(holczer_transit_times(koi, cache / "cache"))
+    else:
+        from umbra.domain import LinearEphemeris
+
+        typer.echo("warning: archive periods can be osculating; pass --koi for TTV systems")
+        eph = LinearEphemeris(info.t0_bjd, info.period_days, 0.0, 0.0)
+
+    parts = []
+    for name in mission:
+        report = measure_mission(
+            info.coord,
+            Mission(name),
+            eph,
+            info.duration_days,
+            info.depth,
+            cache / "lightcurves",
+            search_days=search_hours / 24,
+            min_delta_chi2=min_delta_chi2,
+        )
+        tt = report.to_transit_times()
+        typer.echo(
+            f"{name}: {len(tt)} measured of {report.n_predicted} predicted "
+            f"({report.n_weak} below threshold, {report.n_no_coverage} partial)"
+        )
+        if len(tt):
+            parts.append(tt)
+    if not parts:
+        raise typer.Exit(code=1)
+    save_transit_times(
+        merge(*parts),
+        out,
+        meta={"planet": info.name, "stellar_mass_msun": str(info.stellar_mass_msun)},
+    )
+    typer.echo(f"saved to {out}")
+
+
+@app.command()
+def infer(
+    model: Path,
+    times: Path,
+    config: Path = DEFAULT_CONFIG,
+    stellar_mass: float | None = typer.Option(None, help="Defaults to the value stored in TIMES"),
+    n: int = 5000,
+    seed: int = 0,
+    out: Path | None = None,
+    allow_uncalibrated: bool = typer.Option(
+        False, help="Run even if the model has not passed `umbra validate` (not recommended)"
+    ),
+) -> None:
+    """Posterior for a hidden companion given measured transit times."""
+    from astropy.table import Table
+
+    from umbra.data.store import load_transit_times
+    from umbra.inference.apply import encode_observation, summarize
+    from umbra.inference.npe import TrainedPosterior
+    from umbra.runrecord import read_record
+
+    calib = read_record(model).get("calibration")
+    if not (calib and calib.get("passed")) and not allow_uncalibrated:
+        reason = "has not been validated" if not calib else "failed the calibration gate"
+        typer.echo(
+            f"refusing: model {reason}. Run `umbra validate` first "
+            "(or pass --allow-uncalibrated to override)."
+        )
+        raise typer.Exit(code=2)
+    cfg = load_config(config)
+    tt = load_transit_times(times)
+    m_star = stellar_mass or float(Table.read(times, format="ascii.ecsv").meta["stellar_mass_msun"])
+    rows, context, period = encode_observation(tt, cfg, m_star)
+    post = TrainedPosterior.load(model)
+    samples = post.sample(rows, context, n=n, seed=seed)
+    typer.echo(f"{len(tt)} transits, mean period {period:.5f} d, M_star {m_star} Msun")
+    for s in summarize(samples, post.theta_names):
+        typer.echo(f"  {s.name:22s} {s.median:9.3f}  (68%: {s.lo68:8.3f} .. {s.hi68:8.3f})")
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(
+            out,
+            samples=samples,
+            names=np.array(post.theta_names),
+            period_b=period,
+            stellar_mass=m_star,
+        )
+        typer.echo(f"saved samples to {out}")
+
+
+@app.command()
+def ui(port: int = 8501, headless: bool = False) -> None:
+    """Launch the web UI (needs the [ui] extra). Run from the project root."""
+    import subprocess
+    import sys
+
+    app_path = Path(__file__).parent / "ui" / "app.py"
+    cmd = [
+        sys.executable,
+        "-m",
+        "streamlit",
+        "run",
+        str(app_path),
+        "--server.port",
+        str(port),
+        "--browser.gatherUsageStats",
+        "false",
+    ]
+    if headless:
+        cmd += ["--server.headless", "true"]
+    raise typer.Exit(subprocess.call(cmd))
 
 
 if __name__ == "__main__":

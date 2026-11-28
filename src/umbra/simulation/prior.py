@@ -1,6 +1,9 @@
 """Prior over hidden-companion parameters and the conditioning context.
 
-theta (inferred):   parameters the posterior is over.
+theta (inferred):   parameters the posterior is over. The core six are always
+                    present; the transiting planet's eccentricity and
+                    pericentre are added as nuisance parameters when
+                    `prior.transiting_eccentricity` is set.
 context (observed): quantities known from data or catalogs (transiting period,
                     stellar mass). Sampled here so one network generalizes
                     across systems, then passed to the network as part of x.
@@ -15,7 +18,7 @@ import numpy as np
 from umbra.config import PriorConfig
 from umbra.domain import FloatArray, PlanetarySystem, PlanetParams, StarParams
 
-THETA_NAMES: tuple[str, ...] = (
+CORE_THETA_NAMES: tuple[str, ...] = (
     "log10_mass_c_earth",  # hidden companion mass
     "period_ratio",  # P_c / P_b
     "ecc_c",
@@ -23,6 +26,13 @@ THETA_NAMES: tuple[str, ...] = (
     "mean_anomaly_c",  # orbital phase at t=0 [rad]
     "log10_mass_b_earth",  # transiting planet mass (nuisance; rarely known without RVs)
 )
+ECC_B_NAMES: tuple[str, ...] = ("ecc_b", "omega_b")  # optional nuisance pair
+# Derived (not sampled): osculating period of the transiting planet relative to
+# its mean period measured from transit times. Inferred so that posterior draws
+# can be re-simulated exactly; real data only reveal the mean period.
+DERIVED_NAMES: tuple[str, ...] = ("period_b_offset",)
+DERIVED_BOUNDS: dict[str, tuple[float, float]] = {"period_b_offset": (-0.03, 0.03)}
+THETA_NAMES = CORE_THETA_NAMES  # backwards-compatible default (circular transiting planet)
 CONTEXT_NAMES: tuple[str, ...] = ("period_b_days", "stellar_mass_msun")
 
 TWO_PI = 2.0 * np.pi
@@ -40,27 +50,35 @@ class CompanionPrior:
     def __init__(self, cfg: PriorConfig) -> None:
         self.cfg = cfg
         m_lo, m_hi = cfg.transiting_mass_earth
+        low = [
+            cfg.log10_mass_earth[0],
+            cfg.period_ratio[0],
+            cfg.eccentricity[0],
+            0.0,
+            0.0,
+            np.log10(m_lo),
+        ]
+        high = [
+            cfg.log10_mass_earth[1],
+            cfg.period_ratio[1],
+            cfg.eccentricity[1],
+            TWO_PI,
+            TWO_PI,
+            np.log10(m_hi),
+        ]
+        self.names: tuple[str, ...] = CORE_THETA_NAMES
+        if cfg.transiting_eccentricity is not None:
+            low += [cfg.transiting_eccentricity[0], 0.0]
+            high += [cfg.transiting_eccentricity[1], TWO_PI]
+            self.names = CORE_THETA_NAMES + ECC_B_NAMES
+        self.sampled_names = self.names
+        self.derived_bounds = DERIVED_BOUNDS
+        # Full parameter vector the network learns = sampled + derived.
+        self.names = self.sampled_names + DERIVED_NAMES
+        self.sampled_bounds = PriorBounds(low=np.array(low), high=np.array(high))
         self.theta_bounds = PriorBounds(
-            low=np.array(
-                [
-                    cfg.log10_mass_earth[0],
-                    cfg.period_ratio[0],
-                    cfg.eccentricity[0],
-                    0.0,
-                    0.0,
-                    np.log10(m_lo),
-                ]
-            ),
-            high=np.array(
-                [
-                    cfg.log10_mass_earth[1],
-                    cfg.period_ratio[1],
-                    cfg.eccentricity[1],
-                    TWO_PI,
-                    TWO_PI,
-                    np.log10(m_hi),
-                ]
-            ),
+            low=np.array(low + [DERIVED_BOUNDS[n][0] for n in DERIVED_NAMES]),
+            high=np.array(high + [DERIVED_BOUNDS[n][1] for n in DERIVED_NAMES]),
         )
         self.context_bounds = PriorBounds(
             low=np.array([cfg.transiting_period_days[0], cfg.stellar_mass_msun[0]]),
@@ -68,16 +86,29 @@ class CompanionPrior:
         )
 
     def sample(self, rng: np.random.Generator) -> tuple[FloatArray, FloatArray]:
-        theta = rng.uniform(self.theta_bounds.low, self.theta_bounds.high)
+        """Sampled parameters only (derived ones are computed after simulation)."""
+        theta = rng.uniform(self.sampled_bounds.low, self.sampled_bounds.high)
         context = rng.uniform(self.context_bounds.low, self.context_bounds.high)
         return theta, context
 
 
-def to_system(theta: FloatArray, context: FloatArray) -> PlanetarySystem:
-    """Map (theta, context) vectors to a physical two-planet system."""
-    log_mc, p_ratio, ecc_c, omega_c, mean_c, log_mb = theta
+def to_system(theta: FloatArray, context: FloatArray, phase_b: float = 0.0) -> PlanetarySystem:
+    """Map *sampled* (theta, context) to a physical two-planet system.
+
+    context[0] is the osculating period used by the N-body code. phase_b is
+    the transiting planet's mean anomaly at t=0 (for a circular orbit,
+    0 = mid-transit). theta may carry the optional (ecc_b, omega_b) pair.
+    """
+    log_mc, p_ratio, ecc_c, omega_c, mean_c, log_mb = theta[:6]
+    ecc_b, omega_b = (float(theta[6]), float(theta[7])) if len(theta) >= 8 else (0.0, 0.0)
     period_b, m_star = context
-    transiting = PlanetParams(mass_earth=float(10**log_mb), period_days=float(period_b))
+    transiting = PlanetParams(
+        mass_earth=float(10**log_mb),
+        period_days=float(period_b),
+        eccentricity=ecc_b,
+        omega=omega_b,
+        mean_anomaly=phase_b,
+    )
     companion = PlanetParams(
         mass_earth=float(10**log_mc),
         period_days=float(period_b * p_ratio),
@@ -88,3 +119,17 @@ def to_system(theta: FloatArray, context: FloatArray) -> PlanetarySystem:
     return PlanetarySystem(
         star=StarParams(mass_msun=float(m_star)), planets=(transiting, companion)
     )
+
+
+def system_from_posterior(
+    theta_full: FloatArray,
+    names: tuple[str, ...],
+    period_b_mean: float,
+    stellar_mass: float,
+    phase_b: float,
+) -> PlanetarySystem:
+    """Rebuild the simulator input from one posterior draw (incl. derived params)."""
+    idx = {n: i for i, n in enumerate(names)}
+    sampled = np.array([theta_full[i] for n, i in idx.items() if n not in DERIVED_NAMES])
+    p_osc = period_b_mean * (1.0 + float(theta_full[idx["period_b_offset"]]))
+    return to_system(sampled, np.array([p_osc, stellar_mass]), phase_b=phase_b)

@@ -21,7 +21,7 @@ jobs:
       - name: Type check
         run: uv run mypy
       - name: Fast tests
-        run: uv run pytest -m "not slow and not ml and not network" --cov=umbra
+        run: uv run pytest -m "not slow and not ml and not network and not ui" --cov=umbra
 
   ml:
     runs-on: ubuntu-latest
@@ -30,6 +30,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0
       - name: Install (CPU torch)
-        run: uv sync --python 3.12 --extra dev --extra ml
+        run: uv sync --python 3.12 --extra dev --extra ml --extra fast --extra ui
       - name: ML + slow tests
-        run: uv run pytest -m "ml or slow"
+        run: uv run pytest -m "ml or slow or ui"

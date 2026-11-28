@@ -20,13 +20,24 @@ dependencies = [
 ml = [
     "torch>=2.3",
     "sbi>=0.23",
-    "mlflow>=2.12",
 ]
 # Archive access and light-curve handling.
 data = [
     "astroquery>=0.4.7",
     "lightkurve>=2.4",
     "pandas>=2.1",
+]
+plots = [
+    "matplotlib>=3.8",
+]
+# Interactive web UI: `umbra ui`.
+ui = [
+    "streamlit>=1.40",
+    "plotly>=5.20",
+]
+# Optional fast N-body backend (simulation.backend: ttvfast).
+fast = [
+    "ttvfast>=0.3",
 ]
 dev = [
     "pytest>=8.0",
@@ -39,6 +50,16 @@ dev = [
 
 [project.scripts]
 umbra = "umbra.cli:app"
+
+# CPU-only PyTorch: ~750 MB instead of several GB of CUDA libraries.
+# The model is small and simulation is the bottleneck, so a GPU buys little.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [build-system]
 requires = ["hatchling"]
@@ -54,6 +75,13 @@ target-version = "py311"
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "NPY", "RUF"]
 
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["typer.Option", "typer.Argument"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/umbra/plots.py" = ["RUF001"]  # real minus signs in axis labels are intentional
+"src/umbra/ui/*" = ["RUF001"]  # UI text uses proper typography (−, –, σ)
+
 [tool.mypy]
 python_version = "3.11"
 strict = true
@@ -63,7 +91,7 @@ mypy_path = "src"
 [[tool.mypy.overrides]]
 module = [
     "astropy.*", "rebound.*", "torch.*", "sbi.*", "astroquery.*",
-    "lightkurve.*", "scipy.*", "mlflow.*",
+    "lightkurve.*", "scipy.*", "matplotlib.*", "pandas.*", "ttvfast.*", "plotly.*",
 ]
 ignore_missing_imports = true
 
@@ -79,4 +107,5 @@ markers = [
     "slow: long-running tests (N-body integration over many orbits)",
     "ml: tests that need the [ml] extra (torch, sbi)",
     "network: tests that hit external archives",
+    "ui: Streamlit page tests (need the [ui] extra)",
 ]

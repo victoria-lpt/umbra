@@ -101,3 +101,52 @@ class ReboundSimulator:
                 f"found {len(times)} transits, expected ~{expected:.0f}; orbit likely unstable"
             )
         return np.asarray(times, dtype=np.float64)
+
+
+class TTVFastSimulator:
+    """TTVFast backend (Deck et al. 2014): ~25x faster than REBOUND here.
+
+    Angle convention: TTVFast measures the argument of pericentre from a
+    direction 90 deg away from ours (verified against REBOUND), so omega is
+    shifted by +90 deg. Agreement with ReboundSimulator: ~0.3 min for
+    moderate systems, ~6 min (0.7% of a 12-hour signal) for a Jupiter-mass
+    companion near 2:1 resonance. Use one backend consistently per model.
+    """
+
+    def __init__(self, steps_per_orbit: int = 30) -> None:
+        self.steps_per_orbit = steps_per_orbit
+
+    def transit_times(self, system: PlanetarySystem, span_days: float) -> FloatArray:
+        import ttvfast  # deferred: optional dependency ([fast] extra)
+        from ttvfast import models
+
+        if not is_hill_stable(system):
+            raise UnstableSystemError("fails Hill stability criterion")
+        planets = [
+            models.Planet(
+                mass=p.mass_earth * EARTH_TO_SUN,
+                period=p.period_days,
+                eccentricity=p.eccentricity,
+                inclination=90.0,
+                longnode=0.0,
+                argument=(np.degrees(p.omega) + 90.0) % 360.0,
+                mean_anomaly=np.degrees(p.mean_anomaly) % 360.0,
+            )
+            for p in system.planets
+        ]
+        dt = system.transiting.period_days / self.steps_per_orbit
+        result = ttvfast.ttvfast(planets, system.star.mass_msun, 0.0, dt, span_days)
+        planet_idx, _, times, _, _ = (np.asarray(a) for a in result["positions"])
+        out: FloatArray = np.sort(times[(planet_idx == 0) & (times > -1.0)].astype(np.float64))
+        expected = span_days / system.transiting.period_days
+        if abs(len(out) - expected) > 0.05 * expected + 2:
+            raise UnstableSystemError(f"found {len(out)} transits, expected ~{expected:.0f}")
+        return out
+
+
+def make_simulator(backend: str) -> TransitTimeSimulator:
+    if backend == "rebound":
+        return ReboundSimulator()
+    if backend == "ttvfast":
+        return TTVFastSimulator()
+    raise ValueError(f"unknown simulator backend '{backend}'")

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import copy
 import logging
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -100,6 +101,12 @@ def train_npe(cfg: ExperimentConfig, data: SimulatedDataset) -> TrainedPosterior
     width = cfg.observation.max_transits
     if data.max_transits > width:
         raise ValueError(f"dataset has {data.max_transits} transits > max_transits={width}")
+    names = CompanionPrior(cfg.prior).names
+    if data.theta.shape[1] != len(names):
+        raise ValueError(
+            f"dataset has {data.theta.shape[1]} parameters but the config's prior has "
+            f"{len(names)} ({', '.join(names)}); re-simulate with this config"
+        )
     torch.manual_seed(cfg.seed)
     rng = np.random.default_rng(cfg.seed)
 
@@ -120,6 +127,14 @@ def train_npe(cfg: ExperimentConfig, data: SimulatedDataset) -> TrainedPosterior
 
     best_loss, best_state, stale = float("inf"), copy.deepcopy(estimator.state_dict()), 0
     history: list[dict[str, float]] = []
+    t_start = time.perf_counter()
+    log.info(
+        "training on %d systems (%d validation), up to %d epochs, early stop after %d stale",
+        len(train_idx),
+        len(val_idx),
+        tc.max_epochs,
+        tc.patience,
+    )
     for epoch in range(1, tc.max_epochs + 1):
         estimator.train()
         train_sum = 0.0
@@ -144,8 +159,6 @@ def train_npe(cfg: ExperimentConfig, data: SimulatedDataset) -> TrainedPosterior
             "val_loss": val_sum / len(val_idx),
         }
         history.append(record)
-        log.info("epoch %d  train %.4f  val %.4f", epoch, record["train_loss"], record["val_loss"])
-
         if record["val_loss"] < best_loss - 1e-4:
             best_loss, best_state, stale = (
                 record["val_loss"],
@@ -154,11 +167,29 @@ def train_npe(cfg: ExperimentConfig, data: SimulatedDataset) -> TrainedPosterior
             )
         else:
             stale += 1
-            if stale >= tc.patience:
-                log.info("early stop at epoch %d (best val %.4f)", epoch, best_loss)
-                break
+        per_epoch = (time.perf_counter() - t_start) / epoch
+        # Remaining epochs: at least until early stopping could trigger,
+        # at most until max_epochs (if validation keeps improving).
+        left_min = min(tc.max_epochs - epoch, tc.patience - stale)
+        left_max = tc.max_epochs - epoch
+        log.info(
+            "epoch %3d  train %.4f  val %.4f  best %.4f  stale %2d/%d  %.1f s/epoch  "
+            "ETA %.0f-%.0f min",
+            epoch,
+            record["train_loss"],
+            record["val_loss"],
+            best_loss,
+            stale,
+            tc.patience,
+            per_epoch,
+            left_min * per_epoch / 60,
+            left_max * per_epoch / 60,
+        )
+        if stale >= tc.patience:
+            log.info("early stop at epoch %d (best val %.4f)", epoch, best_loss)
+            break
 
     estimator.load_state_dict(best_state)
     estimator.eval()
     posterior = DirectPosterior(posterior_estimator=estimator, prior=make_prior(cfg))
-    return TrainedPosterior(posterior=posterior, width=width, history=history)
+    return TrainedPosterior(posterior=posterior, width=width, theta_names=names, history=history)

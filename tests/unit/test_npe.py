@@ -25,7 +25,7 @@ def _fake_dataset(cfg: ExperimentConfig, n: int) -> SimulatedDataset:
         k = int(rng.integers(5, 30))
         r = rng.normal(size=(k, 3))
         r[:, 1] += theta[0]
-        thetas.append(theta)
+        thetas.append(np.append(theta, 0.0))  # + derived period_b_offset
         rows.append(r)
         ctx.append([np.log(context[0]), context[1]])
         lengths.append(k)

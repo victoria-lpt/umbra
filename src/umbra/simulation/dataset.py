@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
@@ -113,20 +114,32 @@ def simulate_one(
 ) -> tuple[F32Array, F32Array, F32Array]:
     """One draw from p(theta, x) as (theta, rows, context).
 
+    The network context uses only what real data can provide: the *mean*
+    period fitted to the observed transit times (not the osculating input
+    period). The osculating/mean offset is appended to theta as a derived
+    parameter, so posterior draws can rebuild the exact simulator input.
+
     Raises UnstableSystemError when the draw must be rejected.
     """
     theta, context = prior.sample(rng)
-    system = to_system(theta, context)
+    # Real data starts at an arbitrary orbital phase of the transiting planet;
+    # randomize it so simulations match (it is a nuisance, not inferred).
+    system = to_system(theta, context, phase_b=float(rng.uniform(0.0, 2.0 * np.pi)))
     true_times = simulator.transit_times(system, observer.span_days)
     observed = observer.observe(true_times, rng)
     if len(observed) < 3:
         raise UnstableSystemError("fewer than 3 observed transits")
     if len(observed) > max_transits:
         raise ValueError(f"{len(observed)} transits exceeds max_transits={max_transits}")
-    rows = encode_rows(
-        timing_residuals(observed), t_ref=observer.t_start, span_days=observer.span_days
-    )
-    return theta.astype(np.float32), rows, encode_context(context)
+    resid = timing_residuals(observed)
+    p_mean = resid.ephemeris.period_days
+    offset = context[0] / p_mean - 1.0
+    lo, hi = prior.derived_bounds["period_b_offset"]
+    if not lo <= offset <= hi:
+        raise UnstableSystemError(f"osculating/mean period offset {offset:.3g} outside bounds")
+    rows = encode_rows(resid, t_ref=observer.t_start, span_days=observer.span_days)
+    theta_out = np.append(theta, offset).astype(np.float32)
+    return theta_out, rows, encode_context(np.array([p_mean, context[1]]))
 
 
 def _simulate_chunk(
@@ -183,10 +196,20 @@ def build_dataset(
     seeds = np.random.SeedSequence(seed).spawn(len(sizes))
     workers = min(n_workers or os.cpu_count() or 1, len(sizes))
 
+    t0 = time.perf_counter()
+
+    def progress(i: int) -> None:
+        elapsed = time.perf_counter() - t0
+        eta = elapsed / i * (len(sizes) - i)
+        log.info("chunk %d/%d  %.0f s elapsed  ETA %.0f s", i, len(sizes), elapsed, eta)
+
+    log.info("simulating %d systems in %d chunks on %d workers", n, len(sizes), workers)
+    parts = []
     if workers == 1:
-        parts = [_simulate_chunk(cfg, simulator, k, s) for k, s in zip(sizes, seeds, strict=True)]
+        for i, (k, s) in enumerate(zip(sizes, seeds, strict=True), start=1):
+            parts.append(_simulate_chunk(cfg, simulator, k, s))
+            progress(i)
     else:
-        parts = []
         with ProcessPoolExecutor(max_workers=workers) as pool:
             futures = [
                 pool.submit(_simulate_chunk, cfg, simulator, k, s)
@@ -194,5 +217,5 @@ def build_dataset(
             ]
             for i, fut in enumerate(futures, start=1):  # in order -> deterministic
                 parts.append(fut.result())
-                log.info("chunk %d/%d done", i, len(futures))
+                progress(i)
     return SimulatedDataset.concat(parts)

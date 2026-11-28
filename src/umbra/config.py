@@ -7,7 +7,7 @@ instead of hours into a simulation run.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -28,16 +28,22 @@ class PriorConfig(_Strict):
     transiting_period_days: Range
     transiting_mass_earth: Range
     stellar_mass_msun: Range
+    # Optional nuisance: eccentric transiting planet. None = circular (6 parameters).
+    transiting_eccentricity: Range | None = None
 
     @model_validator(mode="after")
     def _check_bounds(self) -> PriorConfig:
-        for name, (lo, hi) in self.model_dump().items():
+        for name, bounds in self.model_dump().items():
+            if bounds is None:
+                continue
+            lo, hi = bounds
             if lo >= hi:
                 raise ValueError(f"prior '{name}': low ({lo}) must be < high ({hi})")
         if self.period_ratio[0] <= 1.0:
             raise ValueError("period_ratio lower bound must be > 1 (companion is exterior)")
-        if not (self.eccentricity[0] >= 0.0 and self.eccentricity[1] < 1.0):
-            raise ValueError("eccentricity bounds must lie in [0, 1)")
+        for ecc in (self.eccentricity, self.transiting_eccentricity):
+            if ecc is not None and not (ecc[0] >= 0.0 and ecc[1] < 1.0):
+                raise ValueError("eccentricity bounds must lie in [0, 1)")
         return self
 
 
@@ -45,7 +51,11 @@ class ObservationWindow(_Strict):
     mission: Mission
     start: float
     end: float
-    sigma_minutes: float = Field(gt=0)
+    sigma_minutes: float = Field(gt=0, description="used when sigma_file is not set")
+    # ECSV of measured transit times (umbra measure). When set, each simulated
+    # transit's timing error is drawn from the measured errors of this mission,
+    # so simulations see the same spread of precisions as the real data.
+    sigma_file: Path | None = None
 
 
 class ObservationConfig(_Strict):
@@ -55,6 +65,7 @@ class ObservationConfig(_Strict):
 
 
 class SimulationConfig(_Strict):
+    backend: Literal["rebound", "ttvfast"] = "rebound"
     n_simulations: int = Field(gt=0)
     chunk_size: int = Field(gt=0)
     n_workers: int = Field(ge=0, description="0 = all CPU cores")

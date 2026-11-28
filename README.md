@@ -27,9 +27,10 @@ that; a calibrated posterior shows it. Umbra is built around that point.
 
 ```mermaid
 flowchart LR
-    subgraph EXT["External sources"]
+    subgraph EXT["External sources (free)"]
         MAST[("MAST<br/>Kepler + TESS<br/>light curves")]
-        VIZ[("VizieR<br/>Holczer 2016<br/>TTV catalog")]
+        VIZ[("VizieR (+ CfA mirror)<br/>Holczer 2016<br/>transit times")]
+        NEA[("NASA Exoplanet<br/>Archive")]
     end
 
     CFG[/"configs/*.yaml<br/>(validated by pydantic)"/]
@@ -41,13 +42,15 @@ flowchart LR
     end
 
     subgraph DATA["data/ — I/O + cache"]
-        CAT["catalogs.py"]
-        LC["lightcurves.py"]
+        AR["archive.py<br/>planet + star params"]
+        CAT["catalogs.py<br/>published times"]
+        LC["lightcurves.py<br/>one file at a time"]
+        ST["store.py<br/>ECSV"]
     end
 
     subgraph TIM["timing/ — astropy physics"]
         TS["timesys.py<br/>BKJD/BTJD ↔ BJD_TDB"]
-        ME["measure.py<br/>per-transit mid-time fit"]
+        ME["measure.py<br/>matched filter + fit"]
         EP["ephemeris.py<br/>linear fit → O−C"]
     end
 
@@ -61,20 +64,25 @@ flowchart LR
 
     subgraph INF["inference/ — ML (torch, sbi)"]
         EM["embedding.py<br/>masked DeepSets"]
-        NPE["npe.py<br/>neural posterior estimator"]
+        NPE["npe.py<br/>training loop + posterior"]
+        AP["apply.py<br/>real data → x_obs"]
     end
 
     subgraph VAL["validation/"]
         CAL["calibration.py<br/>SBC ranks, coverage"]
     end
 
-    OUT[("Posterior samples<br/>per system →<br/>catalog / Hugging Face")]
-    CLI{{"cli.py<br/>umbra simulate | train | validate"}}
+    PL["plots.py<br/>O−C, posterior,<br/>predictive, coverage"]
+    OUT[("Posterior samples<br/>per system")]
+    CLI{{"cli.py<br/>simulate · train · validate<br/>measure · infer"}}
 
+    NEA --> AR
     MAST --> LC
     VIZ --> CAT
+    AR --> LC
     LC --> TS --> ME --> TT
     CAT --> TT
+    TT --> ST
     TT --> EP --> TR
 
     CFG --> PR
@@ -82,11 +90,14 @@ flowchart LR
     TR --> FE --> DS
     DS --> NPE
     EM --> NPE
+    TR --> AP --> NPE
     NPE --> CAL
     DS -. held-out sims .-> CAL
-    FE -- "x_obs (real data)" --> NPE
     NPE --> OUT
+    OUT --> PL
+    TR --> PL
 
+    CLI -.-> LC
     CLI -.-> DS
     CLI -.-> NPE
     CLI -.-> CAL
@@ -127,7 +138,7 @@ uv run pytest -m "not slow and not ml and not network"
 ```
 
 ```bash
-uv sync --extra dev --extra ml --extra data   # full stack
+uv sync --extra dev --extra ml --extra data --extra plots   # full stack, CPU-only torch (1.5 GB)
 uv run umbra simulate --n 2000                # ~30 s on 16 cores
 uv run umbra train data/simulations/sims_2000_seed42.npz
 uv run umbra simulate --n 300 --seed 1001     # test set: MUST use a different seed
@@ -137,6 +148,24 @@ uv run umbra validate models/posterior.pt data/simulations/sims_300_seed1001.npz
 > Simulation chunks are seeded by `(seed, chunk index)`, so a test set made with
 > the training seed would repeat the first training systems and make the
 > calibration check meaningless. Always pass a new `--seed` for test data.
+
+## Web UI
+
+```bash
+uv sync --extra dev --extra ml --extra data --extra plots --extra fast --extra ui
+uv run umbra ui            # opens http://localhost:8501
+```
+
+| Page | What it does |
+|---|---|
+| **Target** | Look up any planet in the NASA Exoplanet Archive; warns when the archive period is osculating rather than the mean transit spacing |
+| **Transits** | Measure transit times from MAST light curves (cached, one file at a time) or load an ECSV; interactive O−C plot with the published catalogue overlaid; inspect each transit fit |
+| **Hidden planet** | Run a trained model on the measured times (only if it passed the calibration gate), compare with known planets, posterior-predictive forecast |
+| **Simulator playground** | Sliders for a hidden planet's mass, period ratio and orbit; the TTV curve, nearest resonance and super-period update live |
+| **Models** | Run records: training data, time, peak RAM, git commit, calibration coverage curve |
+
+The UI holds no science code: every page calls the same library functions as
+the CLI. Pages are tested headlessly with Streamlit's `AppTest` (`pytest -m ui`).
 
 ## Performance and memory
 
@@ -158,24 +187,29 @@ How it works: simulations are stored ragged (`rows` + `offsets`) and padded to
 
 ```
 umbra/
-├── configs/default.yaml         # priors, observation windows, training settings
+├── configs/
+│   ├── default.yaml             # general prior, Kepler + TESS windows
+│   └── kepler88.yaml            # targeted, low-footprint config for the real-data example
 ├── src/umbra/
 │   ├── domain.py                # pure dataclasses
 │   ├── config.py                # typed YAML config
-│   ├── timing/                  # astropy time systems, transit fits, O−C
+│   ├── timing/                  # astropy time systems, matched-filter timing, O−C
 │   ├── simulation/              # prior, REBOUND, observation model, features
-│   ├── inference/               # embedding net + NPE (torch, sbi)
+│   ├── inference/               # embedding net, NPE training loop, real-data encoding
 │   ├── validation/              # SBC + coverage
-│   ├── data/                    # MAST / VizieR access with cache
-│   └── cli.py
+│   ├── data/                    # NASA archive, VizieR (with mirror), MAST, ECSV store
+│   ├── plots.py                 # all figures (matplotlib, headless)
+│   └── cli.py                   # simulate · train · validate · measure · infer
+├── examples/kepler88.py         # end-to-end real-data example
+├── docs/images/                 # figures used in this README (generated)
 ├── tests/unit/                  # fast, deterministic, no network
 └── .github/workflows/ci.yml     # lint, mypy --strict, tests
 ```
 
 ## Roadmap
 
-1. **Reproduce a published fit.** Measure Kepler-88 b transit times with
-   `data/lightcurves.py`, compare to the Holczer catalog, compare O−C to the literature.
+1. ✅ **Reproduce published timings.** Kepler-88 b: 122 transits measured, matching
+   Holczer et al. 2016 to a median 2.6 min (within errors). See [Real data](#real-data-kepler-88).
 2. **Trust the simulator.** Unit tests already check the no-companion limit and
    resonant TTVs; add a comparison against the analytic near-resonant formula of
    Lithwick, Xie & Wu (2012).
@@ -194,3 +228,7 @@ umbra/
   parametrization can improve the flow near 0/2π.
 - Trapezoid transit shape for timing; fine for mid-times, not for depths.
 - Observation windows in `configs/default.yaml` are approximate sector dates.
+- The transiting planet is on a circular orbit (Kepler-88 b's real e ≈ 0.06).
+- Third bodies are ignored (Kepler-88 d, a 1403-day giant found later by
+  radial velocities, adds only a slow drift over the Kepler span).
+- Simulated timing errors are constant per mission; real ones vary per transit.
