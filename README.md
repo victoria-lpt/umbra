@@ -1,0 +1,176 @@
+# Umbra
+
+**Amortized simulation-based inference of hidden exoplanets from Kepler + TESS transit timing variations.**
+
+A planet you cannot see still pulls on the planets you can. That pull makes their
+transits arrive minutes early or late (transit timing variations, TTVs). Umbra
+trains a neural network on millions of simulated planetary systems so that, given
+any measured list of transit times, it returns the **full posterior distribution**
+of the hidden companion's mass and orbit in seconds, instead of hours of MCMC.
+
+## Why this project
+
+| Existing work | What it does | Gap Umbra targets |
+|---|---|---|
+| [Jontof-Hutter et al. 2022](https://arxiv.org/abs/2207.08917), [Kepler/K2 → TESS ephemerides (MNRAS 2025)](https://ui.adsabs.harvard.edu/abs/2025MNRAS.538.2283K/abstract), [Nabbie et al. 2026](https://arxiv.org/abs/2606.17218) | Measure and catalogue TTVs across missions | Dynamical interpretation is slow and done system by system |
+| [DeepTTV](https://arxiv.org/abs/2409.04557) | Transformer point estimate, trained for Kepler-88 | No uncertainties; one system |
+| [EPJ ST 2025 ResNet50 on river plots](https://epjst.epj.org/articles/epjst/abs/2026/05/11734_2025_Article_2033/11734_2025_Article_2033.html) | Classifies companion mass/period bins | Coarse classes, no posterior |
+
+TTV inference is famously **degenerate** ([Boué et al. 2012](https://arxiv.org/abs/1201.2080)):
+different companions can produce near-identical signals. A point estimate hides
+that; a calibrated posterior shows it. Umbra is built around that point.
+
+> Before publishing any result, re-check ADS for "neural posterior estimation TTV"
+> and "amortized inference transit timing". This field moves quickly.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph EXT["External sources"]
+        MAST[("MAST<br/>Kepler + TESS<br/>light curves")]
+        VIZ[("VizieR<br/>Holczer 2016<br/>TTV catalog")]
+    end
+
+    CFG[/"configs/*.yaml<br/>(validated by pydantic)"/]
+
+    subgraph DOM["domain.py — shared types"]
+        TT["TransitTimes"]
+        TR["TimingResiduals"]
+        PS["PlanetarySystem"]
+    end
+
+    subgraph DATA["data/ — I/O + cache"]
+        CAT["catalogs.py"]
+        LC["lightcurves.py"]
+    end
+
+    subgraph TIM["timing/ — astropy physics"]
+        TS["timesys.py<br/>BKJD/BTJD ↔ BJD_TDB"]
+        ME["measure.py<br/>per-transit mid-time fit"]
+        EP["ephemeris.py<br/>linear fit → O−C"]
+    end
+
+    subgraph SIM["simulation/ — forward model"]
+        PR["prior.py<br/>θ, context"]
+        NB["nbody.py<br/>REBOUND transit times"]
+        OB["observe.py<br/>windows, gaps, noise"]
+        FE["features.py<br/>fixed-size x"]
+        DS["dataset.py<br/>(θ, x) pairs"]
+    end
+
+    subgraph INF["inference/ — ML (torch, sbi)"]
+        EM["embedding.py<br/>masked DeepSets"]
+        NPE["npe.py<br/>neural posterior estimator"]
+    end
+
+    subgraph VAL["validation/"]
+        CAL["calibration.py<br/>SBC ranks, coverage"]
+    end
+
+    OUT[("Posterior samples<br/>per system →<br/>catalog / Hugging Face")]
+    CLI{{"cli.py<br/>umbra simulate | train | validate"}}
+
+    MAST --> LC
+    VIZ --> CAT
+    LC --> TS --> ME --> TT
+    CAT --> TT
+    TT --> EP --> TR
+
+    CFG --> PR
+    PR --> PS --> NB --> OB --> TT
+    TR --> FE --> DS
+    DS --> NPE
+    EM --> NPE
+    NPE --> CAL
+    DS -. held-out sims .-> CAL
+    FE -- "x_obs (real data)" --> NPE
+    NPE --> OUT
+
+    CLI -.-> DS
+    CLI -.-> NPE
+    CLI -.-> CAL
+```
+
+**The key design idea:** real data and simulated data go through *the same*
+`TransitTimes → TimingResiduals → features` path. The network can only be fooled
+by differences you forgot to simulate, so there is one place to look when real
+results disagree with simulations.
+
+### Layering rules
+
+- `domain.py` imports nothing from the project. Everything else depends on it.
+- `timing/` and `simulation/` never import torch or sbi; they install and test in seconds.
+- `inference/` is the only package that touches torch/sbi, and callers use the
+  `TrainedPosterior` wrapper, not sbi types, so the ML library can be swapped.
+- `data/` is the only package that does network I/O; it caches everything locally.
+- `nbody.TransitTimeSimulator` is a `Protocol`: add a faster TTVFast backend
+  without changing anything downstream.
+
+## Parameters
+
+| θ (inferred) | Meaning |
+|---|---|
+| `log10_mass_c_earth` | hidden companion mass (Earth masses, log10) |
+| `period_ratio` | P_companion / P_transiting (> 1) |
+| `ecc_c`, `omega_c`, `mean_anomaly_c` | companion orbit shape and phase |
+| `log10_mass_b_earth` | transiting planet mass (nuisance parameter) |
+
+Context (observed, fed to the network as part of x): transiting period, stellar mass.
+Sampling the context in training is what makes one network work for every system.
+
+## Quick start
+
+```bash
+uv sync --extra dev                  # physics core + tooling
+uv run pytest -m "not slow and not ml and not network"
+```
+
+```bash
+uv sync --extra dev --extra ml --extra data   # full stack
+uv run umbra simulate --n 2000                # small smoke-test dataset
+uv run umbra train data/simulations/sims_2000_seed42.npz
+uv run umbra simulate --n 300 --out data/simulations/test.npz
+uv run umbra validate models/posterior.pt data/simulations/test.npz
+```
+
+## Project layout
+
+```
+umbra/
+├── configs/default.yaml         # priors, observation windows, training settings
+├── src/umbra/
+│   ├── domain.py                # pure dataclasses
+│   ├── config.py                # typed YAML config
+│   ├── timing/                  # astropy time systems, transit fits, O−C
+│   ├── simulation/              # prior, REBOUND, observation model, features
+│   ├── inference/               # embedding net + NPE (torch, sbi)
+│   ├── validation/              # SBC + coverage
+│   ├── data/                    # MAST / VizieR access with cache
+│   └── cli.py
+├── tests/unit/                  # fast, deterministic, no network
+└── .github/workflows/ci.yml     # lint, mypy --strict, tests
+```
+
+## Roadmap
+
+1. **Reproduce a published fit.** Measure Kepler-88 b transit times with
+   `data/lightcurves.py`, compare to the Holczer catalog, compare O−C to the literature.
+2. **Trust the simulator.** Unit tests already check the no-companion limit and
+   resonant TTVs; add a comparison against the analytic near-resonant formula of
+   Lithwick, Xie & Wu (2012).
+3. **Small NPE end to end** (≈10k simulations) and pass the calibration checks.
+4. **Scale up** (≈10⁶ simulations; add a TTVFast backend), check degenerate cases
+   return multi-modal posteriors.
+5. **Benchmark against MCMC / nested sampling** on 3–5 published systems
+   (Kepler-88, Kepler-396, Kepler-51).
+6. **Apply** to the new TTV signals in the 2025 MNRAS and Nabbie 2026 catalogs.
+7. **Release** the model and posterior catalog on Hugging Face with a model card.
+
+## Known simplifications (on purpose, for now)
+
+- Coplanar, edge-on, two-planet systems.
+- Angles (`omega_c`, `mean_anomaly_c`) use a box prior; a periodic
+  parametrization can improve the flow near 0/2π.
+- Trapezoid transit shape for timing; fine for mid-times, not for depths.
+- Observation windows in `configs/default.yaml` are approximate sector dates.
