@@ -48,6 +48,16 @@ class TrainedPosterior:
     theta_names: tuple[str, ...] = THETA_NAMES
     history: list[dict[str, float]] = field(default_factory=list)
 
+    def log_prob(self, theta: FloatArray, x: F32Array, batch: int = 20000) -> FloatArray:
+        """Posterior log-density of many theta for one padded observation x."""
+        x_t = torch.as_tensor(x, dtype=torch.float32)
+        out = []
+        with torch.no_grad():
+            for i in range(0, len(theta), batch):
+                t = torch.as_tensor(theta[i : i + batch], dtype=torch.float32)
+                out.append(self.posterior.log_prob(t, x=x_t).cpu().numpy())
+        return np.concatenate(out).astype(np.float64)
+
     def sample_dense(self, x: F32Array, n: int, seed: int | None = None) -> FloatArray:
         """Sample given one padded feature vector (as produced by pad_batch)."""
         if seed is not None:
@@ -96,8 +106,23 @@ def _tensors(data: SimulatedDataset, idx: NDArray[np.int64], width: int) -> tupl
     return theta, x
 
 
-def train_npe(cfg: ExperimentConfig, data: SimulatedDataset) -> TrainedPosterior:
+def train_npe(
+    cfg: ExperimentConfig,
+    data: SimulatedDataset,
+    init: TrainedPosterior | None = None,
+    max_epochs: int | None = None,
+    patience: int | None = None,
+    checkpoint: Path | None = None,
+    checkpoint_every: int = 5,
+) -> TrainedPosterior:
+    """Train (or, with `init`, continue training) the posterior estimator.
+
+    Warm-starting from `init` keeps its network and normalisation, which is
+    what sequential rounds need: each round refines the previous network.
+    """
     tc = cfg.training
+    epochs_cap = max_epochs or tc.max_epochs
+    stale_cap = patience or tc.patience
     width = cfg.observation.max_transits
     if data.max_transits > width:
         raise ValueError(f"dataset has {data.max_transits} transits > max_transits={width}")
@@ -121,21 +146,39 @@ def train_npe(cfg: ExperimentConfig, data: SimulatedDataset) -> TrainedPosterior
         embedding_net=TimingEmbedding(max_transits=width, out_dim=tc.embedding_dim),
         z_score_x="none",
     )
-    probe = rng.choice(train_idx, size=min(2048, len(train_idx)), replace=False)
-    estimator = build(*_tensors(data, probe, width))
+    if init is not None:
+        if init.width != width or tuple(init.theta_names) != tuple(names):
+            raise ValueError("init model does not match this config (width or parameters)")
+        estimator = copy.deepcopy(init.posterior.posterior_estimator)
+    else:
+        probe = rng.choice(train_idx, size=min(2048, len(train_idx)), replace=False)
+        estimator = build(*_tensors(data, probe, width))
     optimizer = torch.optim.Adam(estimator.parameters(), lr=tc.learning_rate)
 
     best_loss, best_state, stale = float("inf"), copy.deepcopy(estimator.state_dict()), 0
     history: list[dict[str, float]] = []
+    start_epoch = 1
+    if checkpoint is not None and checkpoint.exists():
+        state = torch.load(checkpoint, weights_only=False)
+        if state.get("n_systems") != len(data) or state.get("theta_names") != list(names):
+            raise ValueError(f"checkpoint {checkpoint} was made with different data or parameters")
+        estimator.load_state_dict(state["estimator"])
+        optimizer.load_state_dict(state["optimizer"])
+        best_loss, best_state, stale = state["best_loss"], state["best_state"], state["stale"]
+        history = state["history"]
+        rng.bit_generator.state = state["numpy_rng"]
+        torch.set_rng_state(state["torch_rng"])
+        start_epoch = state["epoch"] + 1
+        log.info("resumed from %s at epoch %d (best val %.4f)", checkpoint, start_epoch, best_loss)
     t_start = time.perf_counter()
     log.info(
         "training on %d systems (%d validation), up to %d epochs, early stop after %d stale",
         len(train_idx),
         len(val_idx),
-        tc.max_epochs,
-        tc.patience,
+        epochs_cap,
+        stale_cap,
     )
-    for epoch in range(1, tc.max_epochs + 1):
+    for epoch in range(start_epoch, epochs_cap + 1):
         estimator.train()
         train_sum = 0.0
         for idx in _batches(rng.permutation(train_idx), tc.batch_size):
@@ -167,11 +210,11 @@ def train_npe(cfg: ExperimentConfig, data: SimulatedDataset) -> TrainedPosterior
             )
         else:
             stale += 1
-        per_epoch = (time.perf_counter() - t_start) / epoch
+        per_epoch = (time.perf_counter() - t_start) / (epoch - start_epoch + 1)
         # Remaining epochs: at least until early stopping could trigger,
         # at most until max_epochs (if validation keeps improving).
-        left_min = min(tc.max_epochs - epoch, tc.patience - stale)
-        left_max = tc.max_epochs - epoch
+        left_min = min(epochs_cap - epoch, stale_cap - stale)
+        left_max = epochs_cap - epoch
         log.info(
             "epoch %3d  train %.4f  val %.4f  best %.4f  stale %2d/%d  %.1f s/epoch  "
             "ETA %.0f-%.0f min",
@@ -180,12 +223,31 @@ def train_npe(cfg: ExperimentConfig, data: SimulatedDataset) -> TrainedPosterior
             record["val_loss"],
             best_loss,
             stale,
-            tc.patience,
+            stale_cap,
             per_epoch,
             left_min * per_epoch / 60,
             left_max * per_epoch / 60,
         )
-        if stale >= tc.patience:
+        if checkpoint is not None and (epoch % checkpoint_every == 0 or stale >= stale_cap):
+            tmp = checkpoint.with_suffix(".tmp")
+            torch.save(
+                {
+                    "epoch": epoch,
+                    "n_systems": len(data),
+                    "theta_names": list(names),
+                    "estimator": estimator.state_dict(),
+                    "optimizer": optimizer.state_dict(),
+                    "best_loss": best_loss,
+                    "best_state": best_state,
+                    "stale": stale,
+                    "history": history,
+                    "numpy_rng": rng.bit_generator.state,
+                    "torch_rng": torch.get_rng_state(),
+                },
+                tmp,
+            )
+            tmp.replace(checkpoint)  # atomic: an interrupted save never corrupts it
+        if stale >= stale_cap:
             log.info("early stop at epoch %d (best val %.4f)", epoch, best_loss)
             break
 

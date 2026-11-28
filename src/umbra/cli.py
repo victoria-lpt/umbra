@@ -56,7 +56,15 @@ def simulate(
 
 
 @app.command()
-def train(data: Path, config: Path = DEFAULT_CONFIG, out: Path | None = None) -> None:
+def train(
+    data: Path,
+    config: Path = DEFAULT_CONFIG,
+    out: Path | None = None,
+    resume: bool = typer.Option(
+        False, help="Continue from the last checkpoint (<model>.ckpt) instead of starting over"
+    ),
+    checkpoint_every: int = typer.Option(5, help="Save a checkpoint every N epochs"),
+) -> None:
     """Train the neural posterior estimator; writes the model and its run record."""
     import time
 
@@ -66,10 +74,19 @@ def train(data: Path, config: Path = DEFAULT_CONFIG, out: Path | None = None) ->
 
     cfg = load_config(config)
     dataset = SimulatedDataset.load(data)
-    start = time.perf_counter()
-    posterior = train_npe(cfg, dataset)
-    seconds = time.perf_counter() - start
     path = out or cfg.training.output_dir / "posterior.pt"
+    ckpt = path.with_suffix(".ckpt")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if ckpt.exists() and not resume:
+        typer.echo(
+            f"found an unfinished checkpoint {ckpt}. Pass --resume to continue it, "
+            "or delete it to start over."
+        )
+        raise typer.Exit(code=2)
+    start = time.perf_counter()
+    posterior = train_npe(cfg, dataset, checkpoint=ckpt, checkpoint_every=checkpoint_every)
+    seconds = time.perf_counter() - start
+    ckpt.unlink(missing_ok=True)  # finished: the model file supersedes the checkpoint
     posterior.save(path)
     hist = posterior.history
     best = min(hist, key=lambda h: h["val_loss"])
@@ -282,6 +299,131 @@ def infer(
             stellar_mass=m_star,
         )
         typer.echo(f"saved samples to {out}")
+
+
+@app.command()
+def sequential(
+    model: Path = typer.Argument(..., help="Round-0 (amortized) model to start from"),
+    data: Path = typer.Argument(..., help="Simulations the round-0 model was trained on"),
+    times: Path = typer.Argument(..., help="Measured transit times (ECSV) to focus on"),
+    config: Path = DEFAULT_CONFIG,
+    rounds: int = 3,
+    n_per_round: int = 20000,
+    max_epochs: int = 40,
+    patience: int = 8,
+    n_test: int = 300,
+    out: Path | None = typer.Option(None, help="Output directory (default <model dir>/tsnpe)"),
+) -> None:
+    """Truncated sequential NPE: sharpen the posterior for one observed system."""
+    import time
+    from dataclasses import asdict
+
+    from astropy.table import Table
+
+    from umbra.data.store import load_transit_times
+    from umbra.inference.apply import encode_observation
+    from umbra.inference.npe import TrainedPosterior
+    from umbra.inference.sequential import run_sequential, truncated_dataset
+    from umbra.runrecord import (
+        calibration_verdict,
+        environment,
+        git_info,
+        peak_rss_mb,
+        sha256_file,
+        write_record,
+    )
+    from umbra.simulation.dataset import SimulatedDataset
+    from umbra.simulation.features import pad_batch
+    from umbra.simulation.nbody import make_simulator
+    from umbra.validation.calibration import central_interval_coverage, sbc_ranks
+
+    cfg = load_config(config)
+    out_dir = out or model.parent / "tsnpe"
+    tt = load_transit_times(times)
+    m_star = float(Table.read(times, format="ascii.ecsv").meta["stellar_mass_msun"])
+    rows, ctx, _ = encode_observation(tt, cfg, m_star)
+    init = TrainedPosterior.load(model)
+    x_obs = pad_batch([rows], ctx[None, :], init.width)[0]
+    simulator = make_simulator(cfg.simulation.backend)
+    start = time.perf_counter()
+    post, summaries, threshold = run_sequential(
+        cfg,
+        init,
+        SimulatedDataset.load(data),
+        x_obs,
+        simulator,
+        out_dir,
+        rounds=rounds,
+        n_per_round=n_per_round,
+        max_epochs=max_epochs,
+        patience=patience,
+    )
+    final = out_dir / "posterior.pt"
+    post.save(final)
+
+    # Local calibration: fresh simulations from the final truncation region.
+    test, _ = truncated_dataset(cfg, simulator, post, x_obs, threshold, n_test, seed=cfg.seed + 999)
+    k = len(test)
+    n_s = cfg.validation.n_posterior_samples
+    ranks = sbc_ranks(
+        test.theta[:k].astype(np.float64),
+        test.dense(np.arange(k), post.width),
+        post.sample_dense,
+        n_s,
+    )
+    levels = np.array([0.5, 0.68, 0.95])
+    cov = central_interval_coverage(ranks, n_s, levels)
+    coverage = {n: cov[:, j].tolist() for j, n in enumerate(post.theta_names)}
+    grid = np.linspace(0.05, 0.95, 19)
+    curve = central_interval_coverage(ranks, n_s, grid)
+    passed, problems = calibration_verdict(levels.tolist(), coverage)
+    write_record(
+        final,
+        {
+            "config_file": str(config),
+            "config": cfg.model_dump(mode="json"),
+            "theta_names": list(post.theta_names),
+            "git": git_info(),
+            "method": "TSNPE (truncated sequential NPE), focused on one observation",
+            "observation": {"file": str(times), "sha256": sha256_file(times), "transits": len(tt)},
+            "init_model": str(model),
+            "data": {
+                "path": str(data),
+                "sha256": sha256_file(data),
+                "n_systems": sum(r.training_systems for r in summaries[-1:]) or None,
+            },
+            "rounds": [asdict(r) for r in summaries],
+            "training": {
+                "epochs": sum(r.epochs for r in summaries),
+                "seconds": round(time.perf_counter() - start, 1),
+                "peak_rss_mb": round(peak_rss_mb(), 1),
+            },
+            "environment": environment(),
+            "calibration": {
+                "passed": passed,
+                "problems": problems,
+                "scope": "local (final truncation region)",
+                "n_test": k,
+                "n_posterior_samples": n_s,
+                "levels": levels.tolist(),
+                "coverage": coverage,
+                "curve": {
+                    "levels": grid.round(3).tolist(),
+                    "coverage": {n: curve[:, j].tolist() for j, n in enumerate(post.theta_names)},
+                },
+            },
+        },
+    )
+    for r in summaries:
+        typer.echo(
+            f"round {r.round}: kept {r.accepted}/{r.simulated} ({r.acceptance:.1%}), "
+            f"{r.epochs} epochs, {r.seconds:.0f} s, period_ratio 16/50/84 = "
+            f"{r.quantiles_16_50_84['period_ratio']}"
+        )
+    typer.echo(
+        f"saved {final}; local calibration gate: {'PASSED' if passed else 'FAILED'}"
+        + "".join(f"\n  - {p}" for p in problems)
+    )
 
 
 @app.command()

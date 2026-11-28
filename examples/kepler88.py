@@ -132,6 +132,7 @@ def main() -> None:
     ap.add_argument("--samples", type=int, default=5000)
     ap.add_argument("--draws", type=int, default=200, help="posterior-predictive simulations")
     ap.add_argument("--allow-uncalibrated", action="store_true")
+    ap.add_argument("--results", type=Path, default=OUT_DATA / "kepler88_results.json")
     args = ap.parse_args()
     logging.basicConfig(level=logging.WARNING)
     cfg = load_config(args.config)
@@ -311,7 +312,7 @@ def main() -> None:
         extra=extra,
         title="Forecast into the TESS era from Kepler-only posterior",
     )
-    (OUT_DATA / "kepler88_results.json").write_text(json.dumps(results, indent=2) + "\n")
+    args.results.write_text(json.dumps(results, indent=2) + "\n")
     print(json.dumps(results, indent=2))
     print(f"figures written to {args.images}/")
 

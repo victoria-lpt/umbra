@@ -97,3 +97,47 @@ def test_models_and_hidden_pages_render() -> None:
     for fn in (_models, _hidden):
         at = AppTest.from_function(fn).run(timeout=60)
         assert not at.exception
+
+
+def test_models_page_shows_sequential_rounds(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+
+    model = tmp_path / "models" / "k88" / "tsnpe" / "posterior.pt"
+    model.parent.mkdir(parents=True)
+    model.write_bytes(b"")
+    (model.parent / "round1.pt").write_bytes(b"")  # checkpoints must not be listed
+    rnd = {
+        "round": 1,
+        "simulated": 120000,
+        "accepted": 20000,
+        "acceptance": 0.167,
+        "threshold": -5.0,
+        "training_systems": 80000,
+        "epochs": 12,
+        "seconds": 376.0,
+        "quantiles_16_50_84": {"period_ratio": [1.74, 2.47, 3.04]},
+    }
+    record = {
+        "method": "TSNPE",
+        "rounds": [rnd],
+        "training": {},
+        "data": {},
+        "git": {},
+        "calibration": {
+            "passed": True,
+            "problems": [],
+            "n_test": 300,
+            "scope": "local (final truncation region)",
+            "levels": [0.5],
+            "coverage": {"period_ratio": [0.5]},
+        },
+    }
+    model.with_suffix(".run.json").write_text(json.dumps(record))
+    monkeypatch.chdir(tmp_path)
+    at = AppTest.from_function(_models).run(timeout=60)
+    assert not at.exception
+    assert [str(o) for o in at.selectbox[0].options] == ["models/k88/tsnpe/posterior.pt"]
+    assert "local (final truncation region)" in at.success[0].value
+    assert len(at.dataframe) >= 1

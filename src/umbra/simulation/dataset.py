@@ -89,6 +89,19 @@ class SimulatedDataset:
                 n_rejected=int(f["n_rejected"]),
             )
 
+    def subset(self, indices: Sequence[int] | NDArray[np.int64]) -> SimulatedDataset:
+        """Keep only the given systems (e.g. those inside a truncation region)."""
+        idx = np.asarray(indices, dtype=np.int64)
+        rows = [self.rows_of(int(i)) for i in idx]
+        lengths = [len(r) for r in rows]
+        return SimulatedDataset(
+            theta=self.theta[idx],
+            context=self.context[idx],
+            rows=np.concatenate(rows) if rows else self.rows[:0],
+            offsets=np.concatenate([[0], np.cumsum(lengths)]).astype(np.int64),
+            n_rejected=0,
+        )
+
     @classmethod
     def concat(cls, parts: Sequence[SimulatedDataset]) -> SimulatedDataset:
         sizes = [len(p.rows) for p in parts]

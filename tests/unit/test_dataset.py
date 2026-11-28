@@ -93,3 +93,40 @@ def test_build_small_rebound_dataset(cfg: ExperimentConfig) -> None:
     assert len(data) == 4
     assert np.isfinite(data.rows).all()
     assert data.rows.dtype == np.float32
+
+
+def test_subset_keeps_selected_systems() -> None:
+    data = _fake(6, 5)
+    sub = data.subset([4, 1])
+    assert len(sub) == 2
+    np.testing.assert_array_equal(sub.rows_of(0), data.rows_of(4))
+    np.testing.assert_array_equal(sub.theta[1], data.theta[1])
+
+
+class _StubPosterior:
+    """Duck-typed posterior: log density = first parameter (log10 mass)."""
+
+    def log_prob(self, theta: np.ndarray, x: np.ndarray) -> np.ndarray:
+        return theta[:, 0]
+
+
+def test_truncated_dataset_keeps_only_region(cfg: ExperimentConfig) -> None:
+    from umbra.inference.sequential import truncated_dataset
+
+    small = cfg.model_copy(
+        update={"simulation": cfg.simulation.model_copy(update={"chunk_size": 50})}
+    )
+    data, simulated = truncated_dataset(
+        small,
+        _ConstantSimulator(),
+        _StubPosterior(),
+        np.zeros(1, dtype=np.float32),
+        threshold=2.0,
+        n_target=40,
+        seed=3,
+        batch=200,
+        n_workers=1,
+    )
+    assert len(data) == 40
+    assert np.all(data.theta[:, 0] >= 2.0)  # only the "high posterior" region kept
+    assert simulated >= 200

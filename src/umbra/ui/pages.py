@@ -298,7 +298,7 @@ def hidden_planet() -> None:
         return
     measured: TransitTimes = st.session_state["measured"]
     info = st.session_state["info"]
-    models = sorted(Path("models").glob("**/*.pt"))
+    models = sorted(p for p in Path("models").glob("**/*.pt") if not p.stem.startswith("round"))
     if not models:
         st.warning("No trained models in `models/`. See the **Models** page.")
         return
@@ -519,7 +519,7 @@ def playground() -> None:
 
 def models_page() -> None:
     st.title("Models")
-    models = sorted(Path("models").glob("**/*.pt"))
+    models = sorted(p for p in Path("models").glob("**/*.pt") if not p.stem.startswith("round"))
     if models:
         model_path = st.selectbox("Trained model", models, format_func=str)
         rec = read_record(model_path)
@@ -539,12 +539,36 @@ def models_page() -> None:
             c[3].metric("Peak RAM (training)", f"{tr.get('peak_rss_mb', 0):.0f} MB")
             commit = (git.get("commit") or "")[:7] + (" (dirty)" if git.get("dirty") else "")
             c[4].metric("Git commit", commit or "–")
+            method = rec.get("method", "Amortized NPE (one network for any system in the prior)")
+            st.caption(f"Method: {method}")
+            rounds = rec.get("rounds")
+            if rounds:
+                st.markdown("**Sequential rounds**")
+                st.dataframe(
+                    [
+                        {
+                            "round": r["round"],
+                            "kept / simulated": f"{r['accepted']:,} / {r['simulated']:,}",
+                            "acceptance": f"{r['acceptance']:.1%}",
+                            "training systems": f"{r['training_systems']:,}",
+                            "epochs": r["epochs"],
+                            "minutes": round(r["seconds"] / 60, 1),
+                            "period ratio 16/50/84%": " / ".join(
+                                f"{v:.3f}" for v in r["quantiles_16_50_84"]["period_ratio"]
+                            ),
+                        }
+                        for r in rounds
+                    ],
+                    hide_index=True,
+                    width="stretch",
+                )
             calib = rec.get("calibration")
             if calib:
+                scope = calib.get("scope", "global (whole prior)")
                 (st.success if calib["passed"] else st.error)(
                     "Calibration gate "
                     + ("passed" if calib["passed"] else "failed")
-                    + f" on {calib['n_test']} held-out simulations."
+                    + f" on {calib['n_test']} held-out simulations, {scope}."
                 )
                 curve = calib.get("curve") or {
                     "levels": calib["levels"],

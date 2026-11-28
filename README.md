@@ -150,6 +150,10 @@ uv run umbra simulate --n 300 --seed 1001     # test set: MUST use a different s
 uv run umbra validate models/posterior.pt data/simulations/sims_300_seed1001.npz
 ```
 
+Training saves a checkpoint (`<model>.ckpt`) every 5 epochs. If a run is
+stopped, `umbra train ... --resume` continues it exactly where it left off
+(tested to reproduce an uninterrupted run); finished runs delete the checkpoint.
+
 > Simulation chunks are seeded by `(seed, chunk index)`, so a test set made with
 > the training seed would repeat the first training systems and make the
 > calibration check meaningless. Always pass a new `--seed` for test data.
@@ -233,7 +237,44 @@ uv run python examples/kepler88.py      # all figures + examples/data/kepler88_r
 
 ![Posterior predictive check on the Kepler data](docs/images/kepler88_predictive.png)
 
-### 4. TESS: honest negative result
+### 4. Sequential inference: sharper, but not sharp enough
+
+```bash
+uv run umbra sequential models/kepler88/posterior.pt data/simulations/sims_60000_seed88.npz \
+    examples/data/kepler88b.ecsv --config configs/kepler88.yaml --rounds 3 --n-per-round 20000
+```
+
+Truncated sequential NPE (TSNPE, Deistler et al. 2022): each round simulates
+from the prior, keeps only systems inside the current posterior's 99.9%
+region for Kepler-88, and continues training the same network on everything
+so far. Each round is saved (`round<k>.pt`), and calibration is re-checked
+locally on fresh simulations from the final region (gate passed).
+
+| Round | Kept / simulated | Training systems | Period ratio 16 / 50 / 84% |
+|---|---|---|---|
+| 0 (amortized) | – | 60,000 | 1.79 / 2.43 / 3.05 |
+| 1 | 20,000 / 120,000 (16.7%) | 80,000 | 1.74 / 2.47 / 3.04 |
+| 2 | 20,000 / 120,000 (16.7%) | 100,000 | 1.66 / 2.22 / 2.95 |
+| 3 | 20,000 / 160,000 (12.5%) | 120,000 | 1.67 / 2.29 / 2.88 |
+
+| | Amortized | Sequential | Published |
+|---|---|---|---|
+| Mass [M⊕] | 204 (62–580) | 179 (59–480) | 214 |
+| Eccentricity | 0.17 (0.07–0.26) | 0.14 (0.05–0.24) | 0.057 |
+
+40 minutes, 4.2 GB peak RAM (the 160k-system pool plus posterior evaluations).
+
+![Sequential posterior for the hidden planet](docs/images/tsnpe/kepler88_posterior.png)
+
+**Diagnosis.** Focusing the simulations narrowed the posterior by only
+10–20%, so the bottleneck is not the number of simulations but what the
+network can see: the embedding treats transits as an unordered set (each
+transit summarised alone, then averaged), which captures the TTV amplitude
+and period but not the detailed *shape* of the curve, and the shape is what
+separates the 2:1, 5:2 and 3:1 solutions. Next step: a sequence-aware
+embedding (1D convolution or attention over time-ordered transits).
+
+### 5. TESS: honest negative result
 
 TESS observed Kepler-88 in 8 sectors (2021–2024), but each 2-minute point has
 ~5,800 ppm noise against a 1,480 ppm transit: **per-transit SNR ≈ 3**. A blind
@@ -315,6 +356,10 @@ umbra/
 - ✅ **Posterior-guided TESS search** (forecast → stack at predicted times →
   empirical false-alarm probability).
 - ✅ **Web UI** (`umbra ui`) and run records with progress/ETA.
+- ✅ **Sequential inference (TSNPE)** for single targets, with per-round checkpoints
+  and local calibration; on Kepler-88 it narrows the posterior by 10–20%.
+- ✅ **Checkpoint/resume** for training (`umbra train --resume`), tested to
+  reproduce uninterrupted runs exactly.
 
 ### Planned
 
@@ -323,8 +368,9 @@ umbra/
 1. **Transit duration variations as an extra input.** Durations are already fitted
    per transit; feeding them to the network helps break the mass–eccentricity
    degeneracy that timing alone leaves.
-2. **Sequential NPE for single targets.** A few simulation rounds focused on one
-   system: sharper posteriors from ~10× fewer simulations.
+2. **Sequence-aware embedding** (1D convolution or attention over time-ordered
+   transits). Kepler-88 showed the set-based embedding misses the TTV curve's shape;
+   this is now the main limit on sharpness.
 3. **Periodic angles.** Parametrise ω and mean anomaly as (cos, sin) pairs so the
    flow handles the 0/2π wrap-around cleanly.
 4. **Trusting the simulator.** Compare against the analytic near-resonant TTV

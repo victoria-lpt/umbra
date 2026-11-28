@@ -57,3 +57,39 @@ def test_train_save_load_sample(cfg: ExperimentConfig, tmp_path: Path) -> None:
     assert samples.shape == (50, data.theta.shape[1])
     bounds = CompanionPrior(small.prior).theta_bounds
     assert np.all(samples >= bounds.low - 1e-5) and np.all(samples <= bounds.high + 1e-5)
+
+
+def test_resume_matches_uninterrupted_training(cfg: ExperimentConfig, tmp_path: Path) -> None:
+    small = cfg.model_copy(
+        update={
+            "observation": cfg.observation.model_copy(update={"max_transits": 32}),
+            "training": cfg.training.model_copy(update={"batch_size": 64, "patience": 50}),
+        }
+    )
+    data = _fake_dataset(small, 200)
+    straight = train_npe(small, data, max_epochs=4)
+
+    ckpt = tmp_path / "run.ckpt"
+    train_npe(small, data, max_epochs=2, checkpoint=ckpt, checkpoint_every=1)  # "interrupted"
+    assert ckpt.exists()
+    resumed = train_npe(small, data, max_epochs=4, checkpoint=ckpt, checkpoint_every=1)
+
+    assert len(resumed.history) == 4
+    np.testing.assert_allclose(
+        [h["val_loss"] for h in resumed.history],
+        [h["val_loss"] for h in straight.history],
+        rtol=1e-5,
+    )
+
+
+def test_checkpoint_rejects_different_data(cfg: ExperimentConfig, tmp_path: Path) -> None:
+    small = cfg.model_copy(
+        update={
+            "observation": cfg.observation.model_copy(update={"max_transits": 32}),
+            "training": cfg.training.model_copy(update={"batch_size": 64}),
+        }
+    )
+    ckpt = tmp_path / "run.ckpt"
+    train_npe(small, _fake_dataset(small, 200), max_epochs=1, checkpoint=ckpt, checkpoint_every=1)
+    with pytest.raises(ValueError, match="different data"):
+        train_npe(small, _fake_dataset(small, 150), max_epochs=2, checkpoint=ckpt)
