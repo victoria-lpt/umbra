@@ -93,3 +93,24 @@ def test_checkpoint_rejects_different_data(cfg: ExperimentConfig, tmp_path: Path
     train_npe(small, _fake_dataset(small, 200), max_epochs=1, checkpoint=ckpt, checkpoint_every=1)
     with pytest.raises(ValueError, match="different data"):
         train_npe(small, _fake_dataset(small, 150), max_epochs=2, checkpoint=ckpt)
+
+
+@pytest.mark.parametrize("kind", ["conv", "transformer"])
+def test_sequence_embeddings_train(cfg: ExperimentConfig, kind: str, tmp_path: Path) -> None:
+    small = cfg.model_copy(
+        update={
+            "observation": cfg.observation.model_copy(update={"max_transits": 32}),
+            "training": cfg.training.model_copy(
+                update={"embedding": kind, "max_epochs": 2, "batch_size": 64, "patience": 5}
+            ),
+        }
+    )
+    data = _fake_dataset(small, 200)
+    post = train_npe(small, data)
+    assert len(post.history) == 2
+    assert all(np.isfinite(h["val_loss"]) for h in post.history)
+    post.save(tmp_path / "p.pt")
+    samples = TrainedPosterior.load(tmp_path / "p.pt").sample(
+        data.rows_of(0), data.context[0], n=20, seed=0
+    )
+    assert samples.shape == (20, data.theta.shape[1])

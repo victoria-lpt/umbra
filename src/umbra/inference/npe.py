@@ -23,7 +23,7 @@ from sbi.utils import BoxUniform
 
 from umbra.config import ExperimentConfig
 from umbra.domain import FloatArray
-from umbra.inference.embedding import TimingEmbedding
+from umbra.inference.embedding import make_embedding
 from umbra.simulation.dataset import SimulatedDataset
 from umbra.simulation.features import F32Array, pad_batch
 from umbra.simulation.prior import THETA_NAMES, CompanionPrior
@@ -143,7 +143,7 @@ def train_npe(
     # would mix padding into the statistics. theta is z-scored from a probe batch.
     build = posterior_nn(
         model=tc.density_estimator,
-        embedding_net=TimingEmbedding(max_transits=width, out_dim=tc.embedding_dim),
+        embedding_net=make_embedding(tc.embedding, max_transits=width, out_dim=tc.embedding_dim),
         z_score_x="none",
     )
     if init is not None:

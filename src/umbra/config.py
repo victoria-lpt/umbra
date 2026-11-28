@@ -72,8 +72,15 @@ class SimulationConfig(_Strict):
     output_dir: Path
 
 
+EmbeddingKind = Literal["deepsets", "conv", "transformer"]
+
+
 class TrainingConfig(_Strict):
     density_estimator: str = "nsf"
+    # How transits are summarised before the flow: "deepsets" (unordered set,
+    # the original), "conv" (dilated 1D convolutions over time-ordered transits)
+    # or "transformer" (self-attention between transits, attention pooling).
+    embedding: EmbeddingKind = "deepsets"
     embedding_dim: int = Field(gt=0)
     max_epochs: int = Field(gt=0)
     batch_size: int = Field(gt=0)

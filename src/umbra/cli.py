@@ -64,6 +64,9 @@ def train(
         False, help="Continue from the last checkpoint (<model>.ckpt) instead of starting over"
     ),
     checkpoint_every: int = typer.Option(5, help="Save a checkpoint every N epochs"),
+    embedding: str | None = typer.Option(
+        None, help="Override training.embedding: deepsets | conv | transformer"
+    ),
 ) -> None:
     """Train the neural posterior estimator; writes the model and its run record."""
     import time
@@ -73,6 +76,10 @@ def train(
     from umbra.simulation.dataset import SimulatedDataset
 
     cfg = load_config(config)
+    if embedding is not None:
+        cfg = cfg.model_validate(
+            cfg.model_dump() | {"training": cfg.training.model_dump() | {"embedding": embedding}}
+        )
     dataset = SimulatedDataset.load(data)
     path = out or cfg.training.output_dir / "posterior.pt"
     ckpt = path.with_suffix(".ckpt")
