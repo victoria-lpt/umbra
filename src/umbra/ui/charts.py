@@ -9,7 +9,7 @@ import numpy as np
 import plotly.graph_objects as go
 
 from umbra.domain import FloatArray, LinearEphemeris, TransitTimes
-from umbra.plots import KEPLER, POSTERIOR, PUBLISHED, REFERENCE, TESS
+from umbra.palette import KEPLER, POSTERIOR, PUBLISHED, REFERENCE, TESS
 
 _LAYOUT: dict[str, Any] = {
     "template": "plotly_white",

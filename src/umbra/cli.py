@@ -251,7 +251,6 @@ def infer(
 
     from umbra.data.store import load_transit_times
     from umbra.inference.apply import encode_observation, summarize
-    from umbra.inference.npe import TrainedPosterior
     from umbra.runrecord import read_record
 
     calib = read_record(model).get("calibration")
@@ -262,6 +261,8 @@ def infer(
             "(or pass --allow-uncalibrated to override)."
         )
         raise typer.Exit(code=2)
+    from umbra.inference.npe import TrainedPosterior  # torch: only after the gate
+
     cfg = load_config(config)
     tt = load_transit_times(times)
     m_star = stellar_mass or float(Table.read(times, format="ascii.ecsv").meta["stellar_mass_msun"])

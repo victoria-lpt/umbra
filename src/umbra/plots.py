@@ -17,12 +17,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from umbra.domain import FloatArray, LinearEphemeris, TransitTimes
+from umbra.palette import KEPLER, POSTERIOR, PUBLISHED, REFERENCE, TESS
 
-KEPLER = "#0072B2"
-TESS = "#E69F00"
-REFERENCE = "#7f7f7f"
-PUBLISHED = "#D55E00"
-POSTERIOR = "#009E73"
 MIN_PER_DAY = 1440.0
 
 plt.rcParams.update(
