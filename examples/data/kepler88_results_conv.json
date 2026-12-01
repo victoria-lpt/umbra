@@ -1,0 +1,96 @@
+{
+  "kepler_measured": 122,
+  "kepler_predicted": 130,
+  "vs_holczer_median_abs_diff_min": 2.61,
+  "median_timing_error_min": 3.68,
+  "period_ratio_mode": 3.05,
+  "posterior_mass_near_published_ratio": 0.127,
+  "posterior_median_68": {
+    "log10_mass_c_earth": [
+      2.1692,
+      1.667,
+      2.6898
+    ],
+    "period_ratio": [
+      2.3473,
+      1.6872,
+      3.0475
+    ],
+    "ecc_c": [
+      0.1639,
+      0.0616,
+      0.2541
+    ],
+    "omega_c": [
+      3.514,
+      1.0022,
+      5.4485
+    ],
+    "mean_anomaly_c": [
+      3.1196,
+      1.0534,
+      5.2311
+    ],
+    "log10_mass_b_earth": [
+      0.758,
+      0.2184,
+      1.4123
+    ],
+    "ecc_b": [
+      0.088,
+      0.0222,
+      0.1593
+    ],
+    "omega_b": [
+      3.1209,
+      1.0974,
+      5.1619
+    ],
+    "period_b_offset": [
+      -0.0024,
+      -0.0034,
+      -0.001
+    ]
+  },
+  "mass_c_earth": [
+    147.6,
+    46.5,
+    489.5
+  ],
+  "period_c_days": [
+    25.71,
+    18.48,
+    33.379
+  ],
+  "published": {
+    "mass_c_earth": 214.1,
+    "period_c_days": 22.26492,
+    "ecc_c": 0.05724
+  },
+  "tess_guided": [
+    {
+      "season": "S40-41",
+      "transits": 6,
+      "guided": false,
+      "forecast_3sigma_h": 110.0
+    },
+    {
+      "season": "S54-55",
+      "transits": 5,
+      "guided": false,
+      "forecast_3sigma_h": 110.3
+    },
+    {
+      "season": "S74-75",
+      "transits": 5,
+      "guided": false,
+      "forecast_3sigma_h": 117.3
+    },
+    {
+      "season": "S81-82",
+      "transits": 5,
+      "guided": false,
+      "forecast_3sigma_h": 112.5
+    }
+  ]
+}

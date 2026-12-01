@@ -1,0 +1,74 @@
+"""Exact timing likelihood and importance weights (no torch)."""
+
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from umbra.config import load_config
+from umbra.inference.likelihood import (
+    TimingLikelihood,
+    importance_weights,
+    linear_marginal_chi2,
+    mode_of,
+)
+from umbra.simulation.nbody import ReboundSimulator
+from umbra.simulation.observe import ObservationModel
+from umbra.simulation.prior import CompanionPrior, to_system
+from umbra.timing.ephemeris import fit_linear_ephemeris
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_linear_marginal_chi2_ignores_a_linear_ephemeris() -> None:
+    rng = np.random.default_rng(0)
+    epochs = np.arange(50, dtype=np.int64)
+    sigma = np.full(50, 0.01)
+    noise = rng.normal(0, 0.01, 50)
+    base = linear_marginal_chi2(epochs, noise, sigma)
+    shifted = linear_marginal_chi2(epochs, noise + 0.3 - 0.002 * epochs, sigma)
+    assert base == pytest.approx(shifted, rel=1e-9)
+    assert linear_marginal_chi2(epochs, 0.1 + 0.01 * epochs, sigma) == pytest.approx(0.0, abs=1e-12)
+
+
+def test_importance_weights_ess_and_support() -> None:
+    chi2 = np.zeros(10)
+    log_q = np.zeros(10)
+    inside = np.ones(10, dtype=bool)
+    res = importance_weights(chi2, log_q, inside)
+    assert res.ess == pytest.approx(10.0)
+    inside[:5] = False
+    chi2[5] = np.inf
+    res = importance_weights(chi2, log_q, inside)
+    assert res.weights[:6].sum() == 0.0 and res.ess == pytest.approx(4.0)
+    with pytest.raises(ValueError):
+        importance_weights(chi2, log_q, np.zeros(10, dtype=bool))
+
+
+def test_mode_labels() -> None:
+    labels = mode_of(np.array([2.03, 2.48, 3.1, 1.5]))
+    assert list(labels) == ["2:1", "5:2", "3:1", "other"]
+
+
+def test_chi2_at_truth_matches_number_of_transits() -> None:
+    """Self-consistency: data simulated from theta give chi2 ~ N at theta,
+    whatever the transiting planet's (unknown) starting phase, and a much
+    worse chi2 at a different period ratio."""
+    cfg = load_config(ROOT / "configs" / "kepler88.yaml")
+    names = CompanionPrior(cfg.prior).names
+    observer = ObservationModel(cfg.observation)
+    sim = ReboundSimulator()
+    theta = np.array([np.log10(214), 2.04, 0.06, 1.0, 2.0, np.log10(9), 0.05, 0.5])
+    context = np.array([10.95, 0.99])
+    rng = np.random.default_rng(3)
+    transits = observer.observe(
+        sim.transit_times(to_system(theta, context, phase_b=1.0), observer.span_days), rng
+    )
+    eph = fit_linear_ephemeris(transits)
+    full = np.append(theta, context[0] / eph.period_days - 1.0)
+    like = TimingLikelihood(transits, names, context[1], observer.t_start, sim)
+    n = len(transits)
+    assert abs(like.chi2(full) - n) < 4 * np.sqrt(2 * n)
+    wrong = full.copy()
+    wrong[1] = 2.5
+    assert like.chi2(wrong) > 100 * n

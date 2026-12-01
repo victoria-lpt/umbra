@@ -63,7 +63,7 @@ flowchart LR
     end
 
     subgraph INF["inference/ — ML (torch, sbi)"]
-        EM["embedding.py<br/>masked DeepSets"]
+        EM["embedding.py<br/>DeepSets · conv · transformer"]
         NPE["npe.py<br/>training loop + posterior"]
         AP["apply.py<br/>real data → x_obs"]
     end
@@ -223,12 +223,14 @@ uv run python examples/kepler88.py      # all figures + examples/data/kepler88_r
 **What this shows:**
 
 - **The mass is recovered** from timings alone: 204 vs 214 M⊕.
-- **The period ratio is multi-modal, and that is physics, not noise.** The
-  three modes sit near the 2:1, 5:2 and 3:1 resonances, and all three produce
+- **The period ratio is multi-modal in the network posterior.** The three
+  modes sit near the 2:1, 5:2 and 3:1 resonances, and all three produce
   the same ~670-day TTV super-period that the data show (681 d for the
-  published 2:1 configuration). This is the TTV degeneracy described above;
-  a single best-fit number would hide it. Telling the modes apart needs extra
-  information (transit durations, radial velocities, or a sharper fit).
+  published 2:1 configuration). *Correction:* the exact-likelihood check in
+  [section 6](#6-exact-likelihood-check-the-modes-are-not-physics) shows that
+  only 2:1 actually fits the data; the other modes come from the network's
+  approximation, not from a physical degeneracy: at the level of minutes, the
+  measured timings tell them apart easily.
 - **Calibrated is not the same as sharp.** The posterior is honest but broad:
   forecasts from posterior draws miss individual transits by ~5–10 h rms, while
   the data constrain them to minutes. An amortized network trained on a broad
@@ -273,8 +275,90 @@ transit summarised alone, then averaged), which captures the TTV amplitude
 and period but not the detailed *shape* of the curve, and the shape is what
 separates the 2:1, 5:2 and 3:1 solutions. Next step: a sequence-aware
 embedding (1D convolution or attention over time-ordered transits).
+*Update:* tested in sections 5 and 6. The embedding was not the bottleneck,
+and the exact likelihood settles the modes directly.
 
-### 5. TESS: honest negative result
+### 5. Sequence-aware embedding: better network, same posterior width
+
+```bash
+uv run umbra train data/simulations/sims_60000_seed88.npz --config configs/kepler88.yaml \
+    --embedding conv --out models/kepler88_conv/posterior.pt
+```
+
+`training.embedding` (or `umbra train --embedding`) selects how the network
+summarises the transits before the flow: `deepsets` (unordered set, the default),
+`conv` (dilated 1D convolutions along the time-ordered transits, receptive field
+~125 transits) or `transformer` (self-attention between transits, times entering
+as sin/cos features, attention pooling). Same data and settings otherwise:
+
+| Embedding | Best validation loss | Epochs | Train time | Calibration | Kepler-88 period ratio 16 / 50 / 84% | Mass [M⊕] |
+|---|---|---|---|---|---|---|
+| DeepSets | −4.80 | 137 | 37 min | passed | 1.79 / 2.43 / 3.05 | 204 (62–580) |
+| **conv** | **−5.16** | 72 | 79 min | passed | 1.69 / 2.35 / 3.05 | 148 (46–490) |
+| transformer | −5.08 | 144 | 163 min | **failed** (`period_b_offset` overconfident) | – | – |
+
+(Loss is −log q(θ_true | x) on 6,000 held-out simulations; lower is better.
+Times are on 8 CPU threads with two runs sharing the machine.)
+
+**What this shows:** the conv embedding fits simulations clearly better
+(0.36 nats ≈ a 1.4× smaller posterior volume on average) and learns twice as fast,
+but on Kepler-88 the posterior is no sharper and the three modes remain. So the
+embedding was *not* the main bottleneck. The training loss kept falling well
+below the validation loss (−5.8 vs −5.1), i.e. the network is short of
+training data; with simulations this cheap (60k in 20 s) the next step is
+fresh simulations every epoch rather than a fancier architecture.
+
+![Conv-embedding posterior for Kepler-88](docs/images/conv/kepler88_posterior.png)
+
+### 6. Exact-likelihood check: the modes are not physics
+
+```bash
+uv run python examples/kepler88_likelihood.py --model models/kepler88/posterior.pt \
+    --results examples/data/kepler88_likelihood_deepsets.json --plot docs/images/kepler88_modes.png
+```
+
+For timing data the exact likelihood is cheap: the simulator is deterministic
+and the noise is Gaussian, so −2 log p(x | θ) is a χ² between measured and
+simulated transit times (`umbra.inference.likelihood`). The transiting planet's
+exact phase and mean period are nuisances the network never sees; they are
+matched to the data before the χ², and a linear ephemeris is removed. A unit
+test checks the bookkeeping: data simulated from θ give χ² ≈ N at θ.
+
+The script scores 20,000 network draws against the 122 real transit times, then
+starts a local optimiser (Nelder-Mead) from the 12 best draws of each mode
+(24 starts per mode over the DeepSets and conv models):
+
+| Mode | Share of network draws | Best χ² (122 transits) | Best-fit mass | Best-fit period ratio | Best-fit e_c |
+|---|---|---|---|---|---|
+| **2:1** | 17% | **110** | **218 M⊕** | **2.040** | **0.057** |
+| 3:1 | 17–21% | 1,507 | 840 M⊕ (prior edge) | 3.067 | 0.17 |
+| 5:2 | 23–27% | 31,400 | – | 2.53 | – |
+| other | 39% | 34,700 | – | – | – |
+| *Published Kepler-88 c* | | | *214 M⊕* | *2.033* | *0.057* |
+
+![Best fit in each period-ratio mode](docs/images/kepler88_modes.png)
+
+**What this shows:**
+
+- **Only 2:1 fits the data.** χ² = 110 for 122 transits is a statistically good
+  fit, and its mass, period ratio and eccentricity match the published
+  Kepler-88 c almost exactly, found from transit times alone.
+- **3:1 is excluded** by Δχ² ≈ 1,400 (residuals of 20–40 min where the errors
+  are ~4 min, lower panel), and 5:2 and the rest by far more. All modes look
+  alike by eye in hours (upper panel); the data decide at the minute level.
+- **The network posterior is calibrated but very conservative.** A typical
+  network draw has χ² ~ 2 million, and importance reweighting collapses onto
+  a single draw (effective sample size 1). The information to pick the right
+  solution is in the data; the amortized network does not extract it.
+- **Caveats:** the optimiser is local, so a better 3:1 fit could in principle
+  exist (none of 24 starts found one); the χ² uses TTVFast, which differs from
+  REBOUND by up to ~6 min in this regime (roadmap: trusting the simulator).
+
+So: use the network for what it is good at (a fast, honest first guess that
+never rules out the truth), then confirm with the exact likelihood. The next
+step is a proper sampler (MCMC) started from the best fit, for real error bars.
+
+### 7. TESS: honest negative result
 
 TESS observed Kepler-88 in 8 sectors (2021–2024), but each 2-minute point has
 ~5,800 ppm noise against a 1,480 ppm transit: **per-transit SNR ≈ 3**. A blind
@@ -336,6 +420,7 @@ umbra/
 │   ├── plots.py                 # all figures (matplotlib, headless)
 │   └── cli.py                   # simulate · train · validate · measure · infer
 ├── examples/kepler88.py         # end-to-end real-data example
+├── examples/kepler88_likelihood.py  # exact-likelihood check of the network posterior
 ├── docs/images/                 # figures used in this README (generated)
 ├── tests/unit/                  # fast, deterministic, no network
 └── .github/workflows/ci.yml     # lint, mypy --strict, tests
@@ -358,6 +443,10 @@ umbra/
 - ✅ **Web UI** (`umbra ui`) and run records with progress/ETA.
 - ✅ **Sequential inference (TSNPE)** for single targets, with per-round checkpoints
   and local calibration; on Kepler-88 it narrows the posterior by 10–20%.
+- ✅ **Sequence-aware embeddings** (`training.embedding: conv | transformer`): conv fits
+  simulations better (val. loss −5.16 vs −4.80) but does not sharpen Kepler-88.
+- ✅ **Exact-likelihood check** of network posteriors (χ², importance weights, per-mode
+  refits): on Kepler-88 only the published 2:1 solution fits (χ² 110 vs ≥ 1,500).
 - ✅ **Checkpoint/resume** for training (`umbra train --resume`), tested to
   reproduce uninterrupted runs exactly.
 
@@ -368,31 +457,33 @@ umbra/
 1. **Transit duration variations as an extra input.** Durations are already fitted
    per transit; feeding them to the network helps break the mass–eccentricity
    degeneracy that timing alone leaves.
-2. **Sequence-aware embedding** (1D convolution or attention over time-ordered
-   transits). Kepler-88 showed the set-based embedding misses the TTV curve's shape;
-   this is now the main limit on sharpness.
-3. **Periodic angles.** Parametrise ω and mean anomaly as (cos, sin) pairs so the
+2. **Fresh simulations every epoch.** Training is data-limited (train loss well
+   below validation) while simulation is ~20× faster than training; simulate on the
+   fly instead of reusing 60k systems.
+3. **MCMC from the network's best fit** for proper error bars on Kepler-88, and
+   local calibration checks for amortized models near the target.
+4. **Periodic angles.** Parametrise ω and mean anomaly as (cos, sin) pairs so the
    flow handles the 0/2π wrap-around cleanly.
-4. **Trusting the simulator.** Compare against the analytic near-resonant TTV
+5. **Trusting the simulator.** Compare against the analytic near-resonant TTV
    formula (Lithwick, Xie & Wu 2012); reconcile the ~6 min REBOUND/TTVFast
    difference for Jupiter-mass companions (period → semi-major-axis mass convention).
-5. **Richer systems.** Slow-trend nuisance for distant third bodies (e.g. Kepler-88 d),
+6. **Richer systems.** Slow-trend nuisance for distant third bodies (e.g. Kepler-88 d),
    mutual inclinations, then three-planet systems.
-6. **Benchmark against MCMC / nested sampling** on Kepler-88, Kepler-396 and
+7. **Benchmark against MCMC / nested sampling** on Kepler-88, Kepler-396 and
    Kepler-51: same posterior, minutes instead of days.
-7. **Brighter TESS targets.** Use the guided search where TESS per-transit SNR is
+8. **Brighter TESS targets.** Use the guided search where TESS per-transit SNR is
    higher, to extend baselines to 15 years.
-8. **Catalog run.** Apply to the ~260 KOIs with significant TTVs in Holczer et al.
+9. **Catalog run.** Apply to the ~260 KOIs with significant TTVs in Holczer et al.
    2016 and to the new signals in the 2025 MNRAS and Nabbie et al. 2026 catalogs.
-9. **Release** the model and posterior catalog on Hugging Face (model card + dataset).
+10. **Release** the model and posterior catalog on Hugging Face (model card + dataset).
 
 **Engineering**
 
-10. **UI:** start simulate/train jobs from the Models page with live progress; host
+11. **UI:** start simulate/train jobs from the Models page with live progress; host
     a read-only demo on Hugging Face Spaces.
-11. **Data versioning:** checksums (DVC or a manifest) for `data/` and released models.
-12. **Docs site:** mkdocs-material on GitHub Pages, built from this README and docstrings.
-13. **Tests:** property-based tests (Hypothesis) for features and ephemeris fitting;
+12. **Data versioning:** checksums (DVC or a manifest) for `data/` and released models.
+13. **Docs site:** mkdocs-material on GitHub Pages, built from this README and docstrings.
+14. **Tests:** property-based tests (Hypothesis) for features and ephemeris fitting;
     minimum coverage threshold in CI.
 
 ## Known simplifications (on purpose, for now)
