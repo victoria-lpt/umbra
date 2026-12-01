@@ -104,40 +104,45 @@ class ReboundSimulator:
 
 
 class TTVFastSimulator:
-    """TTVFast backend (Deck et al. 2014): ~25x faster than REBOUND here.
+    """TTVFast backend (Deck et al. 2014): a fast symplectic integrator.
 
-    Angle convention: TTVFast measures the argument of pericentre from a
-    direction 90 deg away from ours (verified against REBOUND), so omega is
-    shifted by +90 deg. Agreement with ReboundSimulator: ~0.3 min for
-    moderate systems, ~6 min (0.7% of a 12-hour signal) for a Jupiter-mass
-    companion near 2:1 resonance. Use one backend consistently per model.
+    Initial conditions come from REBOUND (`ReboundSimulator._build`), passed
+    to TTVFast as astrocentric positions and velocities (input_flag=2), so
+    both backends start from exactly the same state. Passing orbital elements
+    to TTVFast instead (as before) let it apply its own element convention,
+    which disagreed with REBOUND by ~9 min for a Jupiter-mass companion near
+    2:1 and by up to ~1 h for eccentric ones: near resonance, TTVs are very
+    sensitive to how a period is turned into an orbit.
+
+    Remaining difference is integration error, scaling as step^2: with the
+    default P/120 step it is <= ~0.3 min for e up to 0.3 (P/30: up to ~5 min).
+
+    Frame: REBOUND observes along +x with orbits in the x-y plane; TTVFast
+    observes along +z. The cyclic relabelling (x, y, z) -> (z, x, y), a proper
+    rotation, maps one onto the other.
     """
 
-    def __init__(self, steps_per_orbit: int = 30) -> None:
+    def __init__(self, steps_per_orbit: int = 120) -> None:
         self.steps_per_orbit = steps_per_orbit
 
     def transit_times(self, system: PlanetarySystem, span_days: float) -> FloatArray:
-        import ttvfast  # deferred: optional dependency ([fast] extra)
-        from ttvfast import models
+        from ttvfast._ttvfast import _ttvfast  # deferred: optional dependency ([fast] extra)
 
         if not is_hill_stable(system):
             raise UnstableSystemError("fails Hill stability criterion")
-        planets = [
-            models.Planet(
-                mass=p.mass_earth * EARTH_TO_SUN,
-                period=p.period_days,
-                eccentricity=p.eccentricity,
-                inclination=90.0,
-                longnode=0.0,
-                argument=(np.degrees(p.omega) + 90.0) % 360.0,
-                mean_anomaly=np.degrees(p.mean_anomaly) % 360.0,
-            )
-            for p in system.planets
-        ]
+        sim = ReboundSimulator()._build(system)
+        star = sim.particles[0]
+        params: list[float] = [float(sim.G), system.star.mass_msun]
+        for p in sim.particles[1:]:
+            rel = (p.x - star.x, p.y - star.y, p.z - star.z)
+            vel = (p.vx - star.vx, p.vy - star.vy, p.vz - star.vz)
+            params += [float(p.m), rel[1], rel[2], rel[0], vel[1], vel[2], vel[0]]
         dt = system.transiting.period_days / self.steps_per_orbit
-        result = ttvfast.ttvfast(planets, system.star.mass_msun, 0.0, dt, span_days)
-        planet_idx, _, times, _, _ = (np.asarray(a) for a in result["positions"])
+        n_planets = len(system.planets)
+        positions, _ = _ttvfast(params, dt, 0.0, span_days, n_planets, 2, 0, None)
+        planet_idx, _, times, _, _ = (np.asarray(a) for a in positions)
         out: FloatArray = np.sort(times[(planet_idx == 0) & (times > -1.0)].astype(np.float64))
+        out = out[out <= span_days]
         expected = span_days / system.transiting.period_days
         if abs(len(out) - expected) > 0.05 * expected + 2:
             raise UnstableSystemError(f"found {len(out)} transits, expected ~{expected:.0f}")

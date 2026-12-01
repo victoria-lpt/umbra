@@ -331,40 +331,65 @@ matched to the data before the χ², and a linear ephemeris is removed. A unit
 test checks the bookkeeping: data simulated from θ give χ² ≈ N at θ.
 
 The script scores 20,000 network draws against the 122 real transit times, then
-starts a local optimiser (Nelder-Mead) from the 12 best draws of each mode
-(24 starts per mode over the DeepSets and conv models):
+runs a local least-squares fit of the transit times from the 12 best draws of
+each mode (with the corrected simulator of section 7; same result starting
+from the DeepSets or the conv model's draws):
 
 | Mode | Share of network draws | Best χ² (122 transits) | Best-fit mass | Best-fit period ratio | Best-fit e_c |
 |---|---|---|---|---|---|
-| **2:1** | 17% | **110** | **218 M⊕** | **2.040** | **0.057** |
-| 3:1 | 17–21% | 1,507 | 840 M⊕ (prior edge) | 3.067 | 0.17 |
-| 5:2 | 23–27% | 31,400 | – | 2.53 | – |
-| other | 39% | 34,700 | – | – | – |
+| **2:1** | 17% | **99.8** | **212 M⊕** | **2.040** | **0.058** |
+| 3:1 | 17–21% | 1,463 | 850 M⊕ (prior edge) | 3.058 | 0.17 |
+| 5:2 | 23–27% | ≥ 52,000 | – | – | – |
+| other | 39% | ≥ 37,000 | – | – | – |
 | *Published Kepler-88 c* | | | *214 M⊕* | *2.033* | *0.057* |
 
 ![Best fit in each period-ratio mode](docs/images/kepler88_modes.png)
 
 **What this shows:**
 
-- **Only 2:1 fits the data.** χ² = 110 for 122 transits is a statistically good
+- **Only 2:1 fits the data.** χ² = 100 for 122 transits is a statistically good
   fit, and its mass, period ratio and eccentricity match the published
   Kepler-88 c almost exactly, found from transit times alone.
-- **3:1 is excluded** by Δχ² ≈ 1,400 (residuals of 20–40 min where the errors
+- **3:1 is excluded** by Δχ² ≈ 1,360 (residuals of 20–40 min where the errors
   are ~4 min, lower panel), and 5:2 and the rest by far more. All modes look
   alike by eye in hours (upper panel); the data decide at the minute level.
 - **The network posterior is calibrated but very conservative.** A typical
   network draw has χ² ~ 2 million, and importance reweighting collapses onto
   a single draw (effective sample size 1). The information to pick the right
   solution is in the data; the amortized network does not extract it.
-- **Caveats:** the optimiser is local, so a better 3:1 fit could in principle
-  exist (none of 24 starts found one); the χ² uses TTVFast, which differs from
-  REBOUND by up to ~6 min in this regime (roadmap: trusting the simulator).
+- **Caveat:** the fit is local, so a better 3:1 solution could in principle
+  exist; every 3:1 start converged to the same χ² ≈ 1,460 minimum.
 
 So: use the network for what it is good at (a fast, honest first guess that
 never rules out the truth), then confirm with the exact likelihood. The next
 step is a proper sampler (MCMC) started from the best fit, for real error bars.
 
-### 7. TESS: honest negative result
+### 7. Simulator check: TTVFast now agrees with REBOUND
+
+TTVFast (used for training data and the χ²) differed from REBOUND by ~9 min
+for a Kepler-88-like system (and up to ~1 h for eccentric companions), more
+than the 3.7 min timing errors. Varying the step size changed nothing, and the
+gap grew with the companion's mass: the cause was not integration error but
+how each code turns orbital elements (period, e, angles) into starting
+positions and velocities. Near resonance TTVs are so sensitive to the period
+ratio that a convention difference of order m_c/M⋆ ≈ 0.06% moves them by minutes.
+
+Fix: REBOUND now builds the initial state for both backends, and TTVFast
+receives positions and velocities instead of elements. Remaining differences
+are integration error (∝ step²); the step is now P/120:
+
+| Kepler-88-like system | Before | After |
+|---|---|---|
+| Best-fit 2:1 configuration | 8.6 min | 0.03 min |
+| Eccentric companion (e = 0.2) | 57 min | 0.3 min |
+
+Simulating 60k systems now takes 42 s instead of 20 s. Models in sections
+2–5 were trained on simulations made before this fix (kept in
+`data/simulations/legacy_ttvfast_elements/`), so their period ratios are in
+TTVFast's element convention; the conclusions are unchanged (section 6 uses
+the corrected simulator).
+
+### 8. TESS: honest negative result
 
 TESS observed Kepler-88 in 8 sectors (2021–2024), but each 2-minute point has
 ~5,800 ppm noise against a 1,480 ppm transit: **per-transit SNR ≈ 3**. A blind
@@ -440,8 +465,8 @@ umbra/
   Holczer et al. 2016 to a median 2.6 min (within errors). See [Real data](#real-data-kepler-88).
 - ✅ **Calibrated NPE end to end** on a targeted config, gated by coverage checks
   (`umbra validate` → `run.json` → `umbra infer` refuses uncalibrated models).
-- ✅ **Fast simulator:** TTVFast backend (~25× faster), angle convention verified
-  against REBOUND; 60k systems in ~20 s on 16 cores.
+- ✅ **Fast simulator:** TTVFast backend (~10× faster than REBOUND), started from
+  REBOUND's initial state so both agree to < 0.3 min (was up to ~1 h); 60k systems in ~42 s on 16 cores.
 - ✅ **Realism:** measured per-transit timing errors, eccentric transiting planet,
   mean-vs-osculating period handled explicitly.
 - ✅ **Posterior-guided TESS search** (forecast → stack at predicted times →
@@ -471,8 +496,8 @@ umbra/
 4. **Periodic angles.** Parametrise ω and mean anomaly as (cos, sin) pairs so the
    flow handles the 0/2π wrap-around cleanly.
 5. **Trusting the simulator.** Compare against the analytic near-resonant TTV
-   formula (Lithwick, Xie & Wu 2012); reconcile the ~6 min REBOUND/TTVFast
-   difference for Jupiter-mass companions (period → semi-major-axis mass convention).
+   formula (Lithwick, Xie & Wu 2012), and state which period definition (Jacobi
+   osculating vs mean) the published values use before comparing ratios.
 6. **Richer systems.** Slow-trend nuisance for distant third bodies (e.g. Kepler-88 d),
    mutual inclinations, then three-planet systems.
 7. **Benchmark against MCMC / nested sampling** on Kepler-88, Kepler-396 and

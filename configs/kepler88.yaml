@@ -30,7 +30,7 @@ observation:
   missing_fraction: 0.09 # measured: 122 of ~134 predicted transits usable
 
 simulation:
-  backend: ttvfast       # ~25x faster than rebound; same backend for training and checks
+  backend: ttvfast       # ~10x faster than rebound, agrees to < 0.3 min; same backend for training and checks
   n_simulations: 60000
   chunk_size: 250
   n_workers: 0

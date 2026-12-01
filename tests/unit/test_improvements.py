@@ -36,8 +36,22 @@ class TestTTVFastBackend:
         rb = ReboundSimulator().transit_times(system, 800)
         tf = make_simulator("ttvfast").transit_times(system, 800)
         assert len(rb) == len(tf)
-        np.testing.assert_allclose(tf, rb, atol=2 / 1440)  # within 2 minutes
-        assert np.ptp(_oc(tf)) == pytest.approx(np.ptp(_oc(rb)), rel=0.05)
+        np.testing.assert_allclose(tf, rb, atol=0.5 / 1440)  # within 30 s
+        assert np.ptp(_oc(tf)) == pytest.approx(np.ptp(_oc(rb)), rel=0.01)
+
+    def test_matches_rebound_for_massive_companion_near_resonance(self) -> None:
+        """Kepler-88-like: 0.7 Jupiter masses near 2:1, 10-hour TTVs. Element
+        conventions matter most here; the two backends must agree to < 0.5 min."""
+        pytest.importorskip("ttvfast")
+        system = PlanetarySystem(
+            StarParams(0.99),
+            (PlanetParams(9.0, 10.95, 0.05, 0.5, 2.0), PlanetParams(214.0, 22.33, 0.06, 1.0, 2.0)),
+        )
+        rb = ReboundSimulator().transit_times(system, 1470)
+        tf = make_simulator("ttvfast").transit_times(system, 1470)
+        assert len(rb) == len(tf)
+        assert np.ptp(_oc(rb)) > 300 / 1440  # really a large-TTV system
+        np.testing.assert_allclose(tf, rb, atol=0.5 / 1440)
 
     def test_unknown_backend(self) -> None:
         with pytest.raises(ValueError, match="unknown"):

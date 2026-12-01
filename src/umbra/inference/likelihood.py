@@ -30,12 +30,12 @@ from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.optimize import minimize
+from scipy.optimize import least_squares
 
 from umbra.domain import FloatArray, TransitTimes
 from umbra.inference.predict import phase_at
 from umbra.simulation.nbody import TransitTimeSimulator, UnstableSystemError
-from umbra.simulation.prior import system_from_posterior
+from umbra.simulation.prior import DERIVED_NAMES, system_from_posterior
 from umbra.timing.ephemeris import fit_linear_ephemeris
 
 ANGLE_NAMES = ("omega_c", "mean_anomaly_c", "omega_b")
@@ -43,13 +43,20 @@ ANGLE_NAMES = ("omega_c", "mean_anomaly_c", "omega_b")
 RESONANCES: dict[str, float] = {"2:1": 2.0, "5:2": 2.5, "3:1": 3.0}
 
 
-def linear_marginal_chi2(epochs: NDArray[np.int64], resid: FloatArray, sigma: FloatArray) -> float:
-    """chi2 of residuals after removing the best weighted line a + b * epoch."""
+def linear_marginal_residuals(
+    epochs: NDArray[np.int64], resid: FloatArray, sigma: FloatArray
+) -> FloatArray:
+    """Residuals / sigma after removing the best weighted line a + b * epoch."""
     w = 1.0 / sigma**2
     design = np.column_stack([np.ones(len(epochs)), epochs.astype(np.float64)])
     coef = np.linalg.solve(design.T @ (design * w[:, None]), design.T @ (w * resid))
-    r = resid - design @ coef
-    return float(np.sum(w * r**2))
+    out: FloatArray = (resid - design @ coef) / sigma
+    return out
+
+
+def linear_marginal_chi2(epochs: NDArray[np.int64], resid: FloatArray, sigma: FloatArray) -> float:
+    """chi2 of residuals after removing the best weighted line a + b * epoch."""
+    return float(np.sum(linear_marginal_residuals(epochs, resid, sigma) ** 2))
 
 
 class TimingLikelihood:
@@ -125,14 +132,22 @@ class TimingLikelihood:
             raise UnstableSystemError("simulated transits do not align with the data")
         return model
 
+    def residuals(self, theta: FloatArray) -> FloatArray:
+        """(t_obs - t_model) / sigma after removing a linear ephemeris.
+
+        Raises UnstableSystemError if the system is unstable or misaligned.
+        """
+        t = self.transits
+        return linear_marginal_residuals(
+            t.epochs, t.times_bjd - self.model_times(theta), t.sigma_days
+        )
+
     def chi2(self, theta: FloatArray) -> float:
         """chi2 after removing a linear ephemeris; inf if unstable or misaligned."""
         try:
-            model = self.model_times(theta)
+            return float(np.sum(self.residuals(theta) ** 2))
         except UnstableSystemError:
             return float("inf")
-        t = self.transits
-        return linear_marginal_chi2(t.epochs, t.times_bjd - model, t.sigma_days)
 
 
 def _chi2_chunk(args: tuple[TimingLikelihood, FloatArray]) -> FloatArray:
@@ -186,31 +201,39 @@ def refine(
     theta0: FloatArray,
     low: FloatArray,
     high: FloatArray,
-    max_evals: int = 3000,
+    max_evals: int = 100,
 ) -> tuple[FloatArray, float]:
-    """Local chi2 minimisation (Nelder-Mead) from one draw, inside the prior box.
+    """Local least-squares fit of the transit times from one draw.
 
-    Angles wrap around; other parameters outside the box get chi2 = inf.
+    Trust-region least squares on the per-transit residuals (much more
+    reliable than a simplex search on chi2 alone). Angles may wrap around;
+    other parameters stay inside the prior box. `period_b_offset` is held
+    fixed: period matching in `model_times` makes the fit independent of it.
     """
-    angles = np.array([n in ANGLE_NAMES for n in like.names])
+    names = like.names
+    free = np.array([n not in DERIVED_NAMES for n in names])
+    angles = np.array([n in ANGLE_NAMES for n in names])[free]
+    lo = np.where(angles, -2 * np.pi, low[free])
+    hi = np.where(angles, 4 * np.pi, high[free])
+    span = hi - lo
+    x0 = np.clip(theta0[free], lo + 1e-6 * span, hi - 1e-6 * span)
+    n = len(like.transits)
 
-    def wrap(th: FloatArray) -> FloatArray:
-        out = np.array(th, dtype=np.float64)
-        out[angles] = np.mod(out[angles], 2 * np.pi)
-        return out
+    def full(x: FloatArray) -> FloatArray:
+        th = np.array(theta0, dtype=np.float64)
+        x = np.array(x, dtype=np.float64)
+        x[angles] = np.mod(x[angles], 2 * np.pi)
+        th[free] = x
+        return th
 
-    def objective(th: FloatArray) -> float:
-        th = wrap(th)
-        if np.any(th < low) or np.any(th > high):
-            return 1e12
-        c = like.chi2(th)
-        return c if np.isfinite(c) else 1e12
+    def resid(x: FloatArray) -> FloatArray:
+        try:
+            return like.residuals(full(x))
+        except UnstableSystemError:
+            return np.full(n, 1e3)
 
-    res = minimize(
-        objective,
-        theta0,
-        method="Nelder-Mead",
-        options={"maxfev": max_evals, "xatol": 1e-6, "fatol": 1e-3, "adaptive": True},
+    res = least_squares(
+        resid, x0, bounds=(lo, hi), x_scale="jac", diff_step=1e-6, max_nfev=max_evals
     )
-    best = wrap(res.x)
+    best = full(res.x)
     return best, like.chi2(best)

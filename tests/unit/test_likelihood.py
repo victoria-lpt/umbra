@@ -72,3 +72,29 @@ def test_chi2_at_truth_matches_number_of_transits() -> None:
     wrong = full.copy()
     wrong[1] = 2.5
     assert like.chi2(wrong) > 100 * n
+
+
+def test_refine_recovers_a_good_fit_from_a_perturbed_start() -> None:
+    """Least-squares refinement from a nearby (wrong) start reaches chi2 ~ N."""
+    pytest.importorskip("ttvfast")
+    from umbra.inference.likelihood import refine
+    from umbra.simulation.nbody import TTVFastSimulator
+
+    cfg = load_config(ROOT / "configs" / "kepler88.yaml")
+    prior = CompanionPrior(cfg.prior)
+    observer = ObservationModel(cfg.observation)
+    sim = TTVFastSimulator()
+    theta = np.array([np.log10(214), 2.04, 0.06, 1.0, 2.0, np.log10(9), 0.05, 0.5])
+    context = np.array([10.95, 0.99])
+    transits = observer.observe(
+        sim.transit_times(to_system(theta, context, phase_b=1.0), observer.span_days),
+        np.random.default_rng(5),
+    )
+    eph = fit_linear_ephemeris(transits)
+    truth = np.append(theta, context[0] / eph.period_days - 1.0)
+    like = TimingLikelihood(transits, prior.names, context[1], observer.t_start, sim)
+    start = truth + np.array([0.05, 0.003, 0.01, 0.1, 0.1, 0.1, 0.01, 0.1, 0.0])
+    assert like.chi2(start) > 20 * len(transits)
+    best, chi2 = refine(like, start, prior.theta_bounds.low, prior.theta_bounds.high)
+    assert chi2 < 1.5 * len(transits)
+    assert best[1] == pytest.approx(2.04, abs=0.002)
