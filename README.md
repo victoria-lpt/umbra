@@ -296,9 +296,12 @@ as sin/cos features, attention pooling). Same data and settings otherwise:
 | DeepSets | −4.80 | 137 | 37 min | passed | 1.79 / 2.43 / 3.05 | 204 (62–580) |
 | **conv** | **−5.16** | 72 | 79 min | passed | 1.69 / 2.35 / 3.05 | 148 (46–490) |
 | transformer | −5.08 | 144 | 163 min | **failed** (`period_b_offset` overconfident) | – | – |
+| **conv, online** (fresh sims) | **−6.79**\* | 197 of 200 | 255 min | passed | 2.04 / 3.06 / 3.06 | 259 (100–485) |
 
 (Loss is −log q(θ_true | x) on 6,000 held-out simulations; lower is better.
-Times are on 8 CPU threads with two runs sharing the machine.)
+Times are on 8 CPU threads with two runs sharing the machine.
+\*The online run used the corrected TTVFast simulator (section 7), so its
+validation set was regenerated and the comparison with the rows above is approximate.)
 
 **What this shows:** the conv embedding fits simulations clearly better
 (0.36 nats ≈ a 1.4× smaller posterior volume on average) and learns twice as fast,
@@ -314,7 +317,33 @@ background processes while the previous epoch trains; the stored dataset then
 only supplies the validation split. Fresh systems are seeded by epoch, so
 `--resume` reproduces the run.
 
+```bash
+uv run umbra train data/simulations/sims_60000_seed88.npz --config configs/kepler88.yaml \
+    --embedding conv --fresh-per-epoch 54000 --out models/kepler88_conv_online/posterior.pt
+```
+
+**Result of online training** (200 epochs × 54,000 new systems ≈ 10.8 million
+simulations, 4.3 h on CPU):
+
+- **Overfitting is gone.** Train and validation loss now track each other
+  (−6.62 vs −6.79 at the best epoch; the fixed-dataset conv run had a gap of
+  ~0.7 nats). The best epoch was 197 of 200, so the model was still improving.
+- **Much better fit to simulations:** −6.79 vs −5.16, i.e. ~1.6 nats or a ~5×
+  smaller posterior volume on average. Calibration on 300 held-out systems passes.
+- **Kepler-88 posterior is more decisive, but leans the wrong way.** The network
+  now puts 97% of its mass on the 2:1 and 3:1 solutions (fixed-data conv: 38%) and
+  almost none on 5:2 or elsewhere; mass within the published ratio doubled
+  (26% vs 13%). But it prefers 3:1 (69%) over 2:1 (28%), while the exact
+  likelihood (section 6) excludes 3:1 by Δχ² ≈ 1,360.
+- **Draws are still far from the data at the minute level:** median network draw
+  χ² ≈ 3.1 million (fixed-data conv: 2.3 million), importance-sampling ESS still 1.
+
+So more data fixed the data shortage and taught the network to rule out the
+wrong families of solutions, but not to separate 2:1 from 3:1 on real data;
+the exact-likelihood check remains necessary.
+
 ![Conv-embedding posterior for Kepler-88](docs/images/conv/kepler88_posterior.png)
+![Online-trained conv posterior for Kepler-88](docs/images/conv_online/kepler88_posterior.png)
 
 ### 6. Exact-likelihood check: the modes are not physics
 
@@ -478,6 +507,8 @@ umbra/
   simulations better (val. loss −5.16 vs −4.80) but does not sharpen Kepler-88.
 - ✅ **Exact-likelihood check** of network posteriors (χ², importance weights, per-mode
   refits): on Kepler-88 only the published 2:1 solution fits (χ² 110 vs ≥ 1,500).
+- ✅ **Fresh simulations every epoch** (`training.fresh_simulations_per_epoch`): removes
+  overfitting and improves val. loss to −6.79, but Kepler-88 still leans to 3:1 over 2:1.
 - ✅ **Checkpoint/resume** for training (`umbra train --resume`), tested to
   reproduce uninterrupted runs exactly.
 
@@ -488,33 +519,30 @@ umbra/
 1. **Transit duration variations as an extra input.** Durations are already fitted
    per transit; feeding them to the network helps break the mass–eccentricity
    degeneracy that timing alone leaves.
-2. **Fresh simulations every epoch.** Training is data-limited (train loss well
-   below validation) while simulation is ~20× faster than training; simulate on the
-   fly instead of reusing 60k systems.
-3. **MCMC from the network's best fit** for proper error bars on Kepler-88, and
+2. **MCMC from the network's best fit** for proper error bars on Kepler-88, and
    local calibration checks for amortized models near the target.
-4. **Periodic angles.** Parametrise ω and mean anomaly as (cos, sin) pairs so the
+3. **Periodic angles.** Parametrise ω and mean anomaly as (cos, sin) pairs so the
    flow handles the 0/2π wrap-around cleanly.
-5. **Trusting the simulator.** Compare against the analytic near-resonant TTV
+4. **Trusting the simulator.** Compare against the analytic near-resonant TTV
    formula (Lithwick, Xie & Wu 2012), and state which period definition (Jacobi
    osculating vs mean) the published values use before comparing ratios.
-6. **Richer systems.** Slow-trend nuisance for distant third bodies (e.g. Kepler-88 d),
+5. **Richer systems.** Slow-trend nuisance for distant third bodies (e.g. Kepler-88 d),
    mutual inclinations, then three-planet systems.
-7. **Benchmark against MCMC / nested sampling** on Kepler-88, Kepler-396 and
+6. **Benchmark against MCMC / nested sampling** on Kepler-88, Kepler-396 and
    Kepler-51: same posterior, minutes instead of days.
-8. **Brighter TESS targets.** Use the guided search where TESS per-transit SNR is
+7. **Brighter TESS targets.** Use the guided search where TESS per-transit SNR is
    higher, to extend baselines to 15 years.
-9. **Catalog run.** Apply to the ~260 KOIs with significant TTVs in Holczer et al.
+8. **Catalog run.** Apply to the ~260 KOIs with significant TTVs in Holczer et al.
    2016 and to the new signals in the 2025 MNRAS and Nabbie et al. 2026 catalogs.
-10. **Release** the model and posterior catalog on Hugging Face (model card + dataset).
+9. **Release** the model and posterior catalog on Hugging Face (model card + dataset).
 
 **Engineering**
 
-11. **UI:** start simulate/train jobs from the Models page with live progress; host
+10. **UI:** start simulate/train jobs from the Models page with live progress; host
     a read-only demo on Hugging Face Spaces.
-12. **Data versioning:** checksums (DVC or a manifest) for `data/` and released models.
-13. **Docs site:** mkdocs-material on GitHub Pages, built from this README and docstrings.
-14. **Tests:** property-based tests (Hypothesis) for features and ephemeris fitting;
+11. **Data versioning:** checksums (DVC or a manifest) for `data/` and released models.
+12. **Docs site:** mkdocs-material on GitHub Pages, built from this README and docstrings.
+13. **Tests:** property-based tests (Hypothesis) for features and ephemeris fitting;
     minimum coverage threshold in CI.
 
 ## Known simplifications (on purpose, for now)

@@ -1,0 +1,157 @@
+{
+  "model": "models/kepler88_conv_online/posterior.pt",
+  "n_transits": 122,
+  "n_samples": 20000,
+  "finite_chi2_fraction": 0.8126,
+  "median_sample_chi2": 3118769.5,
+  "ess": 1.0,
+  "reweighted_median_16_84": {
+    "log10_mass_c_earth": [
+      2.6018,
+      2.6018,
+      2.6018
+    ],
+    "period_ratio": [
+      3.0623,
+      3.0623,
+      3.0623
+    ],
+    "ecc_c": [
+      0.2013,
+      0.2013,
+      0.2013
+    ]
+  },
+  "modes": {
+    "2:1": {
+      "npe_fraction": 0.2813,
+      "reweighted_fraction": 0.0,
+      "best_sample_chi2": 47040.1,
+      "refined_chi2_all_starts": [
+        99.8,
+        99.8,
+        117.7,
+        710.5,
+        710.5,
+        710.5,
+        710.5,
+        710.5,
+        19901.4,
+        21748.5,
+        23227.4,
+        28485.7
+      ],
+      "refined_chi2": 99.8,
+      "refined_chi2_per_transit": 0.82,
+      "refined_params": {
+        "log10_mass_c_earth": 2.3256,
+        "period_ratio": 2.0403,
+        "ecc_c": 0.0582,
+        "omega_c": 4.6963,
+        "mean_anomaly_c": 5.5477,
+        "log10_mass_b_earth": 1.0624,
+        "ecc_b": 0.0556,
+        "omega_b": 1.5598,
+        "period_b_offset": -0.0032
+      }
+    },
+    "5:2": {
+      "npe_fraction": 0.0066,
+      "reweighted_fraction": 0.0,
+      "best_sample_chi2": 842140.4,
+      "refined_chi2_all_starts": [
+        118081.2,
+        178650.6,
+        208126.6,
+        292717.9,
+        374134.6,
+        560920.3,
+        883742.3,
+        1032321.2,
+        1061026.4,
+        1674232.7,
+        1752085.1,
+        1870565.8
+      ],
+      "refined_chi2": 118081.2,
+      "refined_chi2_per_transit": 967.88,
+      "refined_params": {
+        "log10_mass_c_earth": 2.256,
+        "period_ratio": 2.5263,
+        "ecc_c": 0.175,
+        "omega_c": 3.0335,
+        "mean_anomaly_c": 2.5881,
+        "log10_mass_b_earth": 0.0225,
+        "ecc_b": 0.1941,
+        "omega_b": 4.4888,
+        "period_b_offset": -0.0031
+      }
+    },
+    "3:1": {
+      "npe_fraction": 0.6922,
+      "reweighted_fraction": 1.0,
+      "best_sample_chi2": 27266.7,
+      "refined_chi2_all_starts": [
+        1463.1,
+        1463.1,
+        1463.1,
+        1463.1,
+        1494.7,
+        1526.8,
+        1526.8,
+        1526.8,
+        1526.8,
+        1526.8,
+        1526.8,
+        1526.8
+      ],
+      "refined_chi2": 1463.1,
+      "refined_chi2_per_transit": 11.99,
+      "refined_params": {
+        "log10_mass_c_earth": 2.9282,
+        "period_ratio": 3.0576,
+        "ecc_c": 0.1673,
+        "omega_c": 4.8285,
+        "mean_anomaly_c": 3.6564,
+        "log10_mass_b_earth": 1.699,
+        "ecc_b": 0.0452,
+        "omega_b": 1.7207,
+        "period_b_offset": -0.002
+      }
+    },
+    "other": {
+      "npe_fraction": 0.0199,
+      "reweighted_fraction": 0.0,
+      "best_sample_chi2": 96676.5,
+      "refined_chi2_all_starts": [
+        30605.4,
+        39742.5,
+        51250.0,
+        54929.6,
+        72100.9,
+        82778.6,
+        315668.3,
+        1131755.3,
+        1158695.6,
+        1737039.4,
+        1738596.4,
+        1771130.6
+      ],
+      "refined_chi2": 30605.4,
+      "refined_chi2_per_transit": 250.86,
+      "refined_params": {
+        "log10_mass_c_earth": 1.3298,
+        "period_ratio": 1.5171,
+        "ecc_c": 0.0658,
+        "omega_c": 1.149,
+        "mean_anomaly_c": 2.4615,
+        "log10_mass_b_earth": 0.0766,
+        "ecc_b": 0.077,
+        "omega_b": 5.8453,
+        "period_b_offset": -0.0021
+      }
+    }
+  },
+  "published_period_ratio": 2.033,
+  "seconds": 106.7
+}
