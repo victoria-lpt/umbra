@@ -15,9 +15,9 @@ from umbra.simulation.prior import CompanionPrior
 pytestmark = pytest.mark.ml
 
 
-def _fake_dataset(cfg: ExperimentConfig, n: int) -> SimulatedDataset:
+def _fake_dataset(cfg: ExperimentConfig, n: int, seed: int = 0) -> SimulatedDataset:
     """theta from the prior; rows weakly depend on theta[0] so there is signal."""
-    rng = np.random.default_rng(0)
+    rng = np.random.default_rng(seed)
     prior = CompanionPrior(cfg.prior)
     thetas, rows, ctx, lengths = [], [], [], []
     for _ in range(n):
@@ -114,3 +114,53 @@ def test_sequence_embeddings_train(cfg: ExperimentConfig, kind: str, tmp_path: P
         data.rows_of(0), data.context[0], n=20, seed=0
     )
     assert samples.shape == (20, data.theta.shape[1])
+
+
+class _FakeFresh:
+    """Deterministic stand-in for FreshSimulations: a new fake dataset per seed."""
+
+    def __init__(self, cfg: ExperimentConfig) -> None:
+        self.cfg = cfg
+        self.seeds: list[int] = []
+
+    def prefetch(self, n: int, seed: int):  # type: ignore[no-untyped-def]
+        self.seeds.append(seed)
+        return lambda: _fake_dataset(self.cfg, n, seed=seed)
+
+
+def _online(cfg: ExperimentConfig) -> ExperimentConfig:
+    return cfg.model_copy(
+        update={
+            "observation": cfg.observation.model_copy(update={"max_transits": 32}),
+            "training": cfg.training.model_copy(
+                update={"batch_size": 64, "patience": 50, "fresh_simulations_per_epoch": 150}
+            ),
+        }
+    )
+
+
+def test_online_training_uses_new_systems_each_epoch(cfg: ExperimentConfig) -> None:
+    small = _online(cfg)
+    fresh = _FakeFresh(small)
+    post = train_npe(small, _fake_dataset(small, 100), max_epochs=3, fresh=fresh)
+    assert len(post.history) == 3
+    # Epochs 1..3 trained on distinct seeds, epoch 4 was never requested.
+    assert len(set(fresh.seeds)) == 3
+
+
+def test_online_training_resume_matches(cfg: ExperimentConfig, tmp_path: Path) -> None:
+    small = _online(cfg)
+    data = _fake_dataset(small, 100)
+    straight = train_npe(small, data, max_epochs=3, fresh=_FakeFresh(small))
+    ckpt = tmp_path / "run.ckpt"
+    train_npe(
+        small, data, max_epochs=2, checkpoint=ckpt, checkpoint_every=1, fresh=_FakeFresh(small)
+    )
+    resumed = train_npe(
+        small, data, max_epochs=3, checkpoint=ckpt, checkpoint_every=1, fresh=_FakeFresh(small)
+    )
+    np.testing.assert_allclose(
+        [h["val_loss"] for h in resumed.history],
+        [h["val_loss"] for h in straight.history],
+        rtol=1e-5,
+    )

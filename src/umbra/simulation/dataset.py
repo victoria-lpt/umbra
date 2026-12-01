@@ -11,12 +11,14 @@ the number of worker processes.
 from __future__ import annotations
 
 import logging
+import multiprocessing
 import os
 import time
-from collections.abc import Sequence
-from concurrent.futures import ProcessPoolExecutor
+from collections.abc import Callable, Sequence
+from concurrent.futures import Future, ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Protocol
 
 import numpy as np
 from numpy.typing import NDArray
@@ -232,3 +234,57 @@ def build_dataset(
                 parts.append(fut.result())
                 progress(i)
     return SimulatedDataset.concat(parts)
+
+
+def epoch_seed(base_seed: int, epoch: int) -> int:
+    """Seed of the fresh simulations for one training epoch.
+
+    Offset far from the seeds used for stored datasets (e.g. 88, 1088), so
+    fresh training systems never repeat a held-out test set.
+    """
+    return 1_000_000_000 + base_seed * 100_000 + epoch
+
+
+class EpochSimulator(Protocol):
+    """Anything that can start simulating n systems and hand them over later."""
+
+    def prefetch(self, n: int, seed: int) -> Callable[[], SimulatedDataset]: ...
+
+
+class FreshSimulations:
+    """Simulates new training systems in background processes.
+
+    `prefetch` submits the chunks and returns at once; calling the returned
+    function waits for them. Submitting the next epoch's systems before
+    training on the current ones overlaps simulation with training.
+
+    Workers are started with "spawn" (not fork): the training process has
+    PyTorch threads running, and forking a multi-threaded process can hang.
+    Results are identical to `build_dataset(cfg, simulator, n, seed)`.
+    """
+
+    def __init__(
+        self, cfg: ExperimentConfig, simulator: TransitTimeSimulator, n_workers: int
+    ) -> None:
+        self.cfg = cfg
+        self.simulator = simulator
+        self.pool = ProcessPoolExecutor(
+            max_workers=n_workers, mp_context=multiprocessing.get_context("spawn")
+        )
+
+    def prefetch(self, n: int, seed: int) -> Callable[[], SimulatedDataset]:
+        chunk = self.cfg.simulation.chunk_size
+        sizes = [min(chunk, n - start) for start in range(0, n, chunk)]
+        seeds = np.random.SeedSequence(seed).spawn(len(sizes))
+        futures: list[Future[SimulatedDataset]] = [
+            self.pool.submit(_simulate_chunk, self.cfg, self.simulator, k, s)
+            for k, s in zip(sizes, seeds, strict=True)
+        ]
+
+        def collect() -> SimulatedDataset:
+            return SimulatedDataset.concat([f.result() for f in futures])
+
+        return collect
+
+    def close(self) -> None:
+        self.pool.shutdown(wait=False, cancel_futures=True)

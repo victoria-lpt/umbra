@@ -81,6 +81,11 @@ class TrainingConfig(_Strict):
     # the original), "conv" (dilated 1D convolutions over time-ordered transits)
     # or "transformer" (self-attention between transits, attention pooling).
     embedding: EmbeddingKind = "deepsets"
+    # Online training: simulate this many NEW systems for every epoch instead of
+    # reusing the stored training set (which then only supplies the validation
+    # split). Removes overfitting when simulation is cheap. None = off.
+    fresh_simulations_per_epoch: int | None = Field(default=None, gt=0)
+    simulation_workers: int = Field(default=0, ge=0)  # 0 = half the CPU cores
     embedding_dim: int = Field(gt=0)
     max_epochs: int = Field(gt=0)
     batch_size: int = Field(gt=0)

@@ -67,6 +67,11 @@ def train(
     embedding: str | None = typer.Option(
         None, help="Override training.embedding: deepsets | conv | transformer"
     ),
+    fresh_per_epoch: int | None = typer.Option(
+        None,
+        help="Override training.fresh_simulations_per_epoch: simulate this many new "
+        "systems every epoch (DATA then only supplies the validation split)",
+    ),
 ) -> None:
     """Train the neural posterior estimator; writes the model and its run record."""
     import time
@@ -76,9 +81,14 @@ def train(
     from umbra.simulation.dataset import SimulatedDataset
 
     cfg = load_config(config)
+    overrides: dict[str, object] = {}
     if embedding is not None:
+        overrides["embedding"] = embedding
+    if fresh_per_epoch is not None:
+        overrides["fresh_simulations_per_epoch"] = fresh_per_epoch
+    if overrides:
         cfg = cfg.model_validate(
-            cfg.model_dump() | {"training": cfg.training.model_dump() | {"embedding": embedding}}
+            cfg.model_dump() | {"training": cfg.training.model_dump() | overrides}
         )
     dataset = SimulatedDataset.load(data)
     path = out or cfg.training.output_dir / "posterior.pt"

@@ -130,3 +130,22 @@ def test_truncated_dataset_keeps_only_region(cfg: ExperimentConfig) -> None:
     assert len(data) == 40
     assert np.all(data.theta[:, 0] >= 2.0)  # only the "high posterior" region kept
     assert simulated >= 200
+
+
+def test_fresh_simulations_match_build_dataset() -> None:
+    """Background (spawned) simulation gives exactly the stored-dataset result."""
+    from umbra.config import load_config
+    from umbra.simulation.dataset import FreshSimulations
+    from umbra.simulation.nbody import ReboundSimulator
+
+    root = Path(__file__).resolve().parents[2]
+    k88 = load_config(root / "configs" / "kepler88.yaml")
+    k88 = k88.model_copy(update={"simulation": k88.simulation.model_copy(update={"chunk_size": 2})})
+    fresh = FreshSimulations(k88, ReboundSimulator(), n_workers=2)
+    try:
+        online = fresh.prefetch(4, seed=7)()
+    finally:
+        fresh.close()
+    stored = build_dataset(k88, ReboundSimulator(), 4, seed=7, n_workers=1)
+    np.testing.assert_array_equal(online.theta, stored.theta)
+    np.testing.assert_array_equal(online.rows, stored.rows)

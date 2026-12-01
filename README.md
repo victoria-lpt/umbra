@@ -308,6 +308,12 @@ below the validation loss (−5.8 vs −5.1), i.e. the network is short of
 training data; with simulations this cheap (60k in 20 s) the next step is
 fresh simulations every epoch rather than a fancier architecture.
 
+Online training does exactly that: `training.fresh_simulations_per_epoch` (or
+`umbra train --fresh-per-epoch 54000`) simulates new systems for every epoch in
+background processes while the previous epoch trains; the stored dataset then
+only supplies the validation split. Fresh systems are seeded by epoch, so
+`--resume` reproduces the run.
+
 ![Conv-embedding posterior for Kepler-88](docs/images/conv/kepler88_posterior.png)
 
 ### 6. Exact-likelihood check: the modes are not physics

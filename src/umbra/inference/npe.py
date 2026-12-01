@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import copy
 import logging
+import os
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -24,8 +25,14 @@ from sbi.utils import BoxUniform
 from umbra.config import ExperimentConfig
 from umbra.domain import FloatArray
 from umbra.inference.embedding import make_embedding
-from umbra.simulation.dataset import SimulatedDataset
+from umbra.simulation.dataset import (
+    EpochSimulator,
+    FreshSimulations,
+    SimulatedDataset,
+    epoch_seed,
+)
 from umbra.simulation.features import F32Array, pad_batch
+from umbra.simulation.nbody import make_simulator
 from umbra.simulation.prior import THETA_NAMES, CompanionPrior
 
 log = logging.getLogger(__name__)
@@ -114,11 +121,19 @@ def train_npe(
     patience: int | None = None,
     checkpoint: Path | None = None,
     checkpoint_every: int = 5,
+    fresh: EpochSimulator | None = None,
 ) -> TrainedPosterior:
     """Train (or, with `init`, continue training) the posterior estimator.
 
     Warm-starting from `init` keeps its network and normalisation, which is
     what sequential rounds need: each round refines the previous network.
+
+    With `training.fresh_simulations_per_epoch` set, every epoch trains on
+    newly simulated systems (simulated in background processes while the
+    previous epoch trains); `data` then only supplies the validation split and
+    the normalisation probe. Fresh systems are seeded by epoch, so resuming
+    from a checkpoint reproduces the same run. `fresh` overrides the simulator
+    (tests).
     """
     tc = cfg.training
     epochs_cap = max_epochs or tc.max_epochs
@@ -178,78 +193,104 @@ def train_npe(
         epochs_cap,
         stale_cap,
     )
-    for epoch in range(start_epoch, epochs_cap + 1):
-        estimator.train()
-        train_sum = 0.0
-        for idx in _batches(rng.permutation(train_idx), tc.batch_size):
-            theta, x = _tensors(data, idx, width)
-            loss = estimator.loss(theta, condition=x).mean()
-            optimizer.zero_grad()
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(estimator.parameters(), max_norm=5.0)
-            optimizer.step()
-            train_sum += loss.item() * len(idx)
+    n_fresh = tc.fresh_simulations_per_epoch
+    owned: FreshSimulations | None = None
+    if n_fresh is not None and fresh is None:
+        workers = tc.simulation_workers or max(1, (os.cpu_count() or 2) // 2)
+        owned = FreshSimulations(cfg, make_simulator(cfg.simulation.backend), workers)
+        fresh = owned
+        log.info("online training: %d fresh systems per epoch on %d workers", n_fresh, workers)
+    pending = None
+    if n_fresh is not None and fresh is not None:
+        pending = fresh.prefetch(n_fresh, epoch_seed(cfg.seed, start_epoch))
+    try:
+        for epoch in range(start_epoch, epochs_cap + 1):
+            estimator.train()
+            train_sum = 0.0
+            if pending is not None and fresh is not None and n_fresh is not None:
+                train_data = pending()
+                if train_data.max_transits > width:
+                    raise ValueError(f"fresh systems exceed max_transits={width}")
+                epoch_idx = np.arange(len(train_data), dtype=np.int64)
+                pending = (
+                    fresh.prefetch(n_fresh, epoch_seed(cfg.seed, epoch + 1))
+                    if epoch < epochs_cap
+                    else None
+                )
+            else:
+                train_data, epoch_idx = data, train_idx
+            for idx in _batches(rng.permutation(epoch_idx), tc.batch_size):
+                theta, x = _tensors(train_data, idx, width)
+                loss = estimator.loss(theta, condition=x).mean()
+                optimizer.zero_grad()
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(estimator.parameters(), max_norm=5.0)
+                optimizer.step()
+                train_sum += loss.item() * len(idx)
 
-        estimator.eval()
-        val_sum = 0.0
-        with torch.no_grad():
-            for idx in _batches(val_idx, tc.batch_size):
-                theta, x = _tensors(data, idx, width)
-                val_sum += estimator.loss(theta, condition=x).sum().item()
-        record = {
-            "epoch": float(epoch),
-            "train_loss": train_sum / len(train_idx),
-            "val_loss": val_sum / len(val_idx),
-        }
-        history.append(record)
-        if record["val_loss"] < best_loss - 1e-4:
-            best_loss, best_state, stale = (
+            estimator.eval()
+            val_sum = 0.0
+            with torch.no_grad():
+                for idx in _batches(val_idx, tc.batch_size):
+                    theta, x = _tensors(data, idx, width)
+                    val_sum += estimator.loss(theta, condition=x).sum().item()
+            record = {
+                "epoch": float(epoch),
+                "train_loss": train_sum / len(epoch_idx),
+                "val_loss": val_sum / len(val_idx),
+            }
+            history.append(record)
+            if record["val_loss"] < best_loss - 1e-4:
+                best_loss, best_state, stale = (
+                    record["val_loss"],
+                    copy.deepcopy(estimator.state_dict()),
+                    0,
+                )
+            else:
+                stale += 1
+            per_epoch = (time.perf_counter() - t_start) / (epoch - start_epoch + 1)
+            # Remaining epochs: at least until early stopping could trigger,
+            # at most until max_epochs (if validation keeps improving).
+            left_min = min(epochs_cap - epoch, stale_cap - stale)
+            left_max = epochs_cap - epoch
+            log.info(
+                "epoch %3d  train %.4f  val %.4f  best %.4f  stale %2d/%d  %.1f s/epoch  "
+                "ETA %.0f-%.0f min",
+                epoch,
+                record["train_loss"],
                 record["val_loss"],
-                copy.deepcopy(estimator.state_dict()),
-                0,
+                best_loss,
+                stale,
+                stale_cap,
+                per_epoch,
+                left_min * per_epoch / 60,
+                left_max * per_epoch / 60,
             )
-        else:
-            stale += 1
-        per_epoch = (time.perf_counter() - t_start) / (epoch - start_epoch + 1)
-        # Remaining epochs: at least until early stopping could trigger,
-        # at most until max_epochs (if validation keeps improving).
-        left_min = min(epochs_cap - epoch, stale_cap - stale)
-        left_max = epochs_cap - epoch
-        log.info(
-            "epoch %3d  train %.4f  val %.4f  best %.4f  stale %2d/%d  %.1f s/epoch  "
-            "ETA %.0f-%.0f min",
-            epoch,
-            record["train_loss"],
-            record["val_loss"],
-            best_loss,
-            stale,
-            stale_cap,
-            per_epoch,
-            left_min * per_epoch / 60,
-            left_max * per_epoch / 60,
-        )
-        if checkpoint is not None and (epoch % checkpoint_every == 0 or stale >= stale_cap):
-            tmp = checkpoint.with_suffix(".tmp")
-            torch.save(
-                {
-                    "epoch": epoch,
-                    "n_systems": len(data),
-                    "theta_names": list(names),
-                    "estimator": estimator.state_dict(),
-                    "optimizer": optimizer.state_dict(),
-                    "best_loss": best_loss,
-                    "best_state": best_state,
-                    "stale": stale,
-                    "history": history,
-                    "numpy_rng": rng.bit_generator.state,
-                    "torch_rng": torch.get_rng_state(),
-                },
-                tmp,
-            )
-            tmp.replace(checkpoint)  # atomic: an interrupted save never corrupts it
-        if stale >= stale_cap:
-            log.info("early stop at epoch %d (best val %.4f)", epoch, best_loss)
-            break
+            if checkpoint is not None and (epoch % checkpoint_every == 0 or stale >= stale_cap):
+                tmp = checkpoint.with_suffix(".tmp")
+                torch.save(
+                    {
+                        "epoch": epoch,
+                        "n_systems": len(data),
+                        "theta_names": list(names),
+                        "estimator": estimator.state_dict(),
+                        "optimizer": optimizer.state_dict(),
+                        "best_loss": best_loss,
+                        "best_state": best_state,
+                        "stale": stale,
+                        "history": history,
+                        "numpy_rng": rng.bit_generator.state,
+                        "torch_rng": torch.get_rng_state(),
+                    },
+                    tmp,
+                )
+                tmp.replace(checkpoint)  # atomic: an interrupted save never corrupts it
+            if stale >= stale_cap:
+                log.info("early stop at epoch %d (best val %.4f)", epoch, best_loss)
+                break
+    finally:
+        if owned is not None:
+            owned.close()
 
     estimator.load_state_dict(best_state)
     estimator.eval()
