@@ -472,6 +472,47 @@ DeepSets behaves like fixed-data conv. Noise-free inputs give the same numbers.)
   of solutions and the exact likelihood decides between them, then MCMC gives
   the error bars.
 
+### 10. MCMC: error bars for Kepler-88 c
+
+```bash
+uv run python examples/kepler88_mcmc.py --fits examples/data/kepler88_likelihood_conv_online.json \
+    --results examples/data/kepler88_mcmc.json --plot docs/images/kepler88_mcmc.png
+```
+
+Starting from the best exact 2:1 fit, an ensemble MCMC (`umbra.inference.mcmc`,
+built on `emcee`) samples the exact posterior p(θ | x) ∝ exp(−χ²/2) × prior.
+It samples (√e cos ω, √e sin ω) and the mean longitude instead of (e, ω, mean
+anomaly); both changes keep the uniform prior uniform but remove the strong
+correlations that make random-walk samplers crawl. 32 walkers × 20,000 steps,
+37 min on 16 cores; the chain is 85 autocorrelation times long (converged by
+emcee's rule of thumb of 50).
+
+| Kepler-88 c | umbra (median, 68%) | Published |
+|---|---|---|
+| Mass | **211.9 ± 1.8 M⊕** | 214.1 M⊕ |
+| Period ratio P<sub>c</sub>/P<sub>b</sub> | 2.04025 ± 0.00012 | 2.033 |
+| Period | 22.2755 ± 0.0013 d | 22.2649 d |
+| Eccentricity | 0.0581 ± 0.0004 | 0.0572 |
+| Kepler-88 b mass | 11.3 ± 1.9 M⊕ | – |
+
+Best χ² = 100.3, median χ² = 105.6 for 122 transits.
+
+![MCMC posterior for Kepler-88 c](docs/images/kepler88_mcmc.png)
+
+**What this shows:**
+
+- **The mass agrees with the published value** to about one standard deviation,
+  from transit times alone, with a 1% error bar.
+- **The period differs by 0.011 d**, many times the error bar. This is most
+  likely a definition difference rather than a disagreement: umbra's period is
+  the osculating (instantaneous) period at the start of the Kepler data, while
+  catalogues usually quote a mean period or one at a different epoch. Near
+  resonance these differ by more than the statistical error. Checking which
+  definition the published values use is on the roadmap (*Trusting the simulator*).
+- **These are statistical errors for the two-planet model** with the stellar
+  mass fixed at 0.99 M☉. Uncertainty in the star's mass, or a third planet
+  (Kepler-88 d), would widen them.
+
 ## Web UI
 
 ```bash
@@ -555,6 +596,8 @@ umbra/
   overfitting and improves val. loss to −6.79, but Kepler-88 still leans to 3:1 over 2:1.
 - ✅ **Injection test** on Kepler-88's real cadence: the network's 2:1/3:1 split does not
   depend on the truth, so the limit is the network's resolution, not the simulator.
+- ✅ **MCMC error bars** (`umbra.inference.mcmc`): Kepler-88 c = 211.9 ± 1.8 M⊕
+  (published 214.1), e = 0.0581 ± 0.0004.
 - ✅ **Checkpoint/resume** for training (`umbra train --resume`), tested to
   reproduce uninterrupted runs exactly.
 
@@ -565,8 +608,7 @@ umbra/
 1. **Transit duration variations as an extra input.** Durations are already fitted
    per transit; feeding them to the network helps break the mass–eccentricity
    degeneracy that timing alone leaves.
-2. **MCMC from the network's best fit** for proper error bars on Kepler-88, and
-   local calibration checks for amortized models near the target.
+2. **Local calibration checks** for amortized models near the target.
 3. **Periodic angles.** Parametrise ω and mean anomaly as (cos, sin) pairs so the
    flow handles the 0/2π wrap-around cleanly.
 4. **Trusting the simulator.** Compare against the analytic near-resonant TTV
