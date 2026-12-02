@@ -428,6 +428,50 @@ forecast to narrow the search; with today's ±120–150 h forecast it cannot yet
 so the example reports the seasons as not guided. A sharper posterior would
 change that.
 
+### 9. Injection test: the network cannot tell 2:1 from 3:1
+
+```bash
+uv run python examples/kepler88_injection.py --model models/kepler88_conv_online/posterior.pt \
+    --fits examples/data/kepler88_likelihood_conv_online.json \
+    --results examples/data/kepler88_injection.json
+```
+
+Why does the online-trained network prefer 3:1 on Kepler-88 when the exact
+likelihood picks 2:1? Two possible causes: the network cannot resolve the
+difference, or the real data differ from the simulations. To separate them,
+the best exact 2:1 and 3:1 fits (section 6) are simulated at exactly the
+122 real epochs, with Gaussian noise from the real per-transit error bars,
+100 times each. Same cadence, gaps, error bars and encoding as the real data;
+only now the truth is known.
+
+| Model | Input | 2:1 | 3:1 | 5:2 | other |
+|---|---|---|---|---|---|
+| conv, online | real Kepler-88 | 28% | 69% | 1% | 2% |
+| | simulated, truth 2:1 | 30% | 68% | 0.5% | 2% |
+| | simulated, truth 3:1 | 26% | 71% | 0.6% | 2% |
+| conv, fixed data | real Kepler-88 | 18% | 20% | 21% | 41% |
+| | simulated, truth 2:1 | 17% | 18% | 23% | 42% |
+| | simulated, truth 3:1 | 20% | 27% | 22% | 31% |
+
+(Median share of 4,000 posterior draws per mode over 100 noise realisations;
+DeepSets behaves like fixed-data conv. Noise-free inputs give the same numbers.)
+
+**What this shows:**
+
+- **The network, not the simulator, is the limit.** Its answer barely depends
+  on which planet is really there: it puts ~70% on 3:1 in all 100 realisations
+  of *either* truth. The 2:1 and 3:1 timing curves differ by 20–40 minutes at
+  a few transits, below what the network resolves.
+- **The simulator matches the real data.** The real Kepler-88 data produce the
+  same network output as simulated 2:1 data, and the exact 2:1 fit has
+  χ² = 100 for 122 transits (pure noise gives ~120). Nothing in the real data
+  looks unlike a simulation, so a third planet or a simulator fix is not needed
+  to explain the 3:1 preference.
+- **So more simulator realism will not sharpen the network here.** The
+  practical route is the one already in place: the network proposes families
+  of solutions and the exact likelihood decides between them, then MCMC gives
+  the error bars.
+
 ## Web UI
 
 ```bash
@@ -509,6 +553,8 @@ umbra/
   refits): on Kepler-88 only the published 2:1 solution fits (χ² 110 vs ≥ 1,500).
 - ✅ **Fresh simulations every epoch** (`training.fresh_simulations_per_epoch`): removes
   overfitting and improves val. loss to −6.79, but Kepler-88 still leans to 3:1 over 2:1.
+- ✅ **Injection test** on Kepler-88's real cadence: the network's 2:1/3:1 split does not
+  depend on the truth, so the limit is the network's resolution, not the simulator.
 - ✅ **Checkpoint/resume** for training (`umbra train --resume`), tested to
   reproduce uninterrupted runs exactly.
 
