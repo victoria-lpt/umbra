@@ -327,6 +327,11 @@ def hidden_planet() -> None:
         "(recommended; about a minute)",
         value=True,
     )
+    jitter = st.checkbox(
+        "Allow for underestimated error bars (fit an extra timing error, 'jitter')",
+        value=False,
+        disabled=not run_check,
+    )
     if st.button(
         "Infer hidden planet", type="primary", disabled=not (calib.get("passed") or override)
     ):
@@ -348,7 +353,7 @@ def hidden_planet() -> None:
         )
         st.session_state.pop("check", None)
         if run_check:
-            _run_check(measured, samples, post.theta_names, m_star, cfg)
+            _run_check(measured, samples, post.theta_names, m_star, cfg, jitter)
 
     samples = st.session_state.get("samples")
     if samples is None:
@@ -359,7 +364,7 @@ def hidden_planet() -> None:
     if check is not None:
         _show_check(check, period)
     elif st.button("Run physics check"):
-        _run_check(measured, samples, names, m_star, cfg)
+        _run_check(measured, samples, names, m_star, cfg, jitter)
         st.rerun()
     st.subheader("Network posterior (fast first guess)")
     st.caption(
@@ -418,14 +423,16 @@ def hidden_planet() -> None:
             _predictive(measured, samples, tuple(names), period, m_star, cfg, draws, end_year)
 
 
-def _run_check(measured: TransitTimes, samples: Any, names: Any, m_star: float, cfg: Any) -> None:
+def _run_check(
+    measured: TransitTimes, samples: Any, names: Any, m_star: float, cfg: Any, jitter: bool
+) -> None:
     import os
 
     from umbra.inference.check import physics_check
 
     with st.spinner("Physics check: exact N-body fit of each period-ratio family…"):
         st.session_state["check"] = physics_check(
-            measured, names, m_star, cfg, samples, workers=os.cpu_count() or 1
+            measured, names, m_star, cfg, samples, workers=os.cpu_count() or 1, jitter=jitter
         )
 
 
@@ -450,6 +457,7 @@ def _show_check(res: Any, period: float) -> None:
                 "network share": f"{f.network_fraction:.1%}",
                 "χ² (exact fit)": round(f.chi2, 1) if np.isfinite(f.chi2) else None,
                 "status": f.status.value,
+                **({"jitter [min]": round(f.jitter_minutes, 2)} if res.jitter else {}),
             }
             for f in res.families
         ],
@@ -469,6 +477,12 @@ def _show_check(res: Any, period: float) -> None:
         f"{res.n_transits} transits, ~{res.dof} expected",
         delta_color="off",
     )
+    if res.residual_fap is not None:
+        st.caption(
+            f"Periodic pattern left in the best fit's residuals: false-alarm probability "
+            f"{res.residual_fap:.2g} (below 0.001 means a signal the model misses; "
+            f"large means the residuals look like noise)."
+        )
     if res.verdict is Verdict.POOR_FIT:
         st.caption(
             "Shown for reference only: this fit misses the data, so do not quote it as a "

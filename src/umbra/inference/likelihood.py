@@ -24,6 +24,7 @@ No torch here: callers pass log q values computed elsewhere.
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Any
@@ -32,7 +33,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.optimize import least_squares
 
-from umbra.domain import FloatArray, TransitTimes
+from umbra.domain import FloatArray, LinearEphemeris, PlanetarySystem, TransitTimes
 from umbra.inference.predict import phase_at
 from umbra.simulation.nbody import TransitTimeSimulator, UnstableSystemError
 from umbra.simulation.prior import DERIVED_NAMES, system_from_posterior
@@ -75,8 +76,11 @@ class TimingLikelihood:
         t_ref: float,
         simulator: TransitTimeSimulator,
         match_iterations: int = 3,
+        jitter_days: float = 0.0,
+        companion: TransitTimes | None = None,
     ) -> None:
         self.match_iterations = match_iterations
+        self.jitter_days = jitter_days
         self.transits = transits
         self.names = tuple(names)
         self.stellar_mass = stellar_mass
@@ -85,26 +89,75 @@ class TimingLikelihood:
         self.ephemeris = fit_linear_ephemeris(transits)
         self.phase_b, _ = phase_at(t_ref, self.ephemeris)
         self.span = float(np.max(transits.times_bjd) - t_ref + self.ephemeris.period_days)
+        # Optional measured transits of the companion itself (joint fit). Unlike
+        # b's, its phase and period are physical parameters, not nuisances, so
+        # its residuals get no linear-ephemeris removal.
+        self.companion = companion
+        self.companion_ephemeris = None if companion is None else fit_linear_ephemeris(companion)
+        if companion is not None and self.companion_ephemeris is not None:
+            last = float(np.max(companion.times_bjd)) + self.companion_ephemeris.period_days
+            self.span = max(self.span, last - t_ref)
 
-    def _simulate(self, theta: FloatArray, phase_b: float, scale: float) -> FloatArray:
-        """Simulated times at the observed epochs (NaN where none was found)."""
-        eph = self.ephemeris
+    @property
+    def sigma(self) -> FloatArray:
+        """Per-transit errors with the jitter added in quadrature (days)."""
+        out: FloatArray = np.sqrt(self.transits.sigma_days**2 + self.jitter_days**2)
+        return out
+
+    @property
+    def quoted_sigma_all(self) -> FloatArray:
+        """Quoted errors of every fitted transit (b, then the companion if given)."""
+        if self.companion is None:
+            return self.transits.sigma_days
+        return np.concatenate([self.transits.sigma_days, self.companion.sigma_days])
+
+    @property
+    def sigma_all(self) -> FloatArray:
+        """`quoted_sigma_all` with the jitter added in quadrature."""
+        out: FloatArray = np.sqrt(self.quoted_sigma_all**2 + self.jitter_days**2)
+        return out
+
+    def with_jitter(self, jitter_days: float) -> TimingLikelihood:
+        """The same likelihood with every error bar inflated by `jitter_days` in quadrature."""
+        other = copy.copy(self)
+        other.jitter_days = float(jitter_days)
+        return other
+
+    def neg2_log_like(self, theta: FloatArray) -> float:
+        """-2 log L including the error-bar normalisation (inf if unstable).
+
+        Unlike chi2, this can compare fits with different jitter: inflating the
+        errors lowers chi2 but raises sum(log sigma^2).
+        """
+        return self.chi2(theta) + float(np.sum(np.log(self.sigma_all**2)))
+
+    def _system(self, theta: FloatArray, phase_b: float, scale: float) -> PlanetarySystem:
         system = system_from_posterior(
-            theta, self.names, eph.period_days, self.stellar_mass, phase_b
+            theta, self.names, self.ephemeris.period_days, self.stellar_mass, phase_b
         )
         planets = tuple(replace(p, period_days=p.period_days * scale) for p in system.planets)
-        sim = self.simulator.transit_times(replace(system, planets=planets), self.span)
-        sim = sim + self.t_ref
+        return replace(system, planets=planets)
+
+    def _times_at(
+        self, system: PlanetarySystem, planet: int, eph: LinearEphemeris, observed: TransitTimes
+    ) -> FloatArray:
+        """Simulated times of one planet at its observed epochs (NaN where none was found)."""
+        sim = self.simulator.transit_times(system, self.span, planet=planet) + self.t_ref
         sim_epochs = np.rint((sim - eph.t0_bjd) / eph.period_days).astype(np.int64)
-        out = np.full(len(self.transits), np.nan)
+        out = np.full(len(observed), np.nan)
         pos = {int(e): i for i, e in enumerate(sim_epochs)}
-        for k, e in enumerate(self.transits.epochs):
+        for k, e in enumerate(observed.epochs):
             if int(e) in pos:
                 out[k] = sim[pos[int(e)]]
         return out
 
-    def model_times(self, theta: FloatArray) -> FloatArray:
-        """Model transit times at the observed epochs, phase- and period-matched.
+    def _simulate(self, theta: FloatArray, phase_b: float, scale: float) -> FloatArray:
+        """Simulated times of b at the observed epochs (NaN where none was found)."""
+        system = self._system(theta, phase_b, scale)
+        return self._times_at(system, 0, self.ephemeris, self.transits)
+
+    def _match(self, theta: FloatArray) -> tuple[float, float]:
+        """Phase of b at t_ref and period scale that align the model with the data.
 
         The network never sees the transiting planet's exact orbital phase at
         t_ref or its exact period (only O-C after a linear fit). They are
@@ -115,7 +168,7 @@ class TimingLikelihood:
         """
         t, eph = self.transits, self.ephemeris
         phase, scale = self.phase_b, 1.0
-        w = 1.0 / t.sigma_days**2
+        w = 1.0 / self.sigma**2
         e_ref = np.ceil((self.t_ref - eph.t0_bjd) / eph.period_days)
         design = np.column_stack([np.ones(len(t)), t.epochs - e_ref])
         normal = design.T @ (design * w[:, None])
@@ -127,20 +180,36 @@ class TimingLikelihood:
             # Model early (shift > 0) -> less orbital phase elapsed at t_ref.
             phase = (phase - 2 * np.pi * shift / eph.period_days) % (2 * np.pi)
             scale *= 1.0 + slope / eph.period_days
-        model = self._simulate(theta, phase, scale)
+        return phase, scale
+
+    def matched_system(self, theta: FloatArray) -> PlanetarySystem:
+        """The simulator input `model_times` uses: osculating Jacobi elements at t_ref."""
+        return self._system(theta, *self._match(theta))
+
+    def model_times(self, theta: FloatArray) -> FloatArray:
+        """Model transit times at the observed epochs, phase- and period-matched (`_match`)."""
+        model = self._simulate(theta, *self._match(theta))
         if np.any(np.isnan(model)):
             raise UnstableSystemError("simulated transits do not align with the data")
         return model
 
     def residuals(self, theta: FloatArray) -> FloatArray:
-        """(t_obs - t_model) / sigma after removing a linear ephemeris.
+        """(t_obs - t_model) / sigma: b's after removing a linear ephemeris, then
+        the companion's (if given) as they are.
 
         Raises UnstableSystemError if the system is unstable or misaligned.
         """
         t = self.transits
-        return linear_marginal_residuals(
-            t.epochs, t.times_bjd - self.model_times(theta), t.sigma_days
-        )
+        resid = t.times_bjd - self.model_times(theta)
+        rb = linear_marginal_residuals(t.epochs, resid, self.sigma)
+        if self.companion is None or self.companion_ephemeris is None:
+            return rb
+        c = self.companion
+        model_c = self._times_at(self.matched_system(theta), 1, self.companion_ephemeris, c)
+        if np.any(np.isnan(model_c)):
+            raise UnstableSystemError("simulated companion transits do not align with the data")
+        sigma_c = np.sqrt(c.sigma_days**2 + self.jitter_days**2)
+        return np.concatenate([rb, (c.times_bjd - model_c) / sigma_c])
 
     def chi2(self, theta: FloatArray) -> float:
         """chi2 after removing a linear ephemeris; inf if unstable or misaligned."""
@@ -164,6 +233,28 @@ def chi2_many(like: TimingLikelihood, thetas: FloatArray, n_workers: int = 1) ->
     chunks = np.array_split(thetas, n_workers * 4)
     with ProcessPoolExecutor(max_workers=n_workers) as pool:
         return np.concatenate(list(pool.map(_chi2_chunk, [(like, c) for c in chunks])))
+
+
+def _companion_period_chunk(args: tuple[TimingLikelihood, FloatArray]) -> FloatArray:
+    like, thetas = args
+    return np.array([like.matched_system(th).planets[1].period_days for th in thetas])
+
+
+def companion_periods(like: TimingLikelihood, thetas: FloatArray, n_workers: int = 1) -> FloatArray:
+    """Companion's osculating Jacobi period at t_ref, exactly as simulated.
+
+    Not period_ratio * (mean period of b): `model_times` rescales both periods
+    so the model matches the data, and b's osculating period differs from its
+    mean transit spacing near resonance (10.914 vs 10.953 d for Kepler-88 b).
+    """
+    if n_workers <= 1:
+        return _companion_period_chunk((like, thetas))
+    from concurrent.futures import ProcessPoolExecutor
+
+    chunks = np.array_split(thetas, n_workers * 4)
+    with ProcessPoolExecutor(max_workers=n_workers) as pool:
+        parts = pool.map(_companion_period_chunk, [(like, c) for c in chunks])
+        return np.concatenate(list(parts))
 
 
 @dataclass(frozen=True, slots=True)
@@ -237,3 +328,43 @@ def refine(
     )
     best = full(res.x)
     return best, like.chi2(best)
+
+
+def fit_jitter(resid_days: FloatArray, sigma_days: FloatArray) -> float:
+    """Maximum-likelihood extra error s (days), added in quadrature to every sigma.
+
+    Minimises sum(r^2 / (sigma^2 + s^2) + log(sigma^2 + s^2)). Returns 0 when the
+    residuals are already consistent with the quoted errors.
+    """
+    from scipy.optimize import minimize_scalar
+
+    r2, s2 = resid_days**2, sigma_days**2
+
+    def f(log_s: float) -> float:
+        v = s2 + np.exp(2 * log_s)
+        return float(np.sum(r2 / v + np.log(v)))
+
+    hi = np.log(max(float(np.sqrt(np.mean(r2))), 1e-9)) + 1.0
+    lo = np.log(float(np.min(sigma_days))) - 5.0
+    res = minimize_scalar(f, bounds=(lo, hi), method="bounded")
+    zero = float(np.sum(r2 / s2 + np.log(s2)))
+    return float(np.exp(res.x)) if res.fun < zero else 0.0
+
+
+def residual_fap(times: FloatArray, norm_resid: FloatArray, period: float) -> float:
+    """False-alarm probability of the strongest periodic signal in residuals / sigma.
+
+    Small (< 1e-3) means the residuals still have a periodic pattern, i.e. a
+    signal the model misses; large means they look like white noise.
+    """
+    from astropy.timeseries import LombScargle
+
+    span = float(np.ptp(times))
+    ls = LombScargle(times, norm_resid, np.ones_like(norm_resid))
+    fmin, fmax = 1.0 / span, 0.5 / period
+    _, power = ls.autopower(minimum_frequency=fmin, maximum_frequency=fmax)
+    return float(
+        ls.false_alarm_probability(
+            float(np.max(power)), minimum_frequency=fmin, maximum_frequency=fmax
+        )
+    )

@@ -514,7 +514,7 @@ emcee's rule of thumb of 50).
 |---|---|---|
 | Mass | **211.9 ± 1.8 M⊕** | 214.1 M⊕ |
 | Period ratio P<sub>c</sub>/P<sub>b</sub> | 2.04025 ± 0.00012 | 2.033 |
-| Period | 22.2755 ± 0.0013 d | 22.2649 d |
+| Period (osculating, at the start of the Kepler data) | 22.2668 ± 0.0013 d * | 22.2649 d |
 | Eccentricity | 0.0581 ± 0.0004 | 0.0572 |
 | Kepler-88 b mass | 11.3 ± 1.9 M⊕ | – |
 
@@ -526,12 +526,9 @@ Best χ² = 100.3, median χ² = 105.6 for 122 transits.
 
 - **The mass agrees with the published value** to about one standard deviation,
   from transit times alone, with a 1% error bar.
-- **The period differs by 0.011 d**, many times the error bar. This is most
-  likely a definition difference rather than a disagreement: umbra's period is
-  the osculating (instantaneous) period at the start of the Kepler data, while
-  catalogues usually quote a mean period or one at a different epoch. Near
-  resonance these differ by more than the statistical error. Checking which
-  definition the published values use is on the roadmap (*Trusting the simulator*).
+- **The period agrees** to 0.002 d (about 1.5 standard deviations).
+  \* This row was first reported as 22.2755 d, 8σ from the published value.
+  That number came from a bookkeeping bug, not from the physics (section 15).
 - **These are statistical errors for the two-planet model** with the stellar
   mass fixed at 0.99 M☉. Uncertainty in the star's mass, or a third planet
   (Kepler-88 d), would widen them.
@@ -582,7 +579,8 @@ more systems whose companions are published:
 uv run python examples/benchmarks_data.py              # Holczer 2016 times + error bars
 uv run umbra simulate --config configs/benchmarks.yaml              # 20k (validation only)
 uv run umbra simulate --config configs/benchmarks.yaml --n 300 --seed 1396
-uv run umbra train data/simulations/sims_20000_seed396.npz --config configs/benchmarks.yaml
+uv run umbra train data/simulations/sims_20000_seed396.npz --config configs/benchmarks.yaml \
+    --fresh-per-epoch 54000
 uv run umbra validate models/benchmarks/posterior.pt data/simulations/sims_300_seed1396.npz \
     --config configs/benchmarks.yaml --plot docs/images/benchmarks/calibration.png
 uv run umbra infer models/benchmarks/posterior.pt examples/data/kepler396b.ecsv \
@@ -662,14 +660,134 @@ for the wrong model, so MCMC was skipped for both stars.
 it starts from any `umbra infer --report` file and was smoke-tested on
 Kepler-88. It is ready for the next star that gets a "confirmed" verdict.
 
-**Follow-ups.**
+The two follow-ups this suggested (error inflation, and fitting both planets'
+transit times) are sections 13 and 14.
 
-- **Error inflation (jitter).** Kepler-396's χ² of ~70 for 31 transits may
-  partly be underestimated error bars rather than a wrong model. An optional
-  fitted "jitter" term, added to every error bar, would tell the two apart.
-- **Fit several planets' transit times together.** Using planet c's own
-  transits on Kepler-396 is what made the published solution possible; umbra
-  would need a joint model of two transiting planets to do the same.
+### 13. Jitter: are the error bars too small, or is something missing?
+
+```bash
+uv run umbra infer models/benchmarks/posterior.pt examples/data/kepler396b.ecsv \
+    --config configs/benchmarks.yaml --jitter --report examples/data/kepler396_infer_jitter.json
+```
+
+A "poor fit" has two possible causes: the model is missing something (another
+planet), or the quoted error bars are too small. Published timing errors are
+often optimistic. `--jitter` (also a checkbox in the UI) tests the second:
+
+1. For each family's best fit, umbra fits one extra error *s* (the "jitter"),
+   added to every error bar: σ² → σ² + s². It picks the *s* that makes the
+   data most probable.
+2. Families are then compared by −2 log L instead of χ². Inflating the errors
+   always lowers χ², but −2 log L also charges for it (the Σ log σ² term), so a
+   family can't win just by asking for bigger error bars.
+3. Whether the best family fits is judged by the *shape* of what is left: a
+   Lomb–Scargle periodogram of the residuals. White noise means the error bars
+   were just too small. A periodic pattern (false-alarm probability < 0.001)
+   means a real signal the model misses.
+
+| Star | Jitter needed | Families within Δ = 25 | Pattern left? (false-alarm probability) | Verdict |
+|---|---|---|---|---|
+| Kepler-88 | 0 min | 2:1 only | no (0.65) | **2:1 confirmed** |
+| Kepler-396 | 1.8 min | all four | **yes (0.0002)** | **poor fit** |
+| Kepler-51 | 1.8 min | all four | no (0.5) | **ambiguous** |
+
+**What this shows:**
+
+- **Kepler-88 needs no jitter.** Its error bars are honest, and the answer is unchanged.
+- **Kepler-396: small error bars are not the whole story.** Even with 1.8 min
+  of extra error, b's residuals keep a periodic pattern. The best b-only fit
+  misses something real (section 14 shows what).
+- **Kepler-51 becomes "ambiguous", not "confirmed".** With modest jitter its
+  residuals look like noise, but every family fits about equally well. So umbra
+  still won't name a companion for a four-planet system. That is the honest answer.
+
+### 14. Both planets transit: the joint fit (Kepler-396)
+
+```bash
+uv run umbra infer models/benchmarks/posterior.pt examples/data/kepler396b.ecsv \
+    --config configs/benchmarks.yaml --companion-times examples/data/kepler396c.ecsv \
+    --report examples/data/kepler396_joint.json
+```
+
+In Kepler-396, the companion c transits too, so its own 13 transit times are
+measured (`examples/benchmarks_data.py` now also writes `kepler396c.ecsv`).
+`--companion-times` fits both planets together:
+
+- **The period ratio is no longer a guess.** It comes straight from the two
+  measured periods (88.515 / 42.993 = 2.0588). The network's period-ratio families
+  are not needed.
+- **c's phase is pinned by its transits,** so each start scans c's position on
+  its orbit before the local fit.
+- **c's times are fitted as they are,** with no linear trend removed. Its period
+  and phase are what we want to learn, not nuisances.
+- **Starts:** 8 network draws plus a grid of masses on near-circular orbits;
+  the best fit wins.
+
+On simulated data from a known two-planet system, this recovers the true
+period ratio from a wrong start (3:1) and fits to the noise level (a slow test
+in `tests/unit/test_likelihood.py`).
+
+| Kepler-396, both planets (31 + 13 transits, expected χ² ≈ 36) | χ² | Masses b / c [M⊕] | Verdict |
+|---|---|---|---|
+| Joint fit | 628 | 2.6 / 2.0 (e_c = 0.17) | poor fit |
+| Joint fit with jitter (4.9 min) | 43 | 2.4 / 1.9 | fits (pattern left: 0.009) |
+| Published (Xie 2014) | – | 75.5 / 17.9 | – |
+
+**What this shows:**
+
+- **A bad catalog point was hiding here.** The first joint fits gave χ² ≈
+  20,000. The cause was c's first transit: Holczer flags it (`f_O-C = *`), and its
+  O−C is exactly −230.0000 min with a 0.8 min error, a fit that hit a limit.
+  umbra now drops flagged rows when reading Holczer times. This affects none of
+  the three b planets used so far, but does affect some catalog KOIs.
+- **Two planets' TTVs pin the period ratio, but not the masses.** The fit
+  prefers low masses with eccentric orbits. The published solution (75.5 and
+  17.9 M⊕) fits these 44 times worse in umbra's model: starting there, the fit
+  moves away to ≈ 8 M⊕ each with χ² ≈ 1,900. Near resonance, TTVs trade mass
+  against eccentricity; published fits often break that trade-off with extra
+  assumptions or data. With only transit times, umbra can't, and says so.
+- **c's times need about 5 min of extra error** with this model, against quoted
+  errors of 0.8 min. Either the quoted errors are optimistic, or something more
+  is going on (mutual inclination, a third body), which umbra's coplanar
+  two-planet model leaves out.
+
+### 15. Which period? Kepler-88 c
+
+```bash
+uv run python examples/kepler88_period_definitions.py \
+    --results examples/data/kepler88_period_definitions.json
+```
+
+The MCMC (section 10) reported Kepler-88 c's period as 22.2755 d, 0.011 d (8σ)
+from the published 22.2649 d. The guess was that the two use different
+definitions of "period". Near a resonance, a planet's instantaneous (osculating)
+period wobbles through the TTV cycle, and it also depends on the coordinates
+used. This script takes the best MCMC solution and computes c's period every way:
+
+| Definition (best MCMC solution) | Kepler-88 c [d] |
+|---|---|
+| Osculating at the start of the Kepler data, Jacobi coordinates (umbra's θ) | 22.2668 |
+| Same, star-centred coordinates | 22.2686 |
+| Osculating, range over the Kepler baseline | 22.245 – 22.271 |
+| Osculating, averaged over the baseline | 22.2616 |
+| Mean motion (what a long run of transits would show) | 22.2598 |
+| **Published** | **22.2649** |
+| Section 10 as first reported | 22.2755 |
+
+**What this shows:**
+
+- **The 0.011 d gap was a bug, not physics.** Every proper definition lands
+  within 0.006 d of the published value. The reported 22.2755 d was computed as
+  period ratio × b's *mean* transit spacing (10.953 d). But the fit rescales both
+  periods to match the data, and b's *osculating* period is 10.914 d. Using the
+  period actually simulated gives 22.2668 d, 1.5σ from the published value.
+- **Fixed in code.** The MCMC scripts now take the companion period from the
+  simulated system (`companion_periods` in `umbra.inference.likelihood`), and a
+  test checks it recovers the true osculating period of simulated data.
+- **The definition still matters at this precision.** The definitions spread
+  over 0.009 d, about 7 error bars. So a quoted period near resonance means little
+  without saying which one it is. umbra reports the osculating Jacobi period at
+  the start of the Kepler data.
 
 ## Web UI
 
@@ -763,6 +881,13 @@ umbra/
   enough for Kepler-396; Kepler-51 has four planets).
 - ✅ **Physics check in the web UI**: the Hidden planet page shows the verdict before the
   network's first guess, and says plainly when a fit should not be quoted.
+- ✅ **Jitter option** (`--jitter`): tells optimistic error bars apart from a missing
+  signal, using a periodogram of the residuals.
+- ✅ **Joint fit when the companion transits** (`--companion-times`): Kepler-396's period
+  ratio comes out at 2.0588, but its masses stay degenerate with eccentricity.
+- ✅ **Kepler-88 c period explained**: the 0.011 d gap was a bookkeeping bug; the
+  corrected 22.2668 d is 1.5σ from the published value.
+- ✅ **Holczer outlier flags** (`f_O-C = *`) are now respected.
 - ✅ **Installable package** (`umbra-ttv` on PyPI, released from GitHub by tag): works outside a source
   checkout (built-in default config, `umbra --version`); CI builds the wheel and runs it.
 - ✅ **Checkpoint/resume** for training (`umbra train --resume`), tested to
@@ -779,15 +904,15 @@ umbra/
 3. **Periodic angles.** Parametrise ω and mean anomaly as (cos, sin) pairs so the
    flow handles the 0/2π wrap-around cleanly.
 4. **Trusting the simulator.** Compare against the analytic near-resonant TTV
-   formula (Lithwick, Xie & Wu 2012), and state which period definition (Jacobi
-   osculating vs mean) the published values use before comparing ratios.
+   formula (Lithwick, Xie & Wu 2012). (Period definitions: done, section 15.)
 5. **Richer systems.** Slow-trend nuisance for distant third bodies (e.g. Kepler-88 d),
    mutual inclinations, then three-planet systems.
 6. **Benchmark against MCMC / nested sampling** on Kepler-88, Kepler-396 and
    Kepler-51: same posterior, minutes instead of days. *Partly done:* MCMC on
    Kepler-88 (section 10) and the physics check on Kepler-396 and Kepler-51
-   (section 12, both "poor fit"); nested sampling and an error-inflation option
-   are still to do.
+   (section 12, both "poor fit"), jitter (section 13) and the joint fit (section 14).
+   Nested sampling, and MCMC on the joint fit to map Kepler-396's mass–eccentricity
+   trade-off, are still to do.
 7. **Brighter TESS targets.** Use the guided search where TESS per-transit SNR is
    higher, to extend baselines to 15 years.
 8. **Catalog run.** Apply to the ~260 KOIs with significant TTVs in Holczer et al.

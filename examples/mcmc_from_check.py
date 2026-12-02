@@ -29,7 +29,7 @@ from astropy.table import Table
 
 from umbra.config import load_config
 from umbra.data.store import load_transit_times
-from umbra.inference.likelihood import TimingLikelihood, refine
+from umbra.inference.likelihood import TimingLikelihood, companion_periods, refine
 from umbra.inference.mcmc import run_mcmc
 from umbra.simulation.nbody import make_simulator
 from umbra.simulation.observe import ObservationModel
@@ -88,16 +88,15 @@ def main() -> None:
 
     idx = {n: i for i, n in enumerate(names)}
     th = res.theta
-    period_b = like.ephemeris.period_days
     derived = {
         "mass_c_earth": 10 ** th[:, idx["log10_mass_c_earth"]],
         "mass_b_earth": 10 ** th[:, idx["log10_mass_b_earth"]],
         "period_ratio": th[:, idx["period_ratio"]],
         "ecc_c": th[:, idx["ecc_c"]],
         "ecc_b": th[:, idx["ecc_b"]],
-        "period_c_days": th[:, idx["period_ratio"]]
-        * period_b
-        * (1 + th[:, idx["period_b_offset"]]),
+        # Osculating Jacobi period at the reference time, as simulated (see
+        # examples/kepler88_period_definitions.py for why not ratio * mean P_b).
+        "period_c_days": companion_periods(like, th, n_workers=os.cpu_count() or 1),
     }
 
     def q(v: np.ndarray) -> list[float]:

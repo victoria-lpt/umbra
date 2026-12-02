@@ -47,6 +47,14 @@ def fetch_vizier(source: str, constraints: dict[str, str], cache_dir: Path) -> T
 
 
 def holczer_from_table(table: Table) -> TransitTimes:
+    """Transit times from Holczer rows, dropping those whose O-C is flagged.
+
+    `f_O-C = *` marks an unreliable O-C; e.g. KOI-2672.01 (Kepler-396 c) epoch 0
+    has O-C pinned at exactly -230.0000 min with a 0.8 min error. (`Out` is not
+    such a flag: it is non-zero for 12% of all rows, up to 62.)
+    """
+    if "f_O-C" in table.colnames:
+        table = table[np.array([str(f).strip() != "*" for f in table["f_O-C"]], dtype=bool)]
     order = np.argsort(table["N"])
     t = table[order]
     tn = np.asarray(t["tn"], dtype=np.float64) + HOLCZER_OFFSET
