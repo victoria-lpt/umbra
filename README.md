@@ -208,7 +208,7 @@ for all 9 parameters.
 ### 3. Result: the hidden planet
 
 ```bash
-uv run umbra infer models/kepler88/posterior.pt examples/data/kepler88b.ecsv --config configs/kepler88.yaml
+uv run umbra infer models/kepler88/posterior.pt examples/data/kepler88b.ecsv --config configs/kepler88.yaml --no-check
 uv run python examples/kepler88.py      # all figures + examples/data/kepler88_results.json
 ```
 
@@ -513,6 +513,37 @@ Best χ² = 100.3, median χ² = 105.6 for 122 transits.
   mass fixed at 0.99 M☉. Uncertainty in the star's mass, or a third planet
   (Kepler-88 d), would widen them.
 
+### 11. One command: network first guess, then the physics check
+
+```bash
+uv run umbra infer models/kepler88_conv_online/posterior.pt examples/data/kepler88b.ecsv \
+    --config configs/kepler88.yaml --report examples/data/kepler88_infer_check.json
+```
+
+`umbra infer` now runs the physics check by default (`--no-check` skips it):
+the network's draws are grouped by period-ratio family, the best draws of each
+family are refitted with the exact N-body likelihood (`umbra.inference.check`),
+and the verdict comes from that fit, not from the network's weights.
+
+```text
+physics check (exact N-body fit of each period-ratio family)...
+  family  network       chi2  status
+  2:1       28.2%       99.8  best
+  5:2        0.7%   105334.4  excluded
+  3:1       68.9%     1463.1  excluded
+  other      2.1%    30605.4  excluded
+best fit (2:1): companion 211.5 M_earth, period ratio 2.0403, e 0.058; chi2 99.8 for 122 transits (p = 0.83)
+VERDICT: 2:1 confirmed; every other family is excluded by more than delta chi2 = 25.
+```
+
+64 s on 16 cores. The verdict is one of:
+
+- **confirmed**: the best family fits within the error bars (χ² p-value > 0.001)
+  and every other family is worse by Δχ² > 25;
+- **ambiguous**: another family is within Δχ² = 25 of the best;
+- **poor fit**: even the best family misses the data, so something the simulator
+  does not model (for example a third planet) is likely.
+
 ## Web UI
 
 ```bash
@@ -598,6 +629,8 @@ umbra/
   depend on the truth, so the limit is the network's resolution, not the simulator.
 - ✅ **MCMC error bars** (`umbra.inference.mcmc`): Kepler-88 c = 211.9 ± 1.8 M⊕
   (published 214.1), e = 0.0581 ± 0.0004.
+- ✅ **Physics check in `umbra infer`**: every answer is refitted with the exact likelihood
+  and reported as confirmed / ambiguous / poor fit (Kepler-88: 2:1 confirmed).
 - ✅ **Checkpoint/resume** for training (`umbra train --resume`), tested to
   reproduce uninterrupted runs exactly.
 
