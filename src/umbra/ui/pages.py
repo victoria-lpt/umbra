@@ -3,7 +3,7 @@
 State keys:
     info, koi, ephemeris, holczer, system  - set on the Target page
     measured, report                       - set on the Transits page
-    samples, sample_names, period_b        - set on the Hidden planet page
+    samples, sample_names, period_b, check - set on the Hidden planet page
 """
 
 from __future__ import annotations
@@ -315,13 +315,18 @@ def hidden_planet() -> None:
         st.error(f"Calibration gate {why}.", icon=":material/gpp_bad:")
     override = not calib.get("passed") and st.checkbox("Run anyway (results may be overconfident)")
 
-    from umbra.config import load_config
+    from umbra.config import default_config_path, load_config
 
-    config_path = Path(record.get("config_file") or "configs/default.yaml")
+    config_path = Path(record.get("config_file") or default_config_path())
     cfg = load_config(config_path)
     c1, c2 = st.columns(2)
     m_star = c1.number_input("Stellar mass [M☉]", 0.1, 3.0, float(info.stellar_mass_msun))
     n = c2.select_slider("Posterior samples", [1000, 2000, 5000, 10000], 5000)
+    run_check = st.checkbox(
+        "Physics check: refit each period-ratio family with the exact N-body likelihood "
+        "(recommended; about a minute)",
+        value=True,
+    )
     if st.button(
         "Infer hidden planet", type="primary", disabled=not (calib.get("passed") or override)
     ):
@@ -341,12 +346,26 @@ def hidden_planet() -> None:
             cfg_path=str(config_path),
             model_path=str(model_path),
         )
+        st.session_state.pop("check", None)
+        if run_check:
+            _run_check(measured, samples, post.theta_names, m_star, cfg)
 
     samples = st.session_state.get("samples")
     if samples is None:
         return
     names = list(st.session_state["sample_names"])
     period = st.session_state["period_b"]
+    check = st.session_state.get("check")
+    if check is not None:
+        _show_check(check, period)
+    elif st.button("Run physics check"):
+        _run_check(measured, samples, names, m_star, cfg)
+        st.rerun()
+    st.subheader("Network posterior (fast first guess)")
+    st.caption(
+        "The network's draws, before the physics check. They can mix several "
+        "period-ratio families; the check above says which one the data support."
+    )
     m_c = 10 ** samples[:, names.index("log10_mass_c_earth")]
     p_c = samples[:, names.index("period_ratio")] * period
     c = st.columns(3)
@@ -397,6 +416,80 @@ def hidden_planet() -> None:
         end_year = st.slider("Forecast until year", 2013, 2030, 2013)
         if st.button("Run predictive check"):
             _predictive(measured, samples, tuple(names), period, m_star, cfg, draws, end_year)
+
+
+def _run_check(measured: TransitTimes, samples: Any, names: Any, m_star: float, cfg: Any) -> None:
+    import os
+
+    from umbra.inference.check import physics_check
+
+    with st.spinner("Physics check: exact N-body fit of each period-ratio family…"):
+        st.session_state["check"] = physics_check(
+            measured, names, m_star, cfg, samples, workers=os.cpu_count() or 1
+        )
+
+
+VERDICT_STYLE = {
+    "confirmed": (st.success, ":material/verified:"),
+    "ambiguous": (st.warning, ":material/help:"),
+    "poor fit": (st.error, ":material/report:"),
+}
+
+
+def _show_check(res: Any, period: float) -> None:
+    """Verdict, per-family table and best-fit companion of the physics check."""
+    from umbra.inference.check import Verdict, best_family, explain
+
+    st.subheader("Physics check")
+    show, icon = VERDICT_STYLE[res.verdict.value]
+    show(f"**Verdict: {explain(res)}**", icon=icon)
+    st.dataframe(
+        [
+            {
+                "family": f.name,
+                "network share": f"{f.network_fraction:.1%}",
+                "χ² (exact fit)": round(f.chi2, 1) if np.isfinite(f.chi2) else None,
+                "status": f.status.value,
+            }
+            for f in res.families
+        ],
+        hide_index=True,
+    )
+    best = best_family(res)
+    idx = {n: i for i, n in enumerate(res.names)}
+    th = best.theta
+    assert th is not None  # the best family always has a fit
+    c = st.columns(4)
+    c[0].metric("Best-fit mass", f"{10 ** th[idx['log10_mass_c_earth']]:.1f} M⊕")
+    c[1].metric("Best-fit period", f"{th[idx['period_ratio']] * period:.3f} d")
+    c[2].metric("Best-fit eccentricity", f"{th[idx['ecc_c']]:.3f}")
+    c[3].metric(
+        "χ²",
+        f"{best.chi2:.1f}",
+        f"{res.n_transits} transits, ~{res.dof} expected",
+        delta_color="off",
+    )
+    if res.verdict is Verdict.POOR_FIT:
+        st.caption(
+            "Shown for reference only: this fit misses the data, so do not quote it as a "
+            "detection. The data likely contain something the two-planet simulator lacks."
+        )
+    elif res.verdict is Verdict.CONFIRMED:
+        st.caption(
+            "These are point estimates. For error bars, run MCMC from the report "
+            "(`examples/mcmc_from_check.py`)."
+        )
+    st.caption(
+        f"χ² measures the distance between model and measured transit times in units of the "
+        f"error bars; pure noise gives about {res.dof}. A family is excluded when its χ² is "
+        f"worse than the best by more than {res.delta_chi2:g}."
+    )
+    st.download_button(
+        "Download check report (JSON)",
+        json.dumps(res.to_dict(), indent=2),
+        file_name="physics_check.json",
+        mime="application/json",
+    )
 
 
 def _predictive(

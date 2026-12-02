@@ -2999,6 +2999,18 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+all = [
+    { name = "astroquery" },
+    { name = "lightkurve" },
+    { name = "matplotlib" },
+    { name = "pandas" },
+    { name = "plotly" },
+    { name = "sbi" },
+    { name = "streamlit" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'darwin'" },
+    { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform != 'darwin'" },
+    { name = "ttvfast" },
+]
 data = [
     { name = "astroquery" },
     { name = "lightkurve" },
@@ -3053,8 +3065,9 @@ requires-dist = [
     { name = "ttvfast", marker = "extra == 'fast'", specifier = ">=0.3" },
     { name = "typer", specifier = ">=0.12" },
     { name = "types-pyyaml", marker = "extra == 'dev'" },
+    { name = "umbra", extras = ["ml", "data", "plots", "ui", "fast"], marker = "extra == 'all'" },
 ]
-provides-extras = ["ml", "data", "plots", "ui", "fast", "dev"]
+provides-extras = ["ml", "data", "plots", "ui", "fast", "all", "dev"]
 
 [[package]]
 name = "uncertainties"
