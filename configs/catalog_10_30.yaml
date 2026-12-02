@@ -1,0 +1,51 @@
+# Catalog run, band 1: Holczer et al. 2016 KOIs with significant TTVs and
+# transiting periods of 10-30 d (84 KOIs; examples/catalog_data.py).
+# One amortized model for the whole band: the transiting period, its mass and
+# the stellar mass are sampled, so the same network applies to every KOI.
+#
+#   - Kepler long-cadence only (Holczer times, Q0-Q17).
+#   - per-transit timing errors drawn from all 84 KOIs' measured ones (0.4-80 min).
+#   - the companion prior is the same broad one as for the benchmarks.
+seed: 1030
+
+prior:
+  log10_mass_earth: [-0.5, 3.0]      # 0.3 Earth masses .. 3 Jupiter masses
+  period_ratio: [1.2, 4.0]
+  eccentricity: [0.0, 0.3]
+  transiting_period_days: [10.0, 30.0]
+  transiting_mass_earth: [1.0, 300.0]
+  stellar_mass_msun: [0.45, 1.4]
+  transiting_eccentricity: [0.0, 0.2]
+
+observation:
+  windows:
+    - mission: kepler                    # Q0-Q17
+      start: 2454953.5
+      end: 2456424.0
+      sigma_minutes: 10.0                # fallback only
+      sigma_file: examples/data/catalog/sigmas.ecsv
+  max_transits: 150      # <= 147 transits of a 10-day planet in 1470 days
+  missing_fraction: 0.1  # measured: median 77 of ~86 expected
+
+simulation:
+  backend: ttvfast
+  n_simulations: 20000   # validation split + normalisation only; training is online
+  chunk_size: 250
+  n_workers: 0
+  output_dir: data/simulations
+
+training:
+  density_estimator: nsf
+  embedding: conv
+  fresh_simulations_per_epoch: 30000
+  embedding_dim: 64
+  max_epochs: 150
+  batch_size: 256
+  learning_rate: 5.0e-4
+  validation_fraction: 0.1
+  patience: 15
+  output_dir: models/catalog_10_30
+
+validation:
+  n_test: 300
+  n_posterior_samples: 500
