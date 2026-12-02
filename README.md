@@ -831,6 +831,27 @@ positives excluded). 35 KOIs have a known neighbour with a ratio inside the prio
 | 1215.01 | Kepler-277 b | ambiguous (2:1) | 1.908 | 1.906 |
 | 152.02 | Kepler-79 c | ambiguous (2:1) | 1.958 | 1.901 |
 
+**Is that better than guessing?** Not by the simplest test. Many Kepler pairs sit near
+2:1, so a dumb rule ("the companion is always at ratio 2.0") is a hard baseline. Over
+the same 35 KOIs, matching within 3% of any known neighbour
+(`examples/catalog_baseline.py`):
+
+| Guess | Matches (of 35) |
+|---|---|
+| Always 2.0 | **10** |
+| Always 1.5 | 4 |
+| Always 2.5 or 3.0 | 1 each |
+| Uniform random ratio in 1.2–4 (expected) | 1.9 |
+| umbra's ratios, shuffled between KOIs (mean of 5,000) | 2.2 (umbra ≥ 5 in 6% of shuffles) |
+| **umbra's best fit** | **5** |
+
+So umbra's best fit beats a random guess, only marginally beats its own ratios
+shuffled, and loses to "always 2:1". The fairer reading uses the families, not the
+single best fit: in 18 cases a known neighbour sits inside one of umbra's resonant
+families (2:1, 5:2 or 3:1, ±0.15). umbra **never excluded** that family (0 of 18) and
+ranked it best in 8. But umbra excludes few families anywhere (13 of 140), so "never
+wrong" is weak evidence too.
+
 **Candidates and misses.**
 
 - **Kepler-88 b** (KOI-142.01) is confirmed at 2:1, ratio 2.04, as in section 11;
@@ -854,9 +875,14 @@ positives excluded). 35 KOIs have a known neighbour with a ratio inside the prio
   timing errors and a few dozen transits, two or more period-ratio families fit
   equally well (as section 9 found for Kepler-88 in simulation). The check refuses to
   pick one rather than inventing a companion.
-- **When it does commit, it is mostly right.** Where a neighbour is known and umbra
-  names a family, the best fit matches the true ratio to better than 1% in four of five
-  cases. Kepler-30 b is confirmed outright.
+- **It rarely commits, and when it does it is hit and miss.** Of the five "confirmed"
+  KOIs, three can be checked against a known neighbour: Kepler-30 b is right (2.054 vs
+  2.058); Kepler-11 c and Kepler-26 b are not. Three of the close matches in the table
+  above are *ambiguous* KOIs whose best fit happened to land right.
+- **It does not beat the 2:1 prior yet.** The best-fit ratio alone does worse than
+  "always guess 2:1". What umbra adds is safety, not discovery: it never ruled out a
+  family where a real neighbour sits, and when it does land on the right family the
+  ratio is precise (0.1–0.5% for Kepler-9 b, 176 c, 277 b, 30 b).
 - **Multi-planet systems break the two-planet model**, as expected: the large jitters
   and off-ratio "confirmed" fits are in systems with three or more planets.
 - **The Holczer flag fix (`f_O-C = *`, section 14) matters here**: flagged transits are
@@ -966,7 +992,8 @@ umbra/
 - ✅ **Holczer outlier flags** (`f_O-C = *`) are now respected.
 - ✅ **Catalog run, first band** (section 16): 84 Holczer TTV KOIs with periods of
   10–30 d; 5 confirmed, 78 ambiguous, 1 poor fit; best fits match known neighbours'
-  ratios in 5 systems; one lead for a non-transiting companion (Kepler-247).
+  ratios in 5 systems, fewer than "always guess 2:1" (10); never excluded a
+  true family; one lead for a non-transiting companion (Kepler-247).
 - ✅ **Installable package** (`umbra-ttv` on PyPI, released from GitHub by tag): works outside a source
   checkout (built-in default config, `umbra --version`); CI builds the wheel and runs it.
 - ✅ **Checkpoint/resume** for training (`umbra train --resume`), tested to
@@ -996,8 +1023,9 @@ umbra/
    higher, to extend baselines to 15 years.
 8. **Catalog run.** Apply to the ~260 KOIs with significant TTVs in Holczer et al.
    2016 and to the new signals in the 2025 MNRAS and Nabbie et al. 2026 catalogs.
-   *Partly done:* the 10–30 d band (section 16). The other period bands, a
-   three-planet model for multi-planet systems, and a follow-up of Kepler-247 d remain.
+   *Partly done:* the 10–30 d band (section 16): safe but not yet better than a 2:1
+   prior. To make it informative: transit durations (item 1) and a three-planet model
+   for multi-planet systems; then the other period bands and a Kepler-247 d follow-up.
 9. **Release** the model and posterior catalog on Hugging Face (model card + dataset).
 
 **Engineering**
