@@ -54,8 +54,10 @@ def peak_rss_mb() -> float:
 
 
 def environment() -> dict[str, Any]:
-    versions = {}
-    for pkg in ("umbra", "numpy", "astropy", "torch", "sbi", "rebound", "ttvfast"):
+    from umbra import __version__
+
+    versions = {"umbra": __version__}  # distribution is "umbra-ttv"; the package is umbra
+    for pkg in ("numpy", "astropy", "torch", "sbi", "rebound", "ttvfast"):
         try:
             versions[pkg] = metadata.version(pkg)
         except metadata.PackageNotFoundError:

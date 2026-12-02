@@ -1,0 +1,46 @@
+name: Release
+
+# Publish to PyPI (as umbra-ttv) when a version tag is pushed, e.g. `git tag v0.1.0`.
+# Uses PyPI trusted publishing: no API token is stored anywhere. One-time setup on
+# pypi.org: add a "pending publisher" for project umbra-ttv, owner victoria-lpt,
+# repository umbra, workflow release.yml, environment pypi.
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+      - name: Tag must match umbra.__version__
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/umbra/__init__.py)
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != v$version"; exit 1; }
+      - name: Build sdist and wheel
+        run: uv build
+      - name: Smoke-test the wheel outside the repo
+        run: |
+          uv venv --python 3.12 /tmp/venv
+          uv pip install --python /tmp/venv/bin/python dist/*.whl
+          cd "$(mktemp -d)"
+          /tmp/venv/bin/umbra --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write  # trusted publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

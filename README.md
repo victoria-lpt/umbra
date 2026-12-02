@@ -137,22 +137,26 @@ Sampling the context in training is what makes one network work for every system
 
 ## Install
 
-umbra is a normal Python package (Python 3.11–3.13). To use it, without
-cloning the repository:
+umbra is a normal Python package (Python 3.11–3.13), published on PyPI as
+**`umbra-ttv`** (the name `umbra` was taken). The command and the import are
+still `umbra`:
 
 ```bash
-pip install "umbra[all] @ git+https://github.com/victoria-lpt/umbra"
+pip install "umbra-ttv[all]"
 umbra --version
 ```
 
 `[all]` brings the neural network (torch, sbi), archive access, plots, the web
-UI and the fast TTVFast simulator. The plain package (`pip install "umbra @
-git+..."`) is just the physics core: simulator, transit-time fitting and the
-exact-likelihood check, which installs in seconds. pip installs the CUDA build of
-torch by default (several GB); on a machine without a GPU, add
+UI and the fast TTVFast simulator. Plain `pip install umbra-ttv` is just the
+physics core: simulator, transit-time fitting and the exact-likelihood check,
+which installs in seconds. pip installs the CUDA build of torch by default
+(several GB); on a machine without a GPU, add
 `--extra-index-url https://download.pytorch.org/whl/cpu` to get the 750 MB CPU
 build instead. Commands write `data/` and `models/` in the current folder and fall
 back to a built-in default config when there is no `configs/default.yaml`.
+
+The latest unreleased version installs straight from GitHub:
+`pip install "umbra-ttv[all] @ git+https://github.com/victoria-lpt/umbra"`.
 
 ## Quick start (from a source checkout)
 
@@ -759,7 +763,7 @@ umbra/
   enough for Kepler-396; Kepler-51 has four planets).
 - ✅ **Physics check in the web UI**: the Hidden planet page shows the verdict before the
   network's first guess, and says plainly when a fit should not be quoted.
-- ✅ **Installable package**: `pip install "umbra[all] @ git+..."` works outside a source
+- ✅ **Installable package** (`umbra-ttv` on PyPI, released from GitHub by tag): works outside a source
   checkout (built-in default config, `umbra --version`); CI builds the wheel and runs it.
 - ✅ **Checkpoint/resume** for training (`umbra train --resume`), tested to
   reproduce uninterrupted runs exactly.
