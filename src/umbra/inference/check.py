@@ -29,13 +29,17 @@ from collections.abc import Sequence
 from concurrent.futures import Executor, ProcessPoolExecutor
 from dataclasses import dataclass, field
 from enum import StrEnum
+from typing import Any
 
 import numpy as np
 from scipy.stats import chi2 as chi2_dist
 
-from umbra.domain import FloatArray
+from umbra.config import ExperimentConfig
+from umbra.domain import FloatArray, TransitTimes
 from umbra.inference.likelihood import RESONANCES, TimingLikelihood, chi2_many, mode_of, refine
-from umbra.simulation.prior import DERIVED_NAMES, PriorBounds
+from umbra.simulation.nbody import make_simulator
+from umbra.simulation.observe import ObservationModel
+from umbra.simulation.prior import DERIVED_NAMES, CompanionPrior, PriorBounds
 
 FAMILIES: tuple[str, ...] = (*RESONANCES, "other")
 
@@ -73,6 +77,38 @@ class CheckResult:
     p_value: float  # chance of a chi2 >= the best family's under pure noise
     delta_chi2: float
     names: tuple[str, ...] = field(default=())
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> CheckResult:
+        """Inverse of `to_dict` (reads an `umbra infer --report` file)."""
+        rows = d["families"]
+        names = tuple(next(r["theta"] for r in rows if r["theta"] is not None))
+
+        def num(x: float | None) -> float:
+            return float("inf") if x is None else float(x)
+
+        return cls(
+            families=[
+                FamilyFit(
+                    name=r["name"],
+                    network_fraction=float(r["network_fraction"]),
+                    best_draw_chi2=num(r["best_draw_chi2"]),
+                    chi2=num(r["chi2"]),
+                    theta=None
+                    if r["theta"] is None
+                    else np.array([r["theta"][n] for n in names], dtype=float),
+                    status=FamilyStatus(r["status"]),
+                )
+                for r in rows
+            ],
+            verdict=Verdict(d["verdict"]),
+            best=d["best_family"],
+            n_transits=int(d["n_transits"]),
+            dof=int(d["dof"]),
+            p_value=float(d["best_p_value"]),
+            delta_chi2=float(d["delta_chi2_threshold"]),
+            names=names,
+        )
 
     def to_dict(self) -> dict[str, object]:
         def num(x: float) -> float | None:
@@ -211,4 +247,44 @@ def check_families(
         p_value=p,
         delta_chi2=delta_chi2,
         names=names,
+    )
+
+
+def physics_check(
+    transits: TransitTimes,
+    names: Sequence[str],
+    stellar_mass: float,
+    cfg: ExperimentConfig,
+    samples: FloatArray,
+    *,
+    workers: int = 1,
+) -> CheckResult:
+    """`check_families` set up from an experiment config (used by the CLI and the UI)."""
+    like = TimingLikelihood(
+        transits,
+        tuple(names),
+        stellar_mass,
+        ObservationModel(cfg.observation).t_start,
+        make_simulator(cfg.simulation.backend),
+    )
+    return check_families(like, samples, CompanionPrior(cfg.prior).theta_bounds, workers=workers)
+
+
+def best_family(res: CheckResult) -> FamilyFit:
+    """The family the verdict is based on."""
+    return next(f for f in res.families if f.status is FamilyStatus.BEST)
+
+
+def explain(res: CheckResult) -> str:
+    """One plain-language sentence for the verdict."""
+    if res.verdict is Verdict.CONFIRMED:
+        return (
+            f"{res.best} confirmed: it fits within the error bars and every other family "
+            f"is worse by more than delta chi2 = {res.delta_chi2:g}."
+        )
+    if res.verdict is Verdict.AMBIGUOUS:
+        return "ambiguous: more than one family fits about equally well."
+    return (
+        "poor fit: no family matches the data within the error bars. Something the "
+        "simulator does not model (e.g. another planet) is likely."
     )

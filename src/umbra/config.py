@@ -109,6 +109,21 @@ class ExperimentConfig(_Strict):
     validation: ValidationConfig
 
 
+def default_config_path() -> Path:
+    """`configs/default.yaml` in the working directory, else the copy shipped with umbra.
+
+    In a source checkout the shipped copy is the repository's own file; in an
+    installed wheel it is packaged as `umbra/default.yaml`.
+    """
+    local = Path("configs/default.yaml")
+    if local.exists():
+        return local
+    packaged = Path(__file__).with_name("default.yaml")
+    if packaged.exists():
+        return packaged
+    return Path(__file__).resolve().parents[2] / "configs" / "default.yaml"
+
+
 def load_config(path: str | Path) -> ExperimentConfig:
     with Path(path).open() as f:
         raw = yaml.safe_load(f)

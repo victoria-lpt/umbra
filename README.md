@@ -135,7 +135,30 @@ the same observable (not the N-body input period), so real and simulated inputs
 match; `period_b_offset` lets posterior draws be re-simulated exactly.
 Sampling the context in training is what makes one network work for every system.
 
-## Quick start
+## Install
+
+umbra is a normal Python package (Python 3.11–3.13), published on PyPI as
+**`umbra-ttv`** (the name `umbra` was taken). The command and the import are
+still `umbra`:
+
+```bash
+pip install "umbra-ttv[all]"
+umbra --version
+```
+
+`[all]` brings the neural network (torch, sbi), archive access, plots, the web
+UI and the fast TTVFast simulator. Plain `pip install umbra-ttv` is just the
+physics core: simulator, transit-time fitting and the exact-likelihood check,
+which installs in seconds. pip installs the CUDA build of torch by default
+(several GB); on a machine without a GPU, add
+`--extra-index-url https://download.pytorch.org/whl/cpu` to get the 750 MB CPU
+build instead. Commands write `data/` and `models/` in the current folder and fall
+back to a built-in default config when there is no `configs/default.yaml`.
+
+The latest unreleased version installs straight from GitHub:
+`pip install "umbra-ttv[all] @ git+https://github.com/victoria-lpt/umbra"`.
+
+## Quick start (from a source checkout)
 
 ```bash
 uv sync --extra dev                  # physics core + tooling
@@ -659,7 +682,7 @@ uv run umbra ui            # http://localhost:8501, this machine only (--address
 |---|---|
 | **Target** | Look up any planet in the NASA Exoplanet Archive; warns when the archive period is osculating rather than the mean transit spacing |
 | **Transits** | Measure transit times from MAST light curves (cached, one file at a time) or load an ECSV; interactive O−C plot with the published catalogue overlaid; inspect each transit fit |
-| **Hidden planet** | Run a trained model on the measured times (only if it passed the calibration gate), compare with known planets, posterior-predictive forecast |
+| **Hidden planet** | Run a trained model on the measured times (only if it passed the calibration gate), then the physics check: verdict (confirmed / ambiguous / poor fit), χ² per period-ratio family, best-fit companion and a downloadable report. Also compare with known planets and run a posterior-predictive forecast |
 | **Simulator playground** | Sliders for a hidden planet's mass, period ratio and orbit; the TTV curve, nearest resonance and super-period update live |
 | **Models** | Run records: training data, time, peak RAM, git commit, calibration coverage curve |
 
@@ -738,6 +761,10 @@ umbra/
 - ✅ **Benchmarks on Kepler-396 and Kepler-51**: one calibrated model for both; the
   check reports "poor fit" for each instead of guessing (one planet's times are not
   enough for Kepler-396; Kepler-51 has four planets).
+- ✅ **Physics check in the web UI**: the Hidden planet page shows the verdict before the
+  network's first guess, and says plainly when a fit should not be quoted.
+- ✅ **Installable package** (`umbra-ttv` on PyPI, released from GitHub by tag): works outside a source
+  checkout (built-in default config, `umbra --version`); CI builds the wheel and runs it.
 - ✅ **Checkpoint/resume** for training (`umbra train --resume`), tested to
   reproduce uninterrupted runs exactly.
 

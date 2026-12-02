@@ -141,3 +141,28 @@ def test_models_page_shows_sequential_rounds(
     assert [str(o) for o in at.selectbox[0].options] == ["models/k88/tsnpe/posterior.pt"]
     assert "local (final truncation region)" in at.success[0].value
     assert len(at.dataframe) >= 1
+
+
+def _check(path: str) -> None:
+    import json
+    from pathlib import Path
+
+    from umbra.inference.check import CheckResult
+    from umbra.ui import pages
+
+    pages._show_check(CheckResult.from_dict(json.loads(Path(path).read_text())), 10.95)
+
+
+@pytest.mark.parametrize(
+    ("report", "verdict", "box"),
+    [
+        ("examples/data/kepler88_infer_check.json", "2:1 confirmed", "success"),
+        ("examples/data/kepler396_infer_check.json", "poor fit", "error"),
+    ],
+)
+def test_physics_check_section_shows_verdict(report: str, verdict: str, box: str) -> None:
+    at = AppTest.from_function(_check, kwargs={"path": report}).run(timeout=30)
+    assert not at.exception
+    assert verdict in getattr(at, box)[0].value
+    assert len(at.dataframe[0].value) == 4  # one row per period-ratio family
+    assert _metric(at, "χ²")

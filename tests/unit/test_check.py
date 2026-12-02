@@ -76,3 +76,16 @@ def test_check_confirms_the_true_family_on_simulated_data() -> None:
     assert fams["3:1"].status is FamilyStatus.EXCLUDED
     assert fams["5:2"].status is FamilyStatus.EMPTY
     assert res.to_dict()["verdict"] == "confirmed"
+
+
+def test_report_round_trips_through_json() -> None:
+    import json
+    from pathlib import Path
+
+    from umbra.inference.check import CheckResult, best_family, explain
+
+    d = json.loads(Path("examples/data/kepler396_infer_check.json").read_text())
+    res = CheckResult.from_dict(d)
+    assert res.to_dict() == d
+    assert best_family(res).name == "other"
+    assert explain(res).startswith("poor fit")

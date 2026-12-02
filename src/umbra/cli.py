@@ -10,18 +10,31 @@ from typing import TYPE_CHECKING
 import numpy as np
 import typer
 
-from umbra.config import load_config
+from umbra.config import default_config_path, load_config
 
 if TYPE_CHECKING:
     from umbra.config import ExperimentConfig
     from umbra.domain import FloatArray, TransitTimes
 
 app = typer.Typer(help="Infer hidden exoplanets from transit timing variations.")
-DEFAULT_CONFIG = Path("configs/default.yaml")
+DEFAULT_CONFIG = default_config_path()
+
+
+def _print_version(value: bool) -> None:
+    if value:
+        from umbra import __version__
+
+        typer.echo(f"umbra {__version__}")
+        raise typer.Exit()
 
 
 @app.callback()
-def _setup(verbose: bool = typer.Option(False, "--verbose", "-v")) -> None:
+def _setup(
+    verbose: bool = typer.Option(False, "--verbose", "-v"),
+    version: bool = typer.Option(
+        False, "--version", callback=_print_version, is_eager=True, help="Show the version and exit"
+    ),
+) -> None:
     logging.basicConfig(
         level=logging.DEBUG if verbose else logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
@@ -350,29 +363,18 @@ def _physics_check(
     """Refit each family of network draws exactly and print the verdict."""
     import os
 
-    from umbra.inference.check import FamilyStatus, Verdict, check_families
-    from umbra.inference.likelihood import TimingLikelihood
-    from umbra.simulation.nbody import make_simulator
-    from umbra.simulation.observe import ObservationModel
-    from umbra.simulation.prior import CompanionPrior
+    from umbra.inference.check import best_family, explain, physics_check
 
-    observer = ObservationModel(cfg.observation)
-    like = TimingLikelihood(
-        transits, names, stellar_mass, observer.t_start, make_simulator(cfg.simulation.backend)
-    )
     typer.echo("physics check (exact N-body fit of each period-ratio family)...")
-    res = check_families(
-        like,
-        samples,
-        CompanionPrior(cfg.prior).theta_bounds,
-        workers=workers or os.cpu_count() or 1,
+    res = physics_check(
+        transits, names, stellar_mass, cfg, samples, workers=workers or os.cpu_count() or 1
     )
     idx = {n: i for i, n in enumerate(names)}
     typer.echo(f"  {'family':6s} {'network':>8s} {'chi2':>10s}  status")
     for f in res.families:
         chi = f"{f.chi2:10.1f}" if np.isfinite(f.chi2) else f"{'-':>10s}"
         typer.echo(f"  {f.name:6s} {f.network_fraction:8.1%} {chi}  {f.status.value}")
-    best = next(f for f in res.families if f.status is FamilyStatus.BEST)
+    best = best_family(res)
     assert best.theta is not None
     th = best.theta
     typer.echo(
@@ -380,14 +382,7 @@ def _physics_check(
         f"period ratio {th[idx['period_ratio']]:.4f}, e {th[idx['ecc_c']]:.3f}; "
         f"chi2 {best.chi2:.1f} for {res.n_transits} transits (p = {res.p_value:.2g})"
     )
-    message = {
-        Verdict.CONFIRMED: f"VERDICT: {best.name} confirmed; every other family is excluded "
-        f"by more than delta chi2 = {res.delta_chi2:g}.",
-        Verdict.AMBIGUOUS: "VERDICT: ambiguous; more than one family fits about equally well.",
-        Verdict.POOR_FIT: "VERDICT: poor fit; no family matches the data within the error "
-        "bars. Something the simulator does not model (e.g. another planet) is likely.",
-    }[res.verdict]
-    typer.echo(message)
+    typer.echo(f"VERDICT: {explain(res)}")
     if report is not None:
         report.parent.mkdir(parents=True, exist_ok=True)
         report.write_text(json.dumps(res.to_dict(), indent=2) + "\n")

@@ -2982,8 +2982,7 @@ wheels = [
 ]
 
 [[package]]
-name = "umbra"
-version = "0.1.0"
+name = "umbra-ttv"
 source = { editable = "." }
 dependencies = [
     { name = "astropy" },
@@ -2999,6 +2998,18 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+all = [
+    { name = "astroquery" },
+    { name = "lightkurve" },
+    { name = "matplotlib" },
+    { name = "pandas" },
+    { name = "plotly" },
+    { name = "sbi" },
+    { name = "streamlit" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'darwin'" },
+    { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform != 'darwin'" },
+    { name = "ttvfast" },
+]
 data = [
     { name = "astroquery" },
     { name = "lightkurve" },
@@ -3031,13 +3042,18 @@ ui = [
 [package.metadata]
 requires-dist = [
     { name = "astropy", specifier = ">=6.0" },
+    { name = "astroquery", marker = "extra == 'all'", specifier = ">=0.4.7" },
     { name = "astroquery", marker = "extra == 'data'", specifier = ">=0.4.7" },
     { name = "emcee", specifier = ">=3.1" },
+    { name = "lightkurve", marker = "extra == 'all'", specifier = ">=2.4" },
     { name = "lightkurve", marker = "extra == 'data'", specifier = ">=2.4" },
+    { name = "matplotlib", marker = "extra == 'all'", specifier = ">=3.8" },
     { name = "matplotlib", marker = "extra == 'plots'", specifier = ">=3.8" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
     { name = "numpy", specifier = ">=1.26" },
+    { name = "pandas", marker = "extra == 'all'", specifier = ">=2.1" },
     { name = "pandas", marker = "extra == 'data'", specifier = ">=2.1" },
+    { name = "plotly", marker = "extra == 'all'", specifier = ">=5.20" },
     { name = "plotly", marker = "extra == 'ui'", specifier = ">=5.20" },
     { name = "pre-commit", marker = "extra == 'dev'", specifier = ">=3.7" },
     { name = "pydantic", specifier = ">=2.6" },
@@ -3046,15 +3062,19 @@ requires-dist = [
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "rebound", specifier = ">=4.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.6" },
+    { name = "sbi", marker = "extra == 'all'", specifier = ">=0.23" },
     { name = "sbi", marker = "extra == 'ml'", specifier = ">=0.23" },
     { name = "scipy", specifier = ">=1.11" },
+    { name = "streamlit", marker = "extra == 'all'", specifier = ">=1.40" },
     { name = "streamlit", marker = "extra == 'ui'", specifier = ">=1.40" },
+    { name = "torch", marker = "extra == 'all'", specifier = ">=2.3", index = "https://download.pytorch.org/whl/cpu" },
     { name = "torch", marker = "extra == 'ml'", specifier = ">=2.3", index = "https://download.pytorch.org/whl/cpu" },
+    { name = "ttvfast", marker = "extra == 'all'", specifier = ">=0.3" },
     { name = "ttvfast", marker = "extra == 'fast'", specifier = ">=0.3" },
     { name = "typer", specifier = ">=0.12" },
     { name = "types-pyyaml", marker = "extra == 'dev'" },
 ]
-provides-extras = ["ml", "data", "plots", "ui", "fast", "dev"]
+provides-extras = ["all", "data", "dev", "fast", "ml", "plots", "ui"]
 
 [[package]]
 name = "uncertainties"

@@ -33,3 +33,19 @@ jobs:
         run: uv sync --python 3.12 --extra dev --extra ml --extra fast --extra ui
       - name: ML + slow tests
         run: uv run pytest -m "ml or slow or ui"
+
+  package:
+    runs-on: ubuntu-latest
+    needs: core
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+      - name: Build sdist and wheel
+        run: uv build
+      - name: Install the wheel in a clean venv and run it outside the repo
+        run: |
+          uv venv --python 3.12 /tmp/venv
+          uv pip install --python /tmp/venv/bin/python dist/*.whl
+          cd "$(mktemp -d)"
+          /tmp/venv/bin/umbra --version
+          /tmp/venv/bin/umbra simulate --n 20
