@@ -789,6 +789,82 @@ used. This script takes the best MCMC solution and computes c's period every way
   without saying which one it is. umbra reports the osculating Jacobi period at
   the start of the Kepler data.
 
+### 16. Catalog run: 84 Holczer TTV planets with periods of 10–30 d
+
+```bash
+uv run python examples/catalog_data.py --band 10 30      # transit times + stellar masses
+C=configs/catalog_10_30.yaml
+uv run umbra simulate --config $C
+uv run umbra simulate --config $C --n 300 --seed 2030
+uv run umbra train data/simulations/sims_20000_seed1030.npz --config $C
+uv run umbra validate models/catalog_10_30/posterior.pt data/simulations/sims_300_seed2030.npz \
+    --config $C --plot docs/images/catalog/calibration_10_30.png
+uv run python examples/catalog_run.py --model models/catalog_10_30/posterior.pt \
+    --config $C --results examples/data/catalog/results_10_30.json
+```
+
+Holczer et al. (2016) list 260 KOIs with significant TTVs. Their periods span 0.9–284 d,
+too wide for one amortized model, so the run works in period bands. This first band
+(10–30 d) has 84 KOIs, all with a stellar mass in the NASA Exoplanet Archive and at
+least 20 transits. One model was trained for the whole band (prior: period ratio 1.2–4,
+stellar mass 0.45–1.4 M☉, timing errors drawn from the band's own catalog errors). It
+stopped at epoch 142 and passed the calibration gate
+([plot](docs/images/catalog/calibration_10_30.png)). Then every KOI got 2,000 network
+draws and the physics check with jitter: about 36 s per KOI, 50 min in all.
+
+| Verdict | KOIs |
+|---|---|
+| confirmed | 5 |
+| ambiguous | 78 |
+| poor fit | 1 |
+
+**Validation against known planets.** For each KOI the run also records the period
+ratios of the other KOIs around the same star (archive cumulative table, false
+positives excluded). 35 KOIs have a known neighbour with a ratio inside the prior
+(1.2–4). In 5 of them umbra's best fit lands within 3% of that ratio:
+
+| KOI | Planet | Verdict | Best fit ratio | Known neighbour's ratio |
+|---|---|---|---|---|
+| 806.03 | Kepler-30 b | confirmed (2:1) | 2.054 | 2.058 |
+| 377.01 | Kepler-9 b | ambiguous (2:1) | 2.031 | 2.021 |
+| 520.01 | Kepler-176 c | ambiguous (2:1) | 2.020 | 2.018 |
+| 1215.01 | Kepler-277 b | ambiguous (2:1) | 1.908 | 1.906 |
+| 152.02 | Kepler-79 c | ambiguous (2:1) | 1.958 | 1.901 |
+
+**Candidates and misses.**
+
+- **Kepler-88 b** (KOI-142.01) is confirmed at 2:1, ratio 2.04, as in section 11;
+  its companion does not transit, so it has no "known neighbour" in this table.
+- **Kepler-247 d** (KOI-884.02) is confirmed at 3:1 (ratio 2.93, 11.8 min jitter). Its
+  only known neighbours are inner planets (ratios 0.46 and 0.16), so the fitted outer
+  companion at about 59 d would be non-transiting. But the fit puts that companion at
+  1,000 M⊕, the top edge of the prior, so this is a lead for a targeted model and
+  MCMC, not a detection.
+- **Kepler-11 c** (KOI-157.01) is "confirmed" at 5:2, ratio 2.61, but needs 18.6 min of
+  jitter in a six-planet system; the nearest known ratio is 2.46. This is a two-planet
+  model absorbing several planets' pull, not a detection.
+- **Kepler-26 b** (KOI-250.01) is confirmed in the "other" family at ratio 3.47; the
+  known neighbour is at 3.81. Again a four-planet system.
+- **Kepler-307 c** (KOI-1576.02) is the one poor fit: residual false-alarm probability
+  0.00015, so a two-planet model misses a signal.
+
+**What this shows:**
+
+- **Most catalog KOIs are "ambiguous", and that is the honest answer.** With ~10 min
+  timing errors and a few dozen transits, two or more period-ratio families fit
+  equally well (as section 9 found for Kepler-88 in simulation). The check refuses to
+  pick one rather than inventing a companion.
+- **When it does commit, it is mostly right.** Where a neighbour is known and umbra
+  names a family, the best fit matches the true ratio to better than 1% in four of five
+  cases. Kepler-30 b is confirmed outright.
+- **Multi-planet systems break the two-planet model**, as expected: the large jitters
+  and off-ratio "confirmed" fits are in systems with three or more planets.
+- **The Holczer flag fix (`f_O-C = *`, section 14) matters here**: flagged transits are
+  dropped for every catalog KOI, so the inputs differ from the raw table.
+
+Results: `examples/data/catalog/results_10_30.json` (one row per KOI: verdict, best
+family and companion, jitter, residual false-alarm probability, known neighbours).
+
 ## Web UI
 
 ```bash
@@ -888,6 +964,9 @@ umbra/
 - ✅ **Kepler-88 c period explained**: the 0.011 d gap was a bookkeeping bug; the
   corrected 22.2668 d is 1.5σ from the published value.
 - ✅ **Holczer outlier flags** (`f_O-C = *`) are now respected.
+- ✅ **Catalog run, first band** (section 16): 84 Holczer TTV KOIs with periods of
+  10–30 d; 5 confirmed, 78 ambiguous, 1 poor fit; best fits match known neighbours'
+  ratios in 5 systems; one lead for a non-transiting companion (Kepler-247).
 - ✅ **Installable package** (`umbra-ttv` on PyPI, released from GitHub by tag): works outside a source
   checkout (built-in default config, `umbra --version`); CI builds the wheel and runs it.
 - ✅ **Checkpoint/resume** for training (`umbra train --resume`), tested to
@@ -917,6 +996,8 @@ umbra/
    higher, to extend baselines to 15 years.
 8. **Catalog run.** Apply to the ~260 KOIs with significant TTVs in Holczer et al.
    2016 and to the new signals in the 2025 MNRAS and Nabbie et al. 2026 catalogs.
+   *Partly done:* the 10–30 d band (section 16). The other period bands, a
+   three-planet model for multi-planet systems, and a follow-up of Kepler-247 d remain.
 9. **Release** the model and posterior catalog on Hugging Face (model card + dataset).
 
 **Engineering**
