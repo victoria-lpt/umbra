@@ -1,0 +1,163 @@
+"""MCMC error bars for any star, starting from an `umbra infer --report` file.
+
+`umbra infer` (with the physics check) ends with the best-fitting parameters
+of the winning period-ratio family. This script re-refines that point and runs
+the ensemble MCMC of `umbra.inference.mcmc` around it, reporting medians and
+68% intervals for the companion. It is the general version of
+examples/kepler88_mcmc.py and is used for the benchmark systems.
+
+Run:
+    uv run python examples/mcmc_from_check.py \\
+        --config configs/benchmarks.yaml \\
+        --transits examples/data/kepler396b.ecsv \\
+        --check examples/data/kepler396_infer_check.json \\
+        --results examples/data/kepler396_mcmc.json \\
+        --plot docs/images/benchmarks/kepler396_mcmc.png
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import time
+from multiprocessing import Pool
+from pathlib import Path
+
+import numpy as np
+from astropy.table import Table
+
+from umbra.config import load_config
+from umbra.data.store import load_transit_times
+from umbra.inference.likelihood import TimingLikelihood, refine
+from umbra.inference.mcmc import run_mcmc
+from umbra.simulation.nbody import make_simulator
+from umbra.simulation.observe import ObservationModel
+from umbra.simulation.prior import CompanionPrior
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--config", type=Path, required=True)
+    ap.add_argument("--transits", type=Path, required=True)
+    ap.add_argument("--check", type=Path, required=True, help="umbra infer --report JSON")
+    ap.add_argument("--family", default=None, help="default: the check's best family")
+    ap.add_argument("--walkers", type=int, default=32)
+    ap.add_argument("--steps", type=int, default=20000)
+    ap.add_argument("--workers", type=int, default=os.cpu_count() or 1)
+    ap.add_argument("--results", type=Path, required=True)
+    ap.add_argument("--plot", type=Path, default=None)
+    args = ap.parse_args()
+    t_start = time.perf_counter()
+
+    cfg = load_config(args.config)
+    transits = load_transit_times(args.transits)
+    meta = Table.read(args.transits, format="ascii.ecsv").meta
+    stellar_mass = float(meta["stellar_mass_msun"])
+    prior = CompanionPrior(cfg.prior)
+    names = prior.names
+    bounds = prior.theta_bounds
+    observer = ObservationModel(cfg.observation)
+    like = TimingLikelihood(
+        transits, names, stellar_mass, observer.t_start, make_simulator("ttvfast")
+    )
+
+    check = json.loads(args.check.read_text())
+    family = args.family or check["best_family"]
+    fam = next(f for f in check["families"] if f["name"] == family)
+    theta = np.clip(
+        np.array([fam["theta"][n] for n in names]), bounds.low + 1e-9, bounds.high - 1e-9
+    )
+    chi2_start = like.chi2(theta)
+    chi2_fit = chi2_start
+    for _ in range(3):
+        theta, chi2_fit = refine(like, theta, bounds.low, bounds.high, max_evals=300)
+    print(f"start chi2 {chi2_start:.1f} -> {chi2_fit:.1f} (refined)")
+
+    with Pool(args.workers) as pool:
+        res = run_mcmc(
+            like,
+            theta,
+            bounds,
+            n_walkers=args.walkers,
+            n_steps=args.steps,
+            seed=0,
+            pool=pool,
+            progress=False,
+        )
+
+    idx = {n: i for i, n in enumerate(names)}
+    th = res.theta
+    period_b = like.ephemeris.period_days
+    derived = {
+        "mass_c_earth": 10 ** th[:, idx["log10_mass_c_earth"]],
+        "mass_b_earth": 10 ** th[:, idx["log10_mass_b_earth"]],
+        "period_ratio": th[:, idx["period_ratio"]],
+        "ecc_c": th[:, idx["ecc_c"]],
+        "ecc_b": th[:, idx["ecc_b"]],
+        "period_c_days": th[:, idx["period_ratio"]]
+        * period_b
+        * (1 + th[:, idx["period_b_offset"]]),
+    }
+
+    def q(v: np.ndarray) -> list[float]:
+        return [round(float(x), 5) for x in np.percentile(v, [50, 16, 84])]
+
+    best = int(np.argmin(res.chi2))
+    results = {
+        "target": str(meta.get("target", args.transits.stem)),
+        "family": family,
+        "check_verdict": check["verdict"],
+        "n_transits": len(transits),
+        "start_chi2": round(chi2_start, 1),
+        "start_chi2_refined": round(chi2_fit, 1),
+        "best_chi2": round(float(res.chi2[best]), 1),
+        "median_chi2": round(float(np.median(res.chi2)), 1),
+        "walkers": args.walkers,
+        "steps": res.n_steps,
+        "burn_in": res.burn_in,
+        "thin": res.thin,
+        "kept_samples": len(th),
+        "acceptance": round(res.acceptance, 3),
+        "autocorr_steps": [round(float(t), 1) for t in res.autocorr_steps],
+        "converged_50_tau": res.converged,
+        "median_16_84": {k: q(v) for k, v in derived.items()},
+        "theta_median_16_84": {n: q(th[:, i]) for i, n in enumerate(names)},
+        "best_theta": {n: float(v) for n, v in zip(names, th[best], strict=True)},
+        "seconds": round(time.perf_counter() - t_start, 1),
+    }
+    args.results.parent.mkdir(parents=True, exist_ok=True)
+    args.results.write_text(json.dumps(results, indent=2) + "\n")
+    print(json.dumps(results, indent=2))
+
+    if args.plot is not None:
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+
+        panels = [
+            ("mass_c_earth", "companion mass [M⊕]"),
+            ("period_c_days", "companion period [d]"),
+            ("ecc_c", "companion eccentricity"),
+            ("mass_b_earth", "transiting planet mass [M⊕]"),
+        ]
+        fig, axes = plt.subplots(2, 2, figsize=(9, 6.5))
+        for ax, (key, label) in zip(axes.flat, panels, strict=True):
+            v = derived[key]
+            ax.hist(v, bins=60, color="#3b4fd8", alpha=0.8)
+            med, lo, hi = np.percentile(v, [50, 16, 84])
+            for x in (lo, med, hi):
+                ax.axvline(x, color="k", lw=1, ls="-" if x == med else "--")
+            ax.set_xlabel(label)
+            ax.set_yticks([])
+        fig.suptitle(
+            f"{results['target']}: MCMC on {len(transits)} transit times ({family}); median ± 68%"
+        )
+        fig.tight_layout()
+        args.plot.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(args.plot, dpi=130)
+
+
+if __name__ == "__main__":
+    main()

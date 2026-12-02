@@ -1,0 +1,44 @@
+# %ECSV 1.0
+# ---
+# datatype:
+# - {name: epoch, datatype: int64}
+# - {name: time_bjd_tdb, unit: d, datatype: float64}
+# - {name: sigma, unit: min, datatype: float64}
+# - {name: mission, datatype: string}
+# meta: !!omap
+# - {planet: Kepler-51 b}
+# - {koi: '620.01'}
+# - {source: Holczer et al. 2016}
+# - {stellar_mass_msun: '1.04'}
+# schema: astropy-2.0
+epoch time_bjd_tdb sigma mission
+0 2454992.1116724443 2.0 kepler
+1 2455037.264257111 1.0 kepler
+2 2455082.416147333 1.0 kepler
+3 2455127.574843111 2.0 kepler
+4 2455172.7271499997 2.0 kepler
+5 2455217.8795263334 1.0 kepler
+6 2455263.0349582224 1.0 kepler
+8 2455353.3435293334 2.0 kepler
+9 2455398.5022251112 2.0 kepler
+10 2455443.658907 1.0 kepler
+11 2455488.815172222 2.0 kepler
+12 2455533.9756735554 2.0 kepler
+13 2455579.128397111 2.0 kepler
+14 2455624.289176222 2.0 kepler
+15 2455669.4413442225 2.0 kepler
+16 2455714.599900111 1.0 kepler
+17 2455759.7541514444 2.0 kepler
+18 2455804.907291667 2.0 kepler
+19 2455850.062445778 2.0 kepler
+20 2455895.2134332224 2.0 kepler
+21 2455940.367267889 1.0 kepler
+22 2455985.5195747777 2.0 kepler
+23 2456030.6785483332 2.0 kepler
+24 2456075.831270889 2.0 kepler
+25 2456120.9844805556 1.0 kepler
+26 2456166.143454111 1.0 kepler
+27 2456211.2994415555 2.0 kepler
+28 2456256.4552901112 2.0 kepler
+29 2456301.613638667 2.0 kepler
+30 2456346.7822233336 1.0 kepler
