@@ -544,6 +544,110 @@ VERDICT: 2:1 confirmed; every other family is excluded by more than delta chi2 =
 - **poor fit**: even the best family misses the data, so something the simulator
   does not model (for example a third planet) is likely.
 
+### 12. Benchmarks: Kepler-396 and Kepler-51
+
+Kepler-88 is one star. To see how umbra behaves elsewhere, it was run on two
+more systems whose companions are published:
+
+- **Kepler-396** (43.0 d planet b, companion c at 88.5 d, period ratio 2.06):
+  a clean two-planet system, the "should work" case.
+- **Kepler-51** (45.2 d planet b, plus planets c, d and e): four planets, so
+  umbra's two-planet model is too simple on purpose. This is the "should
+  fail, and say so" case.
+
+```bash
+uv run python examples/benchmarks_data.py              # Holczer 2016 times + error bars
+uv run umbra simulate --config configs/benchmarks.yaml              # 20k (validation only)
+uv run umbra simulate --config configs/benchmarks.yaml --n 300 --seed 1396
+uv run umbra train data/simulations/sims_20000_seed396.npz --config configs/benchmarks.yaml
+uv run umbra validate models/benchmarks/posterior.pt data/simulations/sims_300_seed1396.npz \
+    --config configs/benchmarks.yaml --plot docs/images/benchmarks/calibration.png
+uv run umbra infer models/benchmarks/posterior.pt examples/data/kepler396b.ecsv \
+    --config configs/benchmarks.yaml --report examples/data/kepler396_infer_check.json
+uv run umbra infer models/benchmarks/posterior.pt examples/data/kepler51b.ecsv \
+    --config configs/benchmarks.yaml --report examples/data/kepler51_infer_check.json
+uv run python examples/benchmarks_published_start.py \
+    --results examples/data/benchmarks_published_start.json
+```
+
+**Setup.** Both planets b have similar periods (43 and 45 d) and similar stars,
+so one amortized model covers both (`configs/benchmarks.yaml`): train once, then
+apply to each star in seconds. It uses the conv embedding with fresh simulations
+every epoch (section 5), 200 epochs in 1 h 46 min. The simulated noise is drawn
+from these two planets' real per-transit error bars
+(`examples/data/benchmark_sigmas.ecsv`, written by `examples/benchmarks_data.py`
+from the Holczer et al. 2016 times). The companion prior is the same broad one
+as for Kepler-88, so the published answer is not built in.
+
+![Calibration of the benchmark model](docs/images/benchmarks/calibration.png)
+
+The calibration gate **passed**: on 300 simulated test systems, the 50% / 68% /
+95% intervals contain the truth 43–54% / 62–73% / 94–96% of the time for all
+9 parameters. So the network is honest about its uncertainty
+*on simulations*; the question is what happens on real stars.
+
+**Results.** χ² measures how far the model's transit times are from the
+measured ones, in units of the error bars. A good fit has χ² close to the
+number of transits minus the number of fitted parameters (the "expected"
+column); much larger means the model misses the data.
+
+| Kepler-396 b (31 transits, expected χ² ≈ 23) | χ² |
+|---|---|
+| Constant period (no companion) | 4974 |
+| Family 2:1 | 78.1 |
+| Family 5:2 | 74.3 |
+| Family 3:1 | 74.5 |
+| Family other (best: ratio 1.40, 1 M⊕) | 68.5 |
+| Started from the published solution (ratio 2.06, 17.9 M⊕) | 75.9 |
+| **Verdict** | **poor fit** |
+
+| Kepler-51 b (30 transits, expected χ² ≈ 22) | χ² |
+|---|---|
+| Constant period (no companion) | 856 |
+| Family 2:1 | 146.4 (excluded) |
+| Family 5:2 (best: ratio 2.58, 5.3 M⊕) | 69.3 |
+| Family 3:1 | 97.0 (excluded) |
+| Family other | 86.4 |
+| Started from the published solution (ratio 1.89) | 89.8 |
+| **Verdict** | **poor fit** |
+
+**What this shows:**
+
+- **A companion is clearly there.** For Kepler-396 a constant period gives
+  χ² ≈ 5000; any companion brings it down to ~70. The timing variations are
+  real and large.
+- **But planet b's times alone cannot say which companion.** On Kepler-396
+  every family, including the published one, lands within a few χ² of the
+  others, and all are about three times the expected value. The published
+  solution was not found by timing b alone: that fit also used the transit
+  times of planet c itself, which pin down c's period directly. umbra sees
+  one planet only, so many companions explain b's wiggles about equally well
+  (or equally badly).
+- **"Poor fit, can't tell" is the right answer here.** The check does not
+  pretend: it reports that no family fits within the error bars instead of
+  picking the network's favourite (3:1, 56%). For a tool meant to be trusted,
+  an honest "I can't tell" beats a confident wrong answer.
+- **Kepler-51 shows the failure state working.** With four planets the
+  two-planet model cannot fit (best χ² 69 for an expected 22), and the
+  verdict says so and points to an unmodelled planet. This is the case the
+  "poor fit" verdict exists for.
+
+**Why no MCMC.** MCMC (section 10) gives error bars around a fit. When the
+fit itself misses the data, those error bars would be precise-looking numbers
+for the wrong model, so MCMC was skipped for both stars.
+`examples/mcmc_from_check.py` is the general version of the Kepler-88 script:
+it starts from any `umbra infer --report` file and was smoke-tested on
+Kepler-88. It is ready for the next star that gets a "confirmed" verdict.
+
+**Follow-ups.**
+
+- **Error inflation (jitter).** Kepler-396's χ² of ~70 for 31 transits may
+  partly be underestimated error bars rather than a wrong model. An optional
+  fitted "jitter" term, added to every error bar, would tell the two apart.
+- **Fit several planets' transit times together.** Using planet c's own
+  transits on Kepler-396 is what made the published solution possible; umbra
+  would need a joint model of two transiting planets to do the same.
+
 ## Web UI
 
 ```bash
@@ -631,6 +735,9 @@ umbra/
   (published 214.1), e = 0.0581 ± 0.0004.
 - ✅ **Physics check in `umbra infer`**: every answer is refitted with the exact likelihood
   and reported as confirmed / ambiguous / poor fit (Kepler-88: 2:1 confirmed).
+- ✅ **Benchmarks on Kepler-396 and Kepler-51**: one calibrated model for both; the
+  check reports "poor fit" for each instead of guessing (one planet's times are not
+  enough for Kepler-396; Kepler-51 has four planets).
 - ✅ **Checkpoint/resume** for training (`umbra train --resume`), tested to
   reproduce uninterrupted runs exactly.
 
@@ -650,7 +757,10 @@ umbra/
 5. **Richer systems.** Slow-trend nuisance for distant third bodies (e.g. Kepler-88 d),
    mutual inclinations, then three-planet systems.
 6. **Benchmark against MCMC / nested sampling** on Kepler-88, Kepler-396 and
-   Kepler-51: same posterior, minutes instead of days.
+   Kepler-51: same posterior, minutes instead of days. *Partly done:* MCMC on
+   Kepler-88 (section 10) and the physics check on Kepler-396 and Kepler-51
+   (section 12, both "poor fit"); nested sampling and an error-inflation option
+   are still to do.
 7. **Brighter TESS targets.** Use the guided search where TESS per-transit SNR is
    higher, to extend baselines to 15 years.
 8. **Catalog run.** Apply to the ~260 KOIs with significant TTVs in Holczer et al.

@@ -1,0 +1,70 @@
+# %ECSV 1.0
+# ---
+# datatype:
+# - {name: sigma, unit: min, datatype: float64}
+# - {name: mission, datatype: string}
+# meta: !!omap
+# - {use: pooled timing errors of Kepler-396 b and Kepler-51 b}
+# schema: astropy-2.0
+sigma mission
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+0.7 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+20.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+1.0 kepler
+1.0 kepler
+2.0 kepler
+2.0 kepler
+1.0 kepler
+1.0 kepler
+2.0 kepler
+2.0 kepler
+1.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+1.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+1.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+1.0 kepler
+1.0 kepler
+2.0 kepler
+2.0 kepler
+2.0 kepler
+1.0 kepler

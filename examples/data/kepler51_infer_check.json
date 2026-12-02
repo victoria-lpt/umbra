@@ -1,0 +1,82 @@
+{
+  "verdict": "poor fit",
+  "best_family": "5:2",
+  "n_transits": 30,
+  "dof": 22,
+  "best_p_value": 8.594378201465662e-07,
+  "delta_chi2_threshold": 25.0,
+  "families": [
+    {
+      "name": "2:1",
+      "network_fraction": 0.0266,
+      "best_draw_chi2": 285.77,
+      "chi2": 146.41,
+      "status": "excluded",
+      "theta": {
+        "log10_mass_c_earth": 0.9798498853812421,
+        "period_ratio": 2.1240409052132123,
+        "ecc_c": 0.07513285990204246,
+        "omega_c": 2.8719645597230947,
+        "mean_anomaly_c": 4.425245452247626,
+        "log10_mass_b_earth": 0.419723283308611,
+        "ecc_b": 0.00746197542865275,
+        "omega_b": 1.8844076041475046,
+        "period_b_offset": -2.173926077375654e-05
+      }
+    },
+    {
+      "name": "5:2",
+      "network_fraction": 0.105,
+      "best_draw_chi2": 138.67,
+      "chi2": 69.28,
+      "status": "best",
+      "theta": {
+        "log10_mass_c_earth": 0.727188504456687,
+        "period_ratio": 2.5802391847517616,
+        "ecc_c": 0.22196420927004448,
+        "omega_c": 4.3384646394743775,
+        "mean_anomaly_c": 1.1643660609996518,
+        "log10_mass_b_earth": 1.3034495704186786,
+        "ecc_b": 0.1981869423629665,
+        "omega_b": 2.7837535636681907,
+        "period_b_offset": -0.00010236096568405628
+      }
+    },
+    {
+      "name": "3:1",
+      "network_fraction": 0.2936,
+      "best_draw_chi2": 369.43,
+      "chi2": 96.97,
+      "status": "excluded",
+      "theta": {
+        "log10_mass_c_earth": 1.5145067406426254,
+        "period_ratio": 2.8327433175850483,
+        "ecc_c": 0.18879637874775798,
+        "omega_c": 3.4800320356538643,
+        "mean_anomaly_c": 1.508940431313933,
+        "log10_mass_b_earth": 2.2720855346175073,
+        "ecc_b": 0.0406206782253842,
+        "omega_b": 2.168216022664716,
+        "period_b_offset": -4.633025309885852e-05
+      }
+    },
+    {
+      "name": "other",
+      "network_fraction": 0.5748,
+      "best_draw_chi2": 158.7,
+      "chi2": 86.44,
+      "status": "allowed",
+      "theta": {
+        "log10_mass_c_earth": 0.9122091075297832,
+        "period_ratio": 3.1873519159612074,
+        "ecc_c": 0.22473002172482198,
+        "omega_c": 5.303748501018128,
+        "mean_anomaly_c": 2.2020753744589983,
+        "log10_mass_b_earth": 1.9091481690881575,
+        "ecc_b": 0.1761592776074769,
+        "omega_b": 2.6288407431882637,
+        "period_b_offset": -9.357569069834426e-06
+      }
+    }
+  ]
+}

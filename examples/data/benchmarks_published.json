@@ -1,0 +1,60 @@
+{
+  "kepler396b": {
+    "planet": "Kepler-396 b",
+    "n_transits": 31,
+    "median_sigma_min": 2.0,
+    "stellar_mass_msun": 0.85,
+    "system": [
+      {
+        "pl_name": "Kepler-396 b",
+        "pl_orbper": "42.99400000000",
+        "pl_bmasse": "75.50000000",
+        "pl_orbeccen": "0.000000",
+        "discoverymethod": "Transit"
+      },
+      {
+        "pl_name": "Kepler-396 c",
+        "pl_orbper": "88.50500000000",
+        "pl_bmasse": "17.90000000",
+        "pl_orbeccen": "0.000000",
+        "discoverymethod": "Transit"
+      }
+    ]
+  },
+  "kepler51b": {
+    "planet": "Kepler-51 b",
+    "n_transits": 30,
+    "median_sigma_min": 2.0,
+    "stellar_mass_msun": 1.04,
+    "system": [
+      {
+        "pl_name": "Kepler-51 b",
+        "pl_orbper": "45.15400000000",
+        "pl_bmasse": "2.10000000",
+        "pl_orbeccen": "0.040000",
+        "discoverymethod": "Transit"
+      },
+      {
+        "pl_name": "Kepler-51 c",
+        "pl_orbper": "85.31200000000",
+        "pl_bmasse": "4.00000000",
+        "pl_orbeccen": "0.014000",
+        "discoverymethod": "Transit"
+      },
+      {
+        "pl_name": "Kepler-51 d",
+        "pl_orbper": "130.19400000000",
+        "pl_bmasse": "7.60000000",
+        "pl_orbeccen": "0.008000",
+        "discoverymethod": "Transit"
+      },
+      {
+        "pl_name": "Kepler-51 e",
+        "pl_orbper": "264.28400000000",
+        "pl_bmasse": "5.40000000",
+        "pl_orbeccen": "0.020000",
+        "discoverymethod": "Transit Timing Variations"
+      }
+    ]
+  }
+}
