@@ -304,6 +304,16 @@ def infer(
     ),
     workers: int = typer.Option(0, help="Processes for the physics check (0 = all cores)"),
     report: Path | None = typer.Option(None, help="Write the physics check as JSON"),
+    jitter: bool = typer.Option(
+        False,
+        help="Also fit an extra timing error (added to every error bar) for each family, "
+        "and judge the fit by whether the residuals still contain a periodic signal",
+    ),
+    companion_times: Path | None = typer.Option(
+        None,
+        help="Measured transit times of the companion too (ECSV): fit both planets "
+        "jointly instead of comparing period-ratio families",
+    ),
 ) -> None:
     """Posterior for a hidden companion given measured transit times.
 
@@ -337,8 +347,12 @@ def infer(
     typer.echo("network posterior (fast first guess):")
     for s in summarize(samples, post.theta_names):
         typer.echo(f"  {s.name:22s} {s.median:9.3f}  (68%: {s.lo68:8.3f} .. {s.hi68:8.3f})")
-    if check:
-        _physics_check(tt, post.theta_names, m_star, cfg, samples, workers, report)
+    if check and companion_times is not None:
+        _joint_check(
+            tt, companion_times, post.theta_names, m_star, cfg, samples, workers, report, jitter
+        )
+    elif check:
+        _physics_check(tt, post.theta_names, m_star, cfg, samples, workers, report, jitter)
     if out is not None:
         out.parent.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(
@@ -359,6 +373,7 @@ def _physics_check(
     samples: FloatArray,
     workers: int,
     report: Path | None,
+    jitter: bool = False,
 ) -> None:
     """Refit each family of network draws exactly and print the verdict."""
     import os
@@ -367,26 +382,95 @@ def _physics_check(
 
     typer.echo("physics check (exact N-body fit of each period-ratio family)...")
     res = physics_check(
-        transits, names, stellar_mass, cfg, samples, workers=workers or os.cpu_count() or 1
+        transits,
+        names,
+        stellar_mass,
+        cfg,
+        samples,
+        workers=workers or os.cpu_count() or 1,
+        jitter=jitter,
     )
     idx = {n: i for i, n in enumerate(names)}
-    typer.echo(f"  {'family':6s} {'network':>8s} {'chi2':>10s}  status")
+    head = f"  {'family':6s} {'network':>8s} {'chi2':>10s}"
+    if res.jitter:
+        head += f" {'jitter':>8s} {'-2logL':>10s}"
+    typer.echo(head + "  status")
     for f in res.families:
         chi = f"{f.chi2:10.1f}" if np.isfinite(f.chi2) else f"{'-':>10s}"
-        typer.echo(f"  {f.name:6s} {f.network_fraction:8.1%} {chi}  {f.status.value}")
+        line = f"  {f.name:6s} {f.network_fraction:8.1%} {chi}"
+        if res.jitter:
+            ll = f"{f.neg2_log_like:10.1f}" if f.neg2_log_like is not None else f"{'-':>10s}"
+            line += f" {f.jitter_minutes:6.2f} m {ll}"
+        typer.echo(f"{line}  {f.status.value}")
     best = best_family(res)
     assert best.theta is not None
     th = best.theta
     typer.echo(
         f"best fit ({best.name}): companion {10 ** th[idx['log10_mass_c_earth']]:.1f} M_earth, "
         f"period ratio {th[idx['period_ratio']]:.4f}, e {th[idx['ecc_c']]:.3f}; "
-        f"chi2 {best.chi2:.1f} for {res.n_transits} transits (p = {res.p_value:.2g})"
+        f"chi2 {best.chi2:.1f} for {res.n_transits} transits"
+        + ("" if res.jitter else f" (p = {res.p_value:.2g})")
     )
+    if res.residual_fap is not None:
+        typer.echo(
+            f"periodic signal left in the residuals: false-alarm probability "
+            f"{res.residual_fap:.2g} (< 0.001 means a pattern the model misses)"
+        )
     typer.echo(f"VERDICT: {explain(res)}")
     if report is not None:
         report.parent.mkdir(parents=True, exist_ok=True)
         report.write_text(json.dumps(res.to_dict(), indent=2) + "\n")
         typer.echo(f"saved physics check to {report}")
+
+
+def _joint_check(
+    transits: TransitTimes,
+    companion_path: Path,
+    names: tuple[str, ...],
+    stellar_mass: float,
+    cfg: ExperimentConfig,
+    samples: FloatArray,
+    workers: int,
+    report: Path | None,
+    jitter: bool,
+) -> None:
+    """Fit both planets' transit times and print whether the two-planet model fits."""
+    import os
+
+    from umbra.data.store import load_transit_times
+    from umbra.inference.check import joint_physics_check
+
+    companion = load_transit_times(companion_path)
+    typer.echo(f"joint fit of both planets' transit times ({len(transits)} + {len(companion)})...")
+    res = joint_physics_check(
+        transits,
+        companion,
+        names,
+        stellar_mass,
+        cfg,
+        samples,
+        workers=workers or os.cpu_count() or 1,
+        jitter=jitter,
+    )
+    idx = {n: i for i, n in enumerate(names)}
+    th = res.theta
+    typer.echo(
+        f"best fit: companion {10 ** th[idx['log10_mass_c_earth']]:.1f} M_earth, "
+        f"period ratio {th[idx['period_ratio']]:.4f}, e {th[idx['ecc_c']]:.3f}, "
+        f"planet b {10 ** th[idx['log10_mass_b_earth']]:.1f} M_earth"
+    )
+    typer.echo(
+        f"chi2 {res.chi2:.1f} (b: {res.chi2_b:.1f} for {res.n_b} transits, "
+        f"c: {res.chi2_c:.1f} for {res.n_c}); about {res.dof} expected"
+        + (f"; jitter {res.jitter_minutes:.2f} min" if jitter else "")
+    )
+    what = "residuals' false-alarm probability" if jitter else "p-value"
+    verdict = "fits" if res.fits else "poor fit"
+    typer.echo(f"VERDICT: two-planet model {verdict} ({what} {res.p_value:.2g})")
+    if report is not None:
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text(json.dumps(res.to_dict(), indent=2) + "\n")
+        typer.echo(f"saved joint fit to {report}")
 
 
 @app.command()

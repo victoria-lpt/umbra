@@ -23,8 +23,10 @@ class UnstableSystemError(RuntimeError):
 
 
 class TransitTimeSimulator(Protocol):
-    def transit_times(self, system: PlanetarySystem, span_days: float) -> FloatArray:
-        """Mid-transit times (days from t=0) of planets[0] over [0, span_days]."""
+    def transit_times(
+        self, system: PlanetarySystem, span_days: float, planet: int = 0
+    ) -> FloatArray:
+        """Mid-transit times (days from t=0) of planets[planet] over [0, span_days]."""
         ...
 
 
@@ -70,24 +72,27 @@ class ReboundSimulator:
         sim.move_to_com()
         return sim
 
-    def transit_times(self, system: PlanetarySystem, span_days: float) -> FloatArray:
+    def transit_times(
+        self, system: PlanetarySystem, span_days: float, planet: int = 0
+    ) -> FloatArray:
         if not is_hill_stable(system):
             raise UnstableSystemError("fails Hill stability criterion")
 
         sim = self._build(system)
-        star, planet = sim.particles[0], sim.particles[1]
-        dt = system.transiting.period_days / self.steps_per_orbit
+        star, body = sim.particles[0], sim.particles[1 + planet]
+        period = system.planets[planet].period_days
+        dt = period / self.steps_per_orbit
         times: list[float] = []
 
         def rel_y() -> float:
-            return float(planet.y - star.y)
+            return float(body.y - star.y)
 
         while sim.t < span_days:
             y_old = rel_y()
             sim.integrate(sim.t + dt)
-            if y_old < 0.0 <= rel_y() and planet.x - star.x > 0.0:
+            if y_old < 0.0 <= rel_y() and body.x - star.x > 0.0:
                 for _ in range(10):  # Newton refinement on y(t) = 0
-                    step = -rel_y() / float(planet.vy - star.vy)
+                    step = -rel_y() / float(body.vy - star.vy)
                     sim.integrate(sim.t + step)
                     if abs(step) < self.tol_days:
                         break
@@ -95,7 +100,7 @@ class ReboundSimulator:
                     times.append(float(sim.t))
                 sim.integrate(sim.t + dt / 2)  # move past this crossing
 
-        expected = span_days / system.transiting.period_days
+        expected = span_days / period
         if abs(len(times) - expected) > 0.05 * expected + 2:
             raise UnstableSystemError(
                 f"found {len(times)} transits, expected ~{expected:.0f}; orbit likely unstable"
@@ -125,7 +130,9 @@ class TTVFastSimulator:
     def __init__(self, steps_per_orbit: int = 120) -> None:
         self.steps_per_orbit = steps_per_orbit
 
-    def transit_times(self, system: PlanetarySystem, span_days: float) -> FloatArray:
+    def transit_times(
+        self, system: PlanetarySystem, span_days: float, planet: int = 0
+    ) -> FloatArray:
         from ttvfast._ttvfast import _ttvfast  # deferred: optional dependency ([fast] extra)
 
         if not is_hill_stable(system):
@@ -141,9 +148,9 @@ class TTVFastSimulator:
         n_planets = len(system.planets)
         positions, _ = _ttvfast(params, dt, 0.0, span_days, n_planets, 2, 0, None)
         planet_idx, _, times, _, _ = (np.asarray(a) for a in positions)
-        out: FloatArray = np.sort(times[(planet_idx == 0) & (times > -1.0)].astype(np.float64))
+        out: FloatArray = np.sort(times[(planet_idx == planet) & (times > -1.0)].astype(np.float64))
         out = out[out <= span_days]
-        expected = span_days / system.transiting.period_days
+        expected = span_days / system.planets[planet].period_days
         if abs(len(out) - expected) > 0.05 * expected + 2:
             raise UnstableSystemError(f"found {len(out)} transits, expected ~{expected:.0f}")
         return out

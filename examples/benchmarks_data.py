@@ -38,6 +38,9 @@ TARGETS = {
     "kepler396b": ("Kepler-396 b", "2672.02"),
     "kepler51b": ("Kepler-51 b", "620.01"),
 }
+# Transiting companions, for the joint two-planet fit (`umbra infer --companion-times`).
+# Not pooled into the noise model: the benchmark model was trained without them.
+COMPANIONS = {"kepler396c": ("Kepler-396 c", "2672.01")}
 
 
 def main() -> None:
@@ -72,6 +75,13 @@ def main() -> None:
         meta={"use": "pooled timing errors of Kepler-396 b and Kepler-51 b"},
     ).write(OUT / "benchmark_sigmas.ecsv", format="ascii.ecsv", overwrite=True)
     (OUT / "benchmarks_published.json").write_text(json.dumps(published, indent=2) + "\n")
+    for stem, (name, koi) in COMPANIONS.items():
+        info = fetch_planet(name, CACHE)
+        times = holczer_transit_times(koi, CACHE)
+        meta = {"planet": info.name, "koi": koi, "source": "Holczer et al. 2016"}
+        meta["stellar_mass_msun"] = str(info.stellar_mass_msun)
+        save_transit_times(times, OUT / f"{stem}.ecsv", meta=meta)
+        print(f"{name}: {len(times)} transits -> {OUT / stem}.ecsv")
 
 
 if __name__ == "__main__":

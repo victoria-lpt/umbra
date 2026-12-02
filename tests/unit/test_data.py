@@ -111,3 +111,20 @@ def test_encode_observation_checks_trained_range(cfg: ExperimentConfig) -> None:
     tt = TransitTimes(n, 2454970.0 + 100.0 * n, np.full(20, 0.003))  # P = 100 d
     with pytest.raises(ValueError, match="outside the trained range"):
         encode_observation(tt, cfg, 1.0)
+
+
+def test_holczer_drops_flagged_o_minus_c() -> None:
+    from astropy.table import Table
+
+    table = Table(
+        {
+            "N": [0, 1, 2],
+            "tn": [115.677038, 204.187716, 292.698394],
+            "O-C": [-230.0, -18.68, -25.33],
+            "e_O-C": [0.8, 0.8, 0.8],
+            "f_O-C": ["*", "", ""],
+            "Out": [37.0, 0.0, 5.0],  # not a per-transit flag: kept
+        }
+    )
+    tt = holczer_from_table(table)
+    np.testing.assert_array_equal(tt.epochs, [1, 2])

@@ -1,0 +1,27 @@
+{
+  "b": {
+    "osculating_jacobi_at_t_ref": 10.91360694748989,
+    "osculating_heliocentric_at_t_ref": 10.9136069474899,
+    "osculating_jacobi_mean": 10.945689917579342,
+    "osculating_jacobi_range": [
+      10.891517641440435,
+      11.053587093460747
+    ],
+    "osculating_heliocentric_mean": 10.945689917579342,
+    "mean_motion": 10.95417034176498,
+    "measured_mean_transit_period": 10.95308624840883
+  },
+  "c": {
+    "osculating_jacobi_at_t_ref": 22.26675191882592,
+    "osculating_heliocentric_at_t_ref": 22.26864713395166,
+    "osculating_jacobi_mean": 22.261563880829137,
+    "osculating_jacobi_range": [
+      22.245084479486504,
+      22.270690167980927
+    ],
+    "osculating_heliocentric_mean": 22.263184446936933,
+    "mean_motion": 22.259829412838815,
+    "published": 22.26492
+  },
+  "chi2_of_solution": 100.26203034400038
+}

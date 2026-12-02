@@ -98,3 +98,93 @@ def test_refine_recovers_a_good_fit_from_a_perturbed_start() -> None:
     best, chi2 = refine(like, start, prior.theta_bounds.low, prior.theta_bounds.high)
     assert chi2 < 1.5 * len(transits)
     assert best[1] == pytest.approx(2.04, abs=0.002)
+
+
+def test_fit_jitter_recovers_extra_noise() -> None:
+    from umbra.inference.likelihood import fit_jitter
+
+    rng = np.random.default_rng(3)
+    sigma = np.full(4000, 1.0)
+    resid = rng.normal(0.0, np.sqrt(1.0 + 2.0**2), 4000)
+    assert abs(fit_jitter(resid, sigma) - 2.0) < 0.1
+    assert fit_jitter(rng.normal(0.0, 0.5, 4000), sigma) == 0.0  # already within errors
+
+
+def test_residual_fap_separates_noise_from_signal() -> None:
+    from umbra.inference.likelihood import residual_fap
+
+    rng = np.random.default_rng(4)
+    t = np.arange(120) * 10.0
+    noise = rng.normal(0.0, 1.0, 120)
+    assert residual_fap(t, noise, 10.0) > 0.01
+    assert residual_fap(t, noise + 2.0 * np.sin(2 * np.pi * t / 400.0), 10.0) < 1e-6
+
+
+def test_companion_period_recovers_the_simulated_osculating_period() -> None:
+    """The matched system must give back the osculating periods the data were made
+    with, not period_ratio * mean transit spacing (which differ near resonance)."""
+    from umbra.inference.likelihood import companion_periods
+
+    cfg = load_config(ROOT / "configs" / "kepler88.yaml")
+    names = CompanionPrior(cfg.prior).names
+    observer = ObservationModel(cfg.observation)
+    sim = ReboundSimulator()
+    theta = np.array([np.log10(214), 2.04, 0.06, 1.0, 2.0, np.log10(9), 0.05, 0.5])
+    context = np.array([10.95, 0.99])
+    transits = observer.observe(
+        sim.transit_times(to_system(theta, context, phase_b=1.0), observer.span_days),
+        np.random.default_rng(3),
+    )
+    eph = fit_linear_ephemeris(transits)
+    full = np.append(theta, context[0] / eph.period_days - 1.0)
+    like = TimingLikelihood(transits, names, context[1], observer.t_start, sim)
+    p_c = companion_periods(like, full[None, :])[0]
+    assert abs(p_c - 2.04 * 10.95) < 0.002
+    assert abs(2.04 * eph.period_days - 2.04 * 10.95) > 0.01  # the naive estimate is off
+
+
+def test_simulators_agree_on_the_companions_transits() -> None:
+    pytest.importorskip("ttvfast")
+    from umbra.simulation.nbody import TTVFastSimulator
+
+    theta = np.array([np.log10(30), 2.06, 0.05, 1.0, 2.0, np.log10(70), 0.03, 0.5])
+    system = to_system(theta, np.array([43.0, 0.85]), phase_b=1.0)
+    reb = ReboundSimulator().transit_times(system, 1400.0, planet=1)
+    fast = TTVFastSimulator().transit_times(system, 1400.0, planet=1)
+    assert len(reb) == len(fast) == pytest.approx(1400.0 / (2.06 * 43.0), abs=1)
+    assert np.max(np.abs(reb - fast)) * 1440 < 1.0  # minutes
+
+
+@pytest.mark.slow
+def test_joint_fit_recovers_a_two_transiting_planet_system() -> None:
+    """Both planets transit: the joint fit finds the truth from a wrong period
+    ratio and phase, because the companion's own transits pin them down."""
+    from umbra.domain import TransitTimes
+    from umbra.inference.check import joint_fit
+
+    cfg = load_config(ROOT / "configs" / "benchmarks.yaml")
+    prior = CompanionPrior(cfg.prior)
+    observer = ObservationModel(cfg.observation)
+    sim = ReboundSimulator()
+    theta = np.array([np.log10(30), 2.06, 0.05, 1.0, 2.0, np.log10(70), 0.03, 0.5])
+    system = to_system(theta, np.array([43.0, 0.85]), phase_b=1.0)
+    rng = np.random.default_rng(5)
+    t_b = observer.observe(sim.transit_times(system, observer.span_days), rng)
+    t_c_sim = sim.transit_times(system, observer.span_days, planet=1)
+    sig = np.full(len(t_c_sim), 3.0 / 1440)
+    t_c = TransitTimes(
+        epochs=np.arange(len(t_c_sim)),
+        times_bjd=t_c_sim + observer.t_start + rng.normal(0, sig),
+        sigma_days=sig,
+        missions=t_b.missions[:1] * len(t_c_sim),
+    )
+    eph = fit_linear_ephemeris(t_b)
+    full = np.append(theta, 43.0 / eph.period_days - 1.0)
+    like = TimingLikelihood(t_b, prior.names, 0.85, observer.t_start, sim, companion=t_c)
+    start = full.copy()
+    start[1], start[4] = 2.9, 5.0  # wrong family and phase: only c's times can fix them
+    res = joint_fit(like, start[None, :], prior.theta_bounds, starts=1, phases=12)
+    n = res.n_b + res.n_c
+    assert res.chi2 < n + 4 * np.sqrt(2 * n)
+    assert res.fits
+    assert abs(res.theta[1] - 2.06) < 0.01

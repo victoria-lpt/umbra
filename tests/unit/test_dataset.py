@@ -67,7 +67,9 @@ class TestRaggedDataset:
 class _ConstantSimulator:
     """Cheap stand-in for REBOUND: a linear ephemeris with no TTVs."""
 
-    def transit_times(self, system: PlanetarySystem, span_days: float) -> FloatArray:
+    def transit_times(
+        self, system: PlanetarySystem, span_days: float, planet: int = 0
+    ) -> FloatArray:
         return np.arange(0.0, span_days, system.transiting.period_days)
 
 
