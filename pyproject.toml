@@ -13,6 +13,7 @@ dependencies = [
     "pyyaml>=6.0",
     "typer>=0.12",
     "rebound>=4.0",
+    "emcee>=3.1",
 ]
 
 [project.optional-dependencies]
@@ -91,7 +92,7 @@ mypy_path = "src"
 [[tool.mypy.overrides]]
 module = [
     "astropy.*", "rebound.*", "torch.*", "sbi.*", "astroquery.*",
-    "lightkurve.*", "scipy.*", "matplotlib.*", "pandas.*", "ttvfast.*", "plotly.*", "streamlit.*",
+    "lightkurve.*", "scipy.*", "matplotlib.*", "pandas.*", "ttvfast.*", "plotly.*", "streamlit.*", "emcee.*",
 ]
 ignore_missing_imports = true
 
