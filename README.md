@@ -891,6 +891,90 @@ wrong" is weak evidence too.
 Results: `examples/data/catalog/results_10_30.json` (one row per KOI: verdict, best
 family and companion, jitter, residual false-alarm probability, known neighbours).
 
+### 17. Trusting the simulator: the analytic TTV formula
+
+```bash
+uv run python examples/lxw_check.py --results examples/data/lxw_check.json
+```
+
+Near a first-order resonance (2:1, 3:2, ...), Lithwick, Xie & Wu (2012) give the TTVs
+in closed form: sinusoids at the "super-period" 1 / |j/P′ − (j−1)/P|, with amplitudes
+proportional to the other planet's mass and to 1/Δ, where Δ is the fractional distance
+from resonance. The script simulates Earth-mass pairs near 2:1 and 3:2 with both of
+umbra's simulators, fits each planet's transit times with a line plus a sinusoid at the
+super-period, and divides the fitted amplitude by the formula's.
+
+| Δ | 2:1 inner | 2:1 outer | 3:2 inner | 3:2 outer |
+|---|---|---|---|---|
+| −0.04 | 1.15 | 1.35 | 1.30 | 1.39 |
+| −0.02 | 1.09 | 1.20 | 1.18 | 1.20 |
+| +0.01 | 0.92–0.97 | 0.83–0.93 | 0.74–0.87 | 0.76–0.87 |
+| +0.02 | 0.92–0.94 | 0.82–0.88 | 0.86–0.87 | 0.84–0.85 |
+| +0.04 | 0.88 | 0.71–0.74 | 0.79–0.80 | 0.74–0.76 |
+| +0.08 | 0.79 | 0.53 | 0.60–0.67 | 0.56–0.59 |
+
+(simulated ÷ analytic amplitude; circular starts, 1 and 3 M⊕)
+
+**What this shows:**
+
+- **The simulators agree with each other to 0.0001 s** on identical systems (REBOUND and
+  TTVFast give the same amplitudes in every case).
+- **They agree with the formula where the formula is exact.** As Δ → 0 the ratio goes
+  to 1: within about 10% at |Δ| ≤ 0.02 (median 0.99 inner, 0.98 outer).
+- **The drift with Δ is the formula's, not the simulators'.** It is smooth, the same for
+  both masses and both simulators, and in the direction expected from the formula's
+  coefficients f and g, which are their Δ → 0 limits. Real Kepler pairs typically sit at
+  Δ ≈ 0.01–0.05, so the formula is good to 10–30% there, which is why umbra simulates
+  instead.
+- **First attempt, kept as a lesson:** with 10–30 M⊕ planets started on circular orbits
+  the ratios scattered from 0.25 to 1.9. A circular start is not zero *free*
+  eccentricity; the forced eccentricity (∝ μ/Δ) enters through a 1/Δ² term. Keeping the
+  masses small removes it.
+- A unit test now checks one case (Earth masses, Δ = 0.02 from 2:1, within 15%).
+
+### 18. Simulated test catalog: scoring umbra where the answer is known
+
+```bash
+uv run python examples/sim_catalog.py --model models/catalog_10_30/posterior.pt \
+    --config configs/catalog_10_30.yaml --results examples/data/catalog/sim_10_30.json
+uv run python examples/sim_catalog.py --summary examples/data/catalog/sim_10_30.json
+```
+
+Section 16 could only score umbra against known neighbours, which may not be the planets
+causing the TTVs. Here every answer is known. Each of the 84 catalog KOIs serves as a
+template (its real epochs, error bars, period and stellar mass); the script plants a
+companion drawn from the band's prior (uniform period ratio 1.2–4), simulates the transit
+times, adds noise with the real error bars, and runs exactly the catalog pipeline. Two
+injections per KOI, 168 in all, about 30 s each. "S/N" is the strength of the planted
+TTV signal (square root of its χ² against a straight-line ephemeris).
+
+| S/N | Injections | Confirmed (right) | Best family right | True family excluded | Poor fit |
+|---|---|---|---|---|---|
+| < 3 (no detectable signal) | 88 | 0 | 36 | 0 | 1 |
+| 3–10 | 28 | 1 (1) | 14 | 0 | 0 |
+| 10–30 | 20 | 4 (4) | 11 | 0 | 0 |
+| > 30 | 32 | 6 (5) | 16 | 3 | 6 |
+
+**What this shows:**
+
+- **"Confirmed" is mostly trustworthy.** 11 confirmations, 9 with the right period ratio,
+  and those to 0.1%. The two wrong ones are both strong signals: a 3:1 truth confirmed as
+  2:1 (S/N 850), and a 1.57 truth confirmed as 2.75 (same "other" label, wrong ratio).
+- **Recall is low.** Only 10 of the 52 signals with S/N ≥ 10 are confirmed; most stay
+  "ambiguous" even when the signal is strong. Weak signals (S/N < 3) are never confirmed,
+  as they should not be.
+- **Strong signals expose a search failure.** At S/N > 30, 6 of 32 come back "poor fit"
+  and 3 have the true family excluded. The data come from a two-planet system in the
+  model's own prior, so the true solution has χ² ≈ N; a poor fit means neither the
+  network draws nor the refinement found it. This is the clearest thing to fix: more
+  draws, or refinement started in every family, for strong signals.
+- **Baselines.** The best family is right in 77 of 168 (46%). On this simulated prior
+  "always 2:1" is right only 19 times, but "always other" is right 111 times, because a
+  uniform ratio prior puts two thirds of companions outside the resonant windows. On
+  real Kepler pairs, which crowd near resonances, the 2:1 guess is the stronger baseline
+  (section 16). Neither baseline can ever "confirm" anything, though, while umbra's
+  confirmations are mostly right.
+
 ## Web UI
 
 ```bash
@@ -990,6 +1074,10 @@ umbra/
 - ✅ **Kepler-88 c period explained**: the 0.011 d gap was a bookkeeping bug; the
   corrected 22.2668 d is 1.5σ from the published value.
 - ✅ **Holczer outlier flags** (`f_O-C = *`) are now respected.
+- ✅ **Simulated test catalog** (section 18): umbra's "confirmed" is right 9 times in
+  11, but it confirms few strong signals and its search misses some of them.
+- ✅ **Simulator vs analytic TTVs** (section 17): REBOUND and TTVFast match each other
+  exactly and the Lithwick–Xie–Wu formula to ~10% near resonance.
 - ✅ **Catalog run, first band** (section 16): 84 Holczer TTV KOIs with periods of
   10–30 d; 5 confirmed, 78 ambiguous, 1 poor fit; best fits match known neighbours'
   ratios in 5 systems, fewer than "always guess 2:1" (10); never excluded a
@@ -1009,32 +1097,32 @@ umbra/
 2. **Local calibration checks** for amortized models near the target.
 3. **Periodic angles.** Parametrise ω and mean anomaly as (cos, sin) pairs so the
    flow handles the 0/2π wrap-around cleanly.
-4. **Trusting the simulator.** Compare against the analytic near-resonant TTV
-   formula (Lithwick, Xie & Wu 2012). (Period definitions: done, section 15.)
-5. **Richer systems.** Slow-trend nuisance for distant third bodies (e.g. Kepler-88 d),
+4. **Richer systems.** Slow-trend nuisance for distant third bodies (e.g. Kepler-88 d),
    mutual inclinations, then three-planet systems.
-6. **Benchmark against MCMC / nested sampling** on Kepler-88, Kepler-396 and
+5. **Benchmark against MCMC / nested sampling** on Kepler-88, Kepler-396 and
    Kepler-51: same posterior, minutes instead of days. *Partly done:* MCMC on
    Kepler-88 (section 10) and the physics check on Kepler-396 and Kepler-51
    (section 12, both "poor fit"), jitter (section 13) and the joint fit (section 14).
    Nested sampling, and MCMC on the joint fit to map Kepler-396's mass–eccentricity
    trade-off, are still to do.
-7. **Brighter TESS targets.** Use the guided search where TESS per-transit SNR is
+6. **Brighter TESS targets.** Use the guided search where TESS per-transit SNR is
    higher, to extend baselines to 15 years.
-8. **Catalog run.** Apply to the ~260 KOIs with significant TTVs in Holczer et al.
+7. **Catalog run.** Apply to the ~260 KOIs with significant TTVs in Holczer et al.
    2016 and to the new signals in the 2025 MNRAS and Nabbie et al. 2026 catalogs.
    *Partly done:* the 10–30 d band (section 16): safe but not yet better than a 2:1
    prior. To make it informative: transit durations (item 1) and a three-planet model
    for multi-planet systems; then the other period bands and a Kepler-247 d follow-up.
-9. **Release** the model and posterior catalog on Hugging Face (model card + dataset).
+   The simulated catalog (section 18) adds a fix that comes first: for strong signals,
+   start the refinement in every family so the search does not miss the true solution.
+8. **Release** the model and posterior catalog on Hugging Face (model card + dataset).
 
 **Engineering**
 
-10. **UI:** start simulate/train jobs from the Models page with live progress; host
+9. **UI:** start simulate/train jobs from the Models page with live progress; host
     a read-only demo on Hugging Face Spaces.
-11. **Data versioning:** checksums (DVC or a manifest) for `data/` and released models.
-12. **Docs site:** mkdocs-material on GitHub Pages, built from this README and docstrings.
-13. **Tests:** property-based tests (Hypothesis) for features and ephemeris fitting;
+10. **Data versioning:** checksums (DVC or a manifest) for `data/` and released models.
+11. **Docs site:** mkdocs-material on GitHub Pages, built from this README and docstrings.
+12. **Tests:** property-based tests (Hypothesis) for features and ephemeris fitting;
     minimum coverage threshold in CI.
 
 ## Known simplifications (on purpose, for now)
