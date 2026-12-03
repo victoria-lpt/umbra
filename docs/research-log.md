@@ -825,7 +825,11 @@ only the search fails. Three fixes were tried on the failed cases and none helpe
 super-period (Lithwick, Xie & Wu 2012), and a global optimiser (differential evolution,
 18,000 evaluations: χ² 900,000 against 52 for the truth, on a 580 M⊕ companion near 2:1).
 Even a fit started from the truth with the phase moved by 0.5 rad does not find its way
-back. For large TTVs the likelihood is a needle in a haystack; finding it is the
+back. A dense grid (50,688 starts: companion phase × eccentricity × orientation × mass
+at every super-period ratio, then refinement) also failed (best χ² 1.4 million): the
+nearest super-period ratio, 2.063, is 0.4% from the true 2.055, and at S/N 2000 that is
+already far outside the dip. The network's draws do cover the truth (ratio 1.6–3.2,
+mass up to 900 M⊕) but not finely enough in phase and eccentricity. For large TTVs the likelihood is a needle in a haystack; finding it is the
 network's job, so the next step is on the network side (more training on strong
 signals, or a sequential round around each target). The attempted changes were not merged.
 
