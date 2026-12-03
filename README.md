@@ -18,9 +18,6 @@ in seconds; an exact N-body fit then checks them and gives a plain verdict.
 
 ## Does it work?
 
-Honest summary. Details and the commands to reproduce each line are in the
-[research log](docs/research-log.md).
-
 | Test | Result |
 |---|---|
 | **Kepler-88** (the classic hidden planet) | ✅ Recovers Kepler-88 c from Kepler timing alone: 2:1 confirmed, period within 1.5σ of the published value ([§3](docs/research-log.md#3-result-the-hidden-planet), [§10](docs/research-log.md#10-mcmc-error-bars-for-kepler-88-c), [§15](docs/research-log.md#15-which-period-kepler-88-c)) |
@@ -143,7 +140,7 @@ Add `--jitter` when the published error bars may be too small: umbra then fits a
 noise term and tests the leftovers for a periodic signal. If the companion transits too,
 pass its times with `--companion-times` for a joint fit.
 
-## Web UI (no coding needed)
+## Web UI
 
 ```bash
 uv sync --extra dev --extra ml --extra data --extra plots --extra fast --extra ui
@@ -222,17 +219,6 @@ the CLI. Pages are tested headlessly with Streamlit's `AppTest` (`pytest -m ui`)
 12. **Tests:** property-based tests (Hypothesis) for features and ephemeris fitting;
     minimum coverage threshold in CI.
 
-
-## Learn more
-
-- [Research log](docs/research-log.md): every experiment, result and dead end, with
-  commands to reproduce.
-- [Architecture](docs/architecture.md): code layout, parameters, performance and memory.
-- Related work: [DeepTTV](https://arxiv.org/abs/2409.04557) (point estimates for
-  Kepler-88), [Nabbie et al. 2026](https://arxiv.org/abs/2606.17218) and
-  [Holczer et al. 2016](https://ui.adsabs.harvard.edu/abs/2016ApJS..225....9H) (TTV catalogs).
-  TTV inference is famously degenerate ([Boué et al. 2012](https://arxiv.org/abs/1201.2080)),
-  which is why umbra reports families and verdicts rather than one answer.
 
 ## License
 
