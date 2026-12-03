@@ -95,3 +95,36 @@ class TestFeatures:
         rows = np.zeros((6, 3), dtype=np.float32)
         with pytest.raises(ValueError, match="width"):
             pad_batch([rows], np.zeros((1, 2), dtype=np.float32), width=5)
+
+
+def test_ttvs_match_lithwick_xie_wu_near_2to1() -> None:
+    """Earth-mass pair at Delta = 0.02 from 2:1: N-body TTV amplitudes within 15% of LXW 2012."""
+    import numpy as np
+
+    from umbra.domain import PlanetarySystem, PlanetParams, StarParams
+    from umbra.simulation.nbody import make_simulator
+
+    p, p2 = 10.0, 20.0 * 1.02
+    system = PlanetarySystem(
+        StarParams(1.0), (PlanetParams(1.0, p, 0.0, 0.0, 0.0), PlanetParams(1.0, p2, 0.0, 0.0, 1.0))
+    )
+    sim = make_simulator("rebound")
+    mu = 3.0034896e-6
+    amps = []
+    for planet in (0, 1):
+        t = sim.transit_times(system, 2000.0, planet=planet)
+        n = np.arange(len(t), dtype=float)
+        pm = np.polyfit(n, t, 1)[0]
+        amps.append((t, pm))
+    (t1, pm1), (t2, pm2) = amps
+    delta = pm2 / pm1 / 2 - 1
+    p_ttv = 1 / abs(2 / pm2 - 1 / pm1)
+    expected = (
+        pm1 * mu * 1.190 / (np.pi * 2 ** (2 / 3) * abs(delta)),
+        pm2 * mu * 0.4284 / (np.pi * 2 * abs(delta)),
+    )
+    for t, want in zip((t1, t2), expected, strict=True):
+        w = 2 * np.pi * t / p_ttv
+        design = np.column_stack([np.ones(len(t)), np.arange(len(t)), np.sin(w), np.cos(w)])
+        coef = np.linalg.lstsq(design, t, rcond=None)[0]
+        assert np.hypot(coef[2], coef[3]) == pytest.approx(want, rel=0.15)
