@@ -71,7 +71,10 @@ def run(args: argparse.Namespace) -> None:
     t_start = ObservationModel(cfg.observation).t_start
     sim = make_simulator("ttvfast")
     targets = Table.read(DATA / "targets.ecsv")
-    out: dict[str, Any] = {"model": str(args.model), "injections": []}
+    out: dict[str, Any] = {
+        "model": str(args.model),
+        "injections": [],
+    }
     if args.results.exists():  # resume
         out = json.loads(args.results.read_text())
     done = {(r["koi"], r["k"]) for r in out["injections"]}
@@ -83,7 +86,7 @@ def run(args: argparse.Namespace) -> None:
         m_star = float(row["stellar_mass_msun"])
         like = TimingLikelihood(real, names, m_star, t_start, sim)
         for k in range(args.per_koi):
-            if (koi, k) in done:
+            if (koi, k) in done or (args.only and f"{koi}:{k}" not in args.only):
                 continue
             t0 = time.time()
             rng = np.random.default_rng([args.seed, int(float(koi) * 100), k])
@@ -93,7 +96,15 @@ def run(args: argparse.Namespace) -> None:
             fake = replace(real, times_bjd=clean + rng.normal(0.0, real.sigma_days))
             rows, ctx, _ = encode_observation(fake, cfg, m_star)
             samples = post.sample(rows, ctx, n=args.n, seed=k)
-            res = physics_check(fake, names, m_star, cfg, samples, workers=workers, jitter=True)
+            res = physics_check(
+                fake,
+                names,
+                m_star,
+                cfg,
+                samples,
+                workers=workers,
+                jitter=True,
+            )
             true_family = str(mode_of(np.array([truth["period_ratio"]]))[0])
             families: list[dict[str, Any]] = res.to_dict()["families"]  # type: ignore[assignment]
             fams = {f["name"]: f for f in families}
@@ -153,6 +164,7 @@ def main() -> None:
     ap.add_argument("--per-koi", type=int, default=2, help="injections per real KOI template")
     ap.add_argument("--n", type=int, default=2000, help="network draws per injection")
     ap.add_argument("--seed", type=int, default=4242)
+    ap.add_argument("--only", nargs="*", default=[], help="only these injections, as KOI:k")
     ap.add_argument("--summary", type=Path, help="only summarise an existing results file")
     args = ap.parse_args()
     if args.summary:
