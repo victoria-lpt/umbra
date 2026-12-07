@@ -1,0 +1,46 @@
+{
+  "jitter_minutes": 4.905,
+  "solutions": [
+    {
+      "label": "best joint fit",
+      "mass_b_earth": 2.38,
+      "mass_c_earth": 1.92,
+      "ecc_b": 0.2,
+      "ecc_c": 0.128,
+      "chi2_b": 26.8,
+      "chi2_c": 16.0,
+      "model_oc_amplitude_b_min": 35.59,
+      "model_oc_amplitude_c_min": 63.66,
+      "resid_autocorr_b": 0.491,
+      "resid_autocorr_c": 0.09
+    },
+    {
+      "label": "valley, b 20 / c 18 M\u2295",
+      "mass_b_earth": 20.0,
+      "mass_c_earth": 18.0,
+      "ecc_b": 0.0481,
+      "ecc_c": 0.0712,
+      "chi2_b": 70.9,
+      "chi2_c": 53.8,
+      "model_oc_amplitude_b_min": 36.58,
+      "model_oc_amplitude_c_min": 63.16,
+      "resid_autocorr_b": 0.651,
+      "resid_autocorr_c": 0.441
+    },
+    {
+      "label": "published masses, b 75 / c 18 M\u2295",
+      "mass_b_earth": 75.0,
+      "mass_c_earth": 18.0,
+      "ecc_b": 0.006,
+      "ecc_c": 0.0439,
+      "chi2_b": 381.0,
+      "chi2_c": 39.2,
+      "model_oc_amplitude_b_min": 17.14,
+      "model_oc_amplitude_c_min": 69.33,
+      "resid_autocorr_b": 0.902,
+      "resid_autocorr_c": 0.253
+    }
+  ],
+  "observed_oc_amplitude_b_min": 38.71,
+  "observed_oc_amplitude_c_min": 69.43
+}

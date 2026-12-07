@@ -1,0 +1,91 @@
+{
+  "target": "Kepler-396 (joint b + c)",
+  "config": "configs/benchmarks_wide_ecc.yaml",
+  "jitter_minutes": 4.905,
+  "start_chi2": 42.831,
+  "prior": {
+    "period_ratio": [
+      2.055,
+      2.062
+    ],
+    "lambda_c": [
+      1.74827,
+      2.04827
+    ],
+    "other": "uniform over config bounds; omega_c uniform, mean_anomaly_c = lambda_c - omega_c"
+  },
+  "nlive": 500,
+  "dlogz": 0.5,
+  "logz": -54.356,
+  "logz_err": 0.242,
+  "information_nats": 28.365,
+  "iterations": 15981,
+  "likelihood_evals": 976483,
+  "best_chi2": 45.313,
+  "best_theta": {
+    "log10_mass_c_earth": 0.28157857020195376,
+    "period_ratio": 2.0584933597699786,
+    "ecc_c": 0.10130106834856896,
+    "omega_c": 0.27407222764158956,
+    "mean_anomaly_c": 1.6472172981657849,
+    "log10_mass_b_earth": 0.3681523456273922,
+    "ecc_b": 0.19606594192216473,
+    "omega_b": 1.118369664933639
+  },
+  "posterior_samples": 16481,
+  "median_16_84_2p5_97p5": {
+    "mass_b_earth": [
+      3.04193,
+      2.62261,
+      3.39873,
+      2.23017,
+      3.72839
+    ],
+    "mass_c_earth": [
+      2.41106,
+      2.08502,
+      2.69479,
+      1.73509,
+      2.99284
+    ],
+    "ecc_b": [
+      0.15282,
+      0.13571,
+      0.17206,
+      0.1211,
+      0.2017
+    ],
+    "ecc_c": [
+      0.0782,
+      0.06276,
+      0.09223,
+      0.04886,
+      0.10462
+    ],
+    "period_ratio": [
+      2.05849,
+      2.05845,
+      2.05853,
+      2.05843,
+      2.05857
+    ],
+    "period_c_days": [
+      88.50379,
+      88.50274,
+      88.50491,
+      88.50202,
+      88.506
+    ]
+  },
+  "modes": {
+    "final_bound_ellipsoids": 3,
+    "log10_mass_b_peaks": 2,
+    "log10_mass_c_peaks": 1,
+    "ecc_b_peaks": 1
+  },
+  "published_xie2014": {
+    "mass_b_earth": 75.5,
+    "mass_c_earth": 17.9
+  },
+  "seconds": 7445.0
+}

@@ -59,6 +59,7 @@ From source:
 ```bash
 git clone https://github.com/victoria-lpt/umbra && cd umbra
 uv sync --extra dev --extra ml --extra data --extra plots --extra fast --extra ui
+# optional: add --extra nested for nested sampling (examples/nested_joint.py)
 ```
 
 ## Use it

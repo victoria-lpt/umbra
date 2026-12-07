@@ -755,6 +755,22 @@ wheels = [
 ]
 
 [[package]]
+name = "dynesty"
+version = "3.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "matplotlib" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/d2/0a/a17bc5d02020594a7bc3a17753ecaabc6dbc44073d0c0b5999169b3249fa/dynesty-3.2.0.tar.gz", hash = "sha256:177ca0eade6d8ffff2d5ab2cca3d710d1045385840f3bdc402f748e53d72098a", size = 30686111, upload-time = "2026-11-10T23:28:11.351Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e8/4b/febd9ed8c74417905949f770ce4cefa50d0433698cbb8cf1ca8136f962b0/dynesty-3.2.0-py3-none-any.whl", hash = "sha256:ff7d1e13d07c86d82a98bb3f3415cc593f32e6b9eada0bbb27c8fe6e7339311b", size = 110847, upload-time = "2026-11-10T23:28:00.862Z" },
+]
+
+[[package]]
 name = "emcee"
 version = "3.1.6"
 source = { registry = "https://pypi.org/simple" }
@@ -2886,6 +2902,9 @@ ml = [
     { name = "torch", version = "2.15.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'darwin'" },
     { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform != 'darwin'" },
 ]
+nested = [
+    { name = "dynesty" },
+]
 plots = [
     { name = "matplotlib" },
 ]
@@ -2900,6 +2919,7 @@ requires-dist = [
     { name = "astropy", specifier = ">=6.0" },
     { name = "astroquery", marker = "extra == 'all'", specifier = ">=0.4.7" },
     { name = "astroquery", marker = "extra == 'data'", specifier = ">=0.4.7" },
+    { name = "dynesty", marker = "extra == 'nested'", specifier = ">=2.1" },
     { name = "emcee", specifier = ">=3.1" },
     { name = "fastapi", marker = "extra == 'all'", specifier = ">=0.115" },
     { name = "fastapi", marker = "extra == 'ui'", specifier = ">=0.115" },
@@ -2933,7 +2953,7 @@ requires-dist = [
     { name = "uvicorn", marker = "extra == 'all'", specifier = ">=0.30" },
     { name = "uvicorn", marker = "extra == 'ui'", specifier = ">=0.30" },
 ]
-provides-extras = ["all", "data", "dev", "fast", "ml", "plots", "ui"]
+provides-extras = ["all", "data", "dev", "fast", "ml", "nested", "plots", "ui"]
 
 [[package]]
 name = "uncertainties"

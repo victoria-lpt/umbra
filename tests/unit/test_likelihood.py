@@ -188,3 +188,32 @@ def test_joint_fit_recovers_a_two_transiting_planet_system() -> None:
     assert res.chi2 < n + 4 * np.sqrt(2 * n)
     assert res.fits
     assert abs(res.theta[1] - 2.06) < 0.01
+
+
+def test_refine_survives_unstable_steps_in_a_joint_fit() -> None:
+    """In a joint fit the residual vector has b's and the companion's transits.
+    If a step turns unstable, refine's fallback must have the same length, or
+    least_squares crashes on a shape mismatch (31 vs 44 for Kepler-396)."""
+    from umbra.inference.likelihood import UnstableSystemError, refine
+
+    class FakeJointLikelihood:
+        names = ("x", "y")
+        transits = np.zeros(31)  # b's transits only
+        sigma_all = np.ones(44)  # b's + the companion's
+
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def residuals(self, theta: np.ndarray) -> np.ndarray:
+            self.calls += 1
+            if self.calls > 1:  # stable at the start, unstable after
+                raise UnstableSystemError("test")
+            return np.full(44, 0.5)
+
+        def chi2(self, theta: np.ndarray) -> float:
+            return float("inf")
+
+    like = FakeJointLikelihood()
+    _, chi2 = refine(like, np.array([0.5, 0.5]), np.zeros(2), np.ones(2), max_evals=5)  # type: ignore[arg-type]
+    assert chi2 == float("inf")
+    assert like.calls > 1

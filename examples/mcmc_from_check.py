@@ -13,6 +13,18 @@ Run:
         --check examples/data/kepler396_infer_check.json \\
         --results examples/data/kepler396_mcmc.json \\
         --plot docs/images/benchmarks/kepler396_mcmc.png
+
+Joint fit (both planets transit): pass the companion's times and a
+`--companion-times` report as the start. The error bars get the report's
+jitter unless --jitter-minutes overrides it:
+
+    uv run python examples/mcmc_from_check.py \\
+        --config configs/benchmarks.yaml \\
+        --transits examples/data/kepler396b.ecsv \\
+        --companion examples/data/kepler396c.ecsv \\
+        --check examples/data/kepler396_joint_jitter.json \\
+        --results examples/data/kepler396_joint_mcmc.json \\
+        --plot docs/images/benchmarks/kepler396_joint_mcmc.png
 """
 
 from __future__ import annotations
@@ -42,6 +54,8 @@ def main() -> None:
     ap.add_argument("--transits", type=Path, required=True)
     ap.add_argument("--check", type=Path, required=True, help="umbra infer --report JSON")
     ap.add_argument("--family", default=None, help="default: the check's best family")
+    ap.add_argument("--companion", type=Path, default=None, help="companion's transit times")
+    ap.add_argument("--jitter-minutes", type=float, default=None, help="default: the report's")
     ap.add_argument("--walkers", type=int, default=32)
     ap.add_argument("--steps", type=int, default=20000)
     ap.add_argument("--workers", type=int, default=os.cpu_count() or 1)
@@ -58,16 +72,30 @@ def main() -> None:
     names = prior.names
     bounds = prior.theta_bounds
     observer = ObservationModel(cfg.observation)
+    companion = load_transit_times(args.companion) if args.companion else None
+    check = json.loads(args.check.read_text())
+    jitter_min = (
+        args.jitter_minutes
+        if args.jitter_minutes is not None
+        else float(check.get("jitter_minutes") or 0.0)
+    )
     like = TimingLikelihood(
-        transits, names, stellar_mass, observer.t_start, make_simulator("ttvfast")
+        transits,
+        names,
+        stellar_mass,
+        observer.t_start,
+        make_simulator("ttvfast"),
+        jitter_days=jitter_min / 1440.0,
+        companion=companion,
     )
 
-    check = json.loads(args.check.read_text())
-    family = args.family or check["best_family"]
-    fam = next(f for f in check["families"] if f["name"] == family)
-    theta = np.clip(
-        np.array([fam["theta"][n] for n in names]), bounds.low + 1e-9, bounds.high - 1e-9
-    )
+    if "families" in check:
+        family = args.family or check["best_family"]
+        start = next(f for f in check["families"] if f["name"] == family)["theta"]
+    else:  # joint-fit report: a single best fit
+        family = "joint"
+        start = check["theta"]
+    theta = np.clip(np.array([start[n] for n in names]), bounds.low + 1e-9, bounds.high - 1e-9)
     chi2_start = like.chi2(theta)
     chi2_fit = chi2_start
     for _ in range(3):
@@ -106,8 +134,10 @@ def main() -> None:
     results = {
         "target": str(meta.get("target", args.transits.stem)),
         "family": family,
-        "check_verdict": check["verdict"],
+        "check_verdict": check.get("verdict", "fits" if check.get("fits") else "poor fit"),
         "n_transits": len(transits),
+        "n_transits_companion": 0 if companion is None else len(companion),
+        "jitter_minutes": jitter_min,
         "start_chi2": round(chi2_start, 1),
         "start_chi2_refined": round(chi2_fit, 1),
         "best_chi2": round(float(res.chi2[best]), 1),
@@ -151,7 +181,8 @@ def main() -> None:
             ax.set_xlabel(label)
             ax.set_yticks([])
         fig.suptitle(
-            f"{results['target']}: MCMC on {len(transits)} transit times ({family}); median ± 68%"
+            f"{results['target']}: MCMC on {len(like.sigma_all)} transit times ({family}); "
+            "median ± 68%"
         )
         fig.tight_layout()
         args.plot.parent.mkdir(parents=True, exist_ok=True)

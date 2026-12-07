@@ -75,6 +75,9 @@ dev = [
     "types-PyYAML",
     "httpx2>=2.18.1",
 ]
+nested = [
+    "dynesty>=2.1",
+]
 
 [project.scripts]
 umbra = "umbra.cli:app"
