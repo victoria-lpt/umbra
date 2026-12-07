@@ -607,26 +607,16 @@ def ui(
     ),
 ) -> None:
     """Launch the web UI (needs the [ui] extra). Run from the project root."""
-    import subprocess
-    import sys
+    import threading
+    import webbrowser
 
-    app_path = Path(__file__).parent / "ui" / "app.py"
-    cmd = [
-        sys.executable,
-        "-m",
-        "streamlit",
-        "run",
-        str(app_path),
-        "--server.port",
-        str(port),
-        "--server.address",
-        address,
-        "--browser.gatherUsageStats",
-        "false",
-    ]
-    if headless:
-        cmd += ["--server.headless", "true"]
-    raise typer.Exit(subprocess.call(cmd))
+    import uvicorn
+
+    url = f"http://{'localhost' if address in ('0.0.0.0', '::') else address}:{port}"
+    typer.echo(f"TTV Companion Finder: {url}  (Ctrl+C to stop)")
+    if not headless:
+        threading.Timer(1.5, webbrowser.open, args=(url,)).start()
+    uvicorn.run("umbra.ui.server:app", host=address, port=port, log_level="warning")
 
 
 if __name__ == "__main__":
