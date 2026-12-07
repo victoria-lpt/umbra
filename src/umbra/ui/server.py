@@ -166,7 +166,12 @@ def plotly_js() -> FileResponse:
 
 
 @app.get("/api/state")
+def state_endpoint() -> dict[str, Any]:
+    return state()
+
+
 def state() -> dict[str, Any]:
+    """The whole analysis as JSON (undecorated, so it stays typed without the [ui] extra)."""
     out: dict[str, Any] = {"busy": any(j["status"] == "running" for j in _jobs.values())}
     info = S.get("info")
     if info is not None:
