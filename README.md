@@ -62,6 +62,7 @@ published yet, so the first step is to train one. From a source checkout:
 ```bash
 git clone https://github.com/victoria-lpt/umbra && cd umbra
 uv sync --extra dev --extra ml --extra data --extra plots --extra fast   # CPU-only torch
+# optional: add --extra nested for nested sampling (examples/nested_joint.py)
 ```
 
 **1. Make training data and train** (the default config covers transiting periods of

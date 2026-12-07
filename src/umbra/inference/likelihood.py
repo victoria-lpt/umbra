@@ -308,7 +308,7 @@ def refine(
     hi = np.where(angles, 4 * np.pi, high[free])
     span = hi - lo
     x0 = np.clip(theta0[free], lo + 1e-6 * span, hi - 1e-6 * span)
-    n = len(like.transits)
+    n = len(like.sigma_all)  # b's transits plus the companion's in a joint fit
 
     def full(x: FloatArray) -> FloatArray:
         th = np.array(theta0, dtype=np.float64)

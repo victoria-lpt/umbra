@@ -22,6 +22,7 @@ The full record of what was tried, what worked and what did not, in order. Each 
 - [16. Catalog run: 84 Holczer TTV planets with periods of 10–30 d](#16-catalog-run-84-holczer-ttv-planets-with-periods-of-1030-d)
 - [17. Trusting the simulator: the analytic TTV formula](#17-trusting-the-simulator-the-analytic-ttv-formula)
 - [18. Simulated test catalog: scoring umbra where the answer is known](#18-simulated-test-catalog-scoring-umbra-where-the-answer-is-known)
+- [19. Kepler-396: degeneracy or worse fit? Mass profile and nested sampling](#19-kepler-396-degeneracy-or-worse-fit-mass-profile-and-nested-sampling)
 
 ## Real data: Kepler-88
 
@@ -833,6 +834,114 @@ mass up to 900 M⊕) but not finely enough in phase and eccentricity. For large 
 network's job, so the next step is on the network side (more training on strong
 signals, or a sequential round around each target). The attempted changes were not merged.
 
+
+### 19. Kepler-396: degeneracy or worse fit? Mass profile and nested sampling
+
+```bash
+uv run python examples/kepler396_profile.py \
+    --plot docs/images/benchmarks/kepler396_profile.png
+uv run python examples/kepler396_oc_diagnostic.py
+uv run python examples/nested_joint.py \
+    --plot docs/images/benchmarks/kepler396_nested.png
+```
+
+Nested sampling needs the `nested` extra (dynesty): add `--extra nested` to the
+`uv sync` line in the README.
+
+Section 14 left a question open. The joint fit of both planets' transit times
+pins the period ratio (2.0585) but prefers ~2–3 M⊕ planets on eccentric orbits,
+while Xie (2014) gives 75.5 M⊕ (b) and 17.9 M⊕ (c). Is χ² flat along a
+mass–eccentricity valley, so that the data cannot choose, or do the published
+masses really fit worse? A first MCMC (60k steps) could not answer this: planet
+b's eccentricity piled up at the prior limit of 0.2 and the chains did not
+converge (autocorrelation up to 1,360 steps). The checks below allow
+eccentricities up to 0.4 (`configs/benchmarks_wide_ecc.yaml`) and use the
+4.9 min jitter from section 14.
+
+**Mass profile** (`examples/kepler396_profile.py`): a 7 × 5 grid of fixed masses
+(b: 2–120 M⊕, c: 2–30 M⊕). In each cell every other parameter is refit from 8
+starts (eccentricities 0.02 and 0.15, random pericentres, c's mean longitude
+kept because its transits pin it). Best χ² per cell (31 + 13 transits):
+
+| m_c \ m_b [M⊕] | 2 | 5 | 10 | 20 | 40 | 75 | 120 |
+|---|---|---|---|---|---|---|---|
+| 30 | 789 | 631 | 410 | 203 | 253 | 452 | 691 |
+| 18 | 721 | 483 | 217 | **125** | 246 | **420** (published) | 528 |
+| 10 | 595 | 256 | **76** | 142 | 312 | 435 | 497 |
+| 5 | 357 | **61** | 111 | 271 | 394 | 463 | 499 |
+| 2 | **56** | 148 | 298 | 400 | 456 | 484 | 500 |
+
+![Profile χ² over the two masses](images/benchmarks/kepler396_profile.png)
+
+**What this shows:**
+
+- **There is a degeneracy, but along m_b ≈ m_c.** χ² stays low along the
+  diagonal (56, 61, 76 up to 10 M⊕ each) while the eccentricity drops as the
+  masses grow (e_b 0.23 → 0.04): the mass–eccentricity trade-off.
+- **The valley does not reach the published masses.** Xie's b is 4.2 times
+  heavier than c, off the diagonal; that cell has χ² 420, about 360 worse than
+  the best cell.
+- **The eccentricity no longer runs to the limit** (highest best-fit e_b 0.23).
+- Each cell is a local fit, so its χ² is an upper bound: the best cell gives 56
+  where the full joint fit reaches 43. Differences of hundreds are safe; small
+  ones are not.
+
+A second MCMC with e ≤ 0.4 (64 walkers × 120k steps) was started and stopped:
+the profile shows a long, curved valley, along which an ensemble MCMC started
+at one point mixes very slowly. Nested sampling (`examples/nested_joint.py`,
+dynesty, 500 live points, 8 free parameters) explores the whole prior at once
+instead. The prior is uniform over the config bounds, except that the period
+ratio is limited to 2.055–2.062 and c's mean longitude to ±0.15 rad of the
+joint fit, since c's own transits pin both.
+
+| Nested sampling (976k likelihood calls, 2.1 h) | median | 68% | 95% |
+|---|---|---|---|
+| m_b [M⊕] | 3.0 | 2.6–3.4 | 2.2–3.7 |
+| m_c [M⊕] | 2.4 | 2.1–2.7 | 1.7–3.0 |
+| e_b | 0.15 | 0.14–0.17 | 0.12–0.20 |
+| e_c | 0.08 | 0.06–0.09 | 0.05–0.10 |
+| P_c [d] | 88.5038 | 88.5027–88.5049 | – |
+
+log Z = −54.4 ± 0.2; best χ² 45.3.
+
+![Nested-sampling posterior of the masses and eccentricities](images/benchmarks/kepler396_nested.png)
+
+- **One compact region.** Nested sampling finds no second mode. The posterior
+  covers only the low end of the valley: higher along it, χ² rises by 18 or
+  more (5 / 5 M⊕: 61; 10 / 10 M⊕: 76), which costs a factor e⁻⁹ or more in
+  likelihood.
+- **The degeneracy shows inside it.** The two masses move together, and both
+  against b's eccentricity.
+- **The published masses are far outside it:** 75.5 M⊕ is 20 times b's 97.5%
+  limit, and 17.9 M⊕ is 6 times c's.
+- These are the two-planet model's numbers with 4.9 min of jitter. A third
+  planet (next section) changes the picture.
+
+**Where the published masses come from** (`examples/kepler396_oc_diagnostic.py`):
+
+- **Xie (2014) did not fit the masses freely.** The 75.5 / 17.9 M⊕ are "nominal"
+  masses from the analytic Lithwick–Xie–Wu (2012) TTV formula, assuming **zero
+  free eccentricity**. Under that assumption, each planet's TTV amplitude gives
+  the other planet's mass. Their amplitudes (b 32 min, c 79 min) then force
+  m_b / m_c = 4.20, which matches 75.5 / 17.9 = 4.22.
+- **The data don't support zero free eccentricity.** Xie's own TTV phases
+  (−85° and 111°) are far from what zero free eccentricity predicts. In the
+  same paper, the MCMC with free eccentricity puts a 99.7% upper limit of
+  22.2 M⊕ on b's mass, well below the nominal 75.5.
+- **umbra's N-body fit shows the same thing.** Held at the published masses, it
+  fits c's times (χ² 39) but makes b's TTVs half as large as observed (17 vs
+  39 min; χ² 381, residuals a smooth wave). Along the valley, eccentricity
+  supplies the missing amplitude and the masses come out about equal.
+- **A newer fit agrees.** Yeh et al. (2026, arXiv:2611.17667) add TESS transits
+  and fit with TTVFast. Their two-planet fit gives b 13.5, c 11.9 M⊕, on
+  umbra's m_b ≈ m_c valley, but fits poorly (reduced χ² 13). A third planet,
+  d at 144 d (near 3:2 with c, about 4–5 M⊕), brings it to 2.2, with masses of
+  about 9 / 4 M⊕ for b / c. That may also be why c's times needed about 5 min
+  of jitter in section 14.
+
+![O−C of both planets: best fit, valley, published masses](images/benchmarks/kepler396_oc_diagnostic.png)
+
+![Profile χ² over the two masses](images/benchmarks/kepler396_profile.png)
 
 ## Milestones
 
