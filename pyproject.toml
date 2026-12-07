@@ -73,6 +73,9 @@ dev = [
     "pre-commit>=3.7",
     "types-PyYAML",
 ]
+nested = [
+    "dynesty>=2.1",
+]
 
 [project.scripts]
 umbra = "umbra.cli:app"
