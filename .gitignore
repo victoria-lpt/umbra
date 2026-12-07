@@ -15,6 +15,7 @@ data/raw/
 data/interim/
 data/processed/
 data/simulations/
+data/ui_history/
 models/
 mlruns/
 sbi-logs/

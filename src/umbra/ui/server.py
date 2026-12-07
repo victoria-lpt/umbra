@@ -1,0 +1,754 @@
+"""Local web server for the UI (`umbra ui`). Requires the [ui] extra.
+
+One analysis at a time (a local, single-user tool): the state lives in memory
+and long tasks run one by one in a background thread, polled by the page.
+Every endpoint calls the same library functions as the CLI.
+"""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import threading
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse, HTMLResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from umbra.data.store import load_transit_times, save_transit_times
+from umbra.domain import TransitTimes
+from umbra.runrecord import read_record
+from umbra.timing.ephemeris import fit_linear_ephemeris
+from umbra.ui import analysis as payload
+
+STATIC = Path(__file__).parent / "static"
+CACHE = Path("data/raw")
+DATA_DIRS = (Path("examples/data"), Path("data/processed"))
+EXAMPLE = {"planet": "KOI-142 b", "koi": "142.01", "file": "examples/data/kepler88b.ecsv"}
+
+app = FastAPI(title="TTV Companion Finder", docs_url="/api/docs")
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+_lock = threading.Lock()
+_pool = ThreadPoolExecutor(max_workers=1)
+_jobs: dict[str, dict[str, Any]] = {}
+S: dict[str, Any] = {}  # the analysis state
+
+
+def reset(keys: tuple[str, ...]) -> None:
+    for k in keys:
+        S.pop(k, None)
+
+
+DOWNSTREAM = (
+    "samples",
+    "names",
+    "check",
+    "fit",
+    "model",
+    "forecast",
+    "m_star",
+    "cfg_path",
+    "n",
+    "report_file",
+)
+HISTORY = Path("data/ui_history")  # one folder per finished search (gitignored)
+
+
+def _keep_previous() -> None:
+    """Before a new result replaces the current one, keep it for comparison."""
+    if S.get("check") is not None and S.get("fit") is not None:
+        c = payload.check_payload(S["check"], S["period_b"])
+        comp = dict(c.get("companion") or {})
+        planets = S["fit"]["system"]["planets"]
+        if comp and len(planets) > 1:  # same kind of period as the current result: osculating
+            comp["period_days"] = planets[1]["P"]
+        model = S.get("model")
+        label = Path(model).parent.name if model else Path(S.get("report_file") or "report").stem
+        S["previous"] = {
+            "label": label,
+            "verdict": c["verdict"],
+            "companion": comp or None,
+            "oc_min": S["fit"]["oc_min"],
+        }
+
+
+def _save_history() -> None:
+    """Save the finished search so it can be reopened after a restart."""
+    import datetime
+
+    info, tt, res = S.get("info"), S.get("measured"), S.get("check")
+    if info is None or tt is None or res is None:
+        return
+    now = datetime.datetime.now()
+    base = HISTORY / f"{now:%Y%m%d-%H%M%S}_{info.name.replace(' ', '_')}"
+    d, n = base, 1
+    while d.exists():  # two results in the same second must not overwrite each other
+        n += 1
+        d = base.with_name(f"{base.name}-{n}")
+    d.mkdir(parents=True)
+    save_transit_times(tt, d / "transits.ecsv", meta={"planet": info.name})
+    (d / "check.json").write_text(json.dumps(res.to_dict(), indent=2))
+    if S.get("samples") is not None:
+        np.save(d / "samples.npy", S["samples"])
+    c = payload.check_payload(res, S["period_b"]).get("companion") or {}
+    fit = S.get("fit")
+    if c and fit and len(fit["system"]["planets"]) > 1:  # osculating, as shown in the UI
+        c["period_days"] = fit["system"]["planets"][1]["P"]
+    meta = {
+        "when": now.isoformat(timespec="seconds"),
+        "planet": info.name,
+        "koi": S.get("koi", ""),
+        "source": S.get("source", ""),
+        "model": S.get("model"),
+        "names": list(S["names"]) if S.get("names") is not None else None,
+        "cfg_path": S.get("cfg_path"),
+        "m_star": S.get("m_star"),
+        "n": S.get("n"),
+        "verdict": res.verdict.value,
+        "best": res.best,
+        "mass_earth": c.get("mass_earth"),
+        "period_days": c.get("period_days"),
+    }
+    (d / "meta.json").write_text(json.dumps(meta, indent=2))
+
+
+# --- jobs --------------------------------------------------------------------
+
+
+def _submit(kind: str, fn: Any, *args: Any) -> dict[str, str]:
+    jid = uuid.uuid4().hex[:8]
+    job: dict[str, Any] = {"id": jid, "kind": kind, "status": "running", "log": [], "error": None}
+    _jobs[jid] = job
+
+    def run() -> None:
+        try:
+            fn(job, *args)
+            job["status"] = "done"
+        except Exception as exc:  # surfaced to the page, not swallowed
+            job["status"], job["error"] = "error", f"{type(exc).__name__}: {exc}"
+
+    _pool.submit(run)
+    return {"job": jid}
+
+
+@app.get("/api/jobs/{jid}")
+def job_status(jid: str) -> dict[str, Any]:
+    if jid not in _jobs:
+        raise HTTPException(404, "unknown job")
+    return _jobs[jid]
+
+
+# --- pages and state ---------------------------------------------------------
+
+
+@app.get("/", response_class=HTMLResponse)
+def index() -> str:
+    """The page, with CSS/JS links stamped by modification time so updates are never cached."""
+    html = (STATIC / "index.html").read_text()
+    for name in ("app.css", "app.js"):
+        stamp = int((STATIC / name).stat().st_mtime)
+        html = html.replace(f"/static/{name}", f"/static/{name}?v={stamp}")
+    return html
+
+
+@app.get("/vendor/plotly.min.js")
+def plotly_js() -> FileResponse:
+    import plotly
+
+    return FileResponse(Path(plotly.__file__).parent / "package_data" / "plotly.min.js")
+
+
+@app.get("/api/state")
+def state() -> dict[str, Any]:
+    out: dict[str, Any] = {"busy": any(j["status"] == "running" for j in _jobs.values())}
+    info = S.get("info")
+    if info is not None:
+        out["target"] = {
+            "name": info.name,
+            "host": info.host,
+            "period": info.period_days,
+            "depth_ppm": info.depth * 1e6,
+            "duration_h": info.duration_days * 24,
+            "mstar": info.stellar_mass_msun,
+            "koi": S.get("koi", ""),
+            "system": S.get("system", []),
+            "look": S.get("look", {}),
+        }
+    tt: TransitTimes | None = S.get("measured")
+    if tt is not None and len(tt) > 1:
+        tp = payload.transits_payload(tt)
+        tp["source"] = S.get("source", "")
+        out["transits"] = tp
+        if S.get("holczer") is not None:
+            out["published"] = payload.oc_against(S["holczer"], tt)
+        fit = S.get("fit")
+        resid = np.array(fit["resid_min"] if fit else tp["oc_min"], dtype=float)
+        out["periodogram"] = payload.periodogram(
+            tt.times_bjd, resid, np.array(tp["sigma_min"]), tp["period"]
+        )
+        out["periodogram"]["of"] = "residuals" if fit else "raw"
+    if S.get("check") is not None:
+        out["check"] = payload.check_payload(S["check"], S["period_b"])
+        out["fit"] = S.get("fit")
+    if S.get("samples") is not None:
+        from umbra.config import load_config
+        from umbra.simulation.prior import CompanionPrior
+
+        b = CompanionPrior(load_config(Path(S["cfg_path"])).prior).theta_bounds
+        out["corner"] = payload.corner_payload(S["samples"], list(S["names"]), (b.low, b.high))
+    if S.get("samples") is not None:
+        out["posterior"] = payload.posterior_summary(S["samples"], list(S["names"]), S["period_b"])
+    if S.get("previous") is not None:
+        out["previous"] = S["previous"]
+    if S.get("forecast") is not None:
+        out["forecast"] = S["forecast"]
+    out["run"] = {
+        k: S.get(k)
+        for k in ("model", "cfg_path", "m_star", "n", "report_file")
+        if S.get(k) is not None
+    }
+    return out
+
+
+# --- step 1: star ------------------------------------------------------------
+
+
+def _star_look(host: str) -> dict[str, Any]:
+    """Star temperature and radius, planet radii: only for drawing (cached; empty if offline)."""
+    import csv
+    import io
+    import urllib.parse
+
+    from umbra.data.archive import TAP_URL
+    from umbra.data.http import cached_get
+
+    query = f"select pl_name,pl_rade,st_teff,st_rad from pscomppars where hostname = '{host}'"
+    url = f"{TAP_URL}?{urllib.parse.urlencode({'query': query, 'format': 'csv'})}"
+    try:
+        rows = list(csv.DictReader(io.StringIO(cached_get(url, CACHE / "cache", accept="pl_name"))))
+    except (OSError, ValueError):
+        return {}
+
+    def num(x: str | None) -> float | None:
+        try:
+            return float(x) if x else None
+        except ValueError:
+            return None
+
+    first = rows[0] if rows else {}
+    return {
+        "teff": num(first.get("st_teff")),
+        "radius_rsun": num(first.get("st_rad")),
+        "planet_radius_earth": {r["pl_name"]: num(r.get("pl_rade")) for r in rows},
+    }
+
+
+def _set_target(name: str, koi: str) -> None:
+    from umbra.data.archive import fetch_planet, fetch_system
+    from umbra.data.catalogs import holczer_transit_times
+
+    try:
+        info = fetch_planet(name.strip(), CACHE / "cache")
+    except (LookupError, OSError) as exc:
+        raise HTTPException(404, str(exc)) from exc
+    holczer = None
+    if koi.strip():
+        try:
+            holczer = holczer_transit_times(koi.strip(), CACHE / "cache")
+        except (LookupError, ConnectionError):
+            holczer = None
+    with _lock:
+        S.clear()
+        S.update(
+            info=info,
+            koi=koi.strip(),
+            holczer=holczer,
+            system=fetch_system(info.host, CACHE / "cache"),
+        )
+        S["ephemeris"] = fit_linear_ephemeris(holczer) if holczer is not None else None
+    look = _star_look(info.host)  # outside the lock: may hit the network once
+    S["look"] = look
+
+
+@app.get("/api/planet")
+def planet(name: str, koi: str = "") -> dict[str, Any]:
+    _set_target(name, koi)
+    return state()
+
+
+@app.post("/api/example")
+def example() -> dict[str, Any]:
+    _set_target(EXAMPLE["planet"], EXAMPLE["koi"])
+    S.update(measured=load_transit_times(Path(EXAMPLE["file"])), source=EXAMPLE["file"])
+    return state()
+
+
+# --- step 2: transit times ---------------------------------------------------
+
+
+@app.get("/api/files")
+def files() -> dict[str, list[str]]:
+    return {
+        "transits": [str(p) for d in DATA_DIRS if d.exists() for p in sorted(d.glob("*.ecsv"))],
+        "reports": [str(p) for p in sorted(Path("examples/data").glob("*_check.json"))],
+        "configs": [str(p) for p in sorted(Path("configs").glob("*.yaml"))],
+    }
+
+
+class Source(BaseModel):
+    path: str | None = None
+    text: str | None = None
+    name: str | None = None
+
+
+@app.post("/api/transits")
+def transits(src: Source) -> dict[str, Any]:
+    if S.get("info") is None:
+        raise HTTPException(400, "Choose a star first.")
+    if src.text is not None:
+        up = CACHE / "uploads" / Path(src.name or "upload.ecsv").name
+        up.parent.mkdir(parents=True, exist_ok=True)
+        up.write_text(src.text)
+        path = up
+    elif src.path:
+        path = Path(src.path)
+    else:
+        raise HTTPException(400, "No file given.")
+    try:
+        tt = load_transit_times(path)
+    except Exception as exc:
+        raise HTTPException(400, f"Could not read {path.name}: {exc}") from exc
+    reset((*DOWNSTREAM, "previous"))
+    S.update(measured=tt, source=str(path))
+    return state()
+
+
+class Measure(BaseModel):
+    missions: list[str] = ["kepler"]
+    search_h: float = 24
+    thresh: float = 25
+
+
+def _measure(job: dict[str, Any], req: Measure) -> None:
+    from umbra.data.lightcurves import MeasurementReport, measure_mission
+    from umbra.data.store import merge
+    from umbra.domain import LinearEphemeris, Mission
+
+    info = S["info"]
+    eph = S.get("ephemeris") or LinearEphemeris(info.t0_bjd, info.period_days, 0.0, 0.0)
+    combined, parts = MeasurementReport(), []
+    for name in req.missions:
+        job["log"].append(f"{name}: downloading (cached) and searching every predicted transit…")
+        rep = measure_mission(
+            info.coord,
+            Mission(name),
+            eph,
+            info.duration_days,
+            info.depth,
+            CACHE / "lightcurves",
+            search_days=req.search_h / 24,
+            min_delta_chi2=req.thresh,
+        )
+        tt = rep.to_transit_times()
+        job["log"].append(
+            f"{name}: {len(tt)} measured of {rep.n_predicted} predicted "
+            f"({rep.n_weak} below threshold, {rep.n_no_coverage} partial)"
+        )
+        combined.transits += rep.transits
+        if len(tt):
+            parts.append(tt)
+    if not parts:
+        raise RuntimeError("No transits passed the threshold.")
+    reset((*DOWNSTREAM, "previous"))
+    S.update(measured=merge(*parts), report=combined, source="measured from MAST")
+
+
+@app.post("/api/measure")
+def measure(req: Measure) -> dict[str, str]:
+    if S.get("info") is None:
+        raise HTTPException(400, "Choose a star first.")
+    return _submit("measure", _measure, req)
+
+
+@app.get("/api/download/transits.ecsv")
+def download_transits() -> Response:
+    tt = S.get("measured")
+    if tt is None:
+        raise HTTPException(404, "No transit times loaded.")
+    info = S["info"]
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "t.ecsv"
+        save_transit_times(
+            tt, p, meta={"planet": info.name, "stellar_mass_msun": str(info.stellar_mass_msun)}
+        )
+        body = p.read_bytes()
+    name = info.name.replace(" ", "_") + ".ecsv"
+    return Response(
+        body,
+        media_type="text/plain",
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )
+
+
+# --- step 3: model and physics check -----------------------------------------
+
+
+def _model_paths() -> list[Path]:
+    return sorted(p for p in Path("models").glob("**/*.pt") if not p.stem.startswith("round"))
+
+
+def _model_name(p: Path) -> str:
+    """models/kepler88/tsnpe/posterior.pt -> 'kepler88 · tsnpe'."""
+    parts = p.relative_to("models").parent.parts if p.is_relative_to("models") else p.parent.parts
+    return " · ".join(parts) or p.stem
+
+
+def _suits(cfg: Any, tt: TransitTimes | None, m_star: float | None) -> tuple[bool | None, str]:
+    """Whether a model's training range covers the loaded star (None = nothing loaded)."""
+    if tt is None or len(tt) < 2:
+        return None, ""
+    period = fit_linear_ephemeris(tt).period_days
+    lo, hi = cfg.prior.transiting_period_days
+    if not lo <= period <= hi:
+        return False, f"trained for periods {lo:g}–{hi:g} d; this planet has {period:.2f} d"
+    if len(tt) > cfg.observation.max_transits:
+        return (
+            False,
+            f"trained on at most {cfg.observation.max_transits} transits; this star has {len(tt)}",
+        )
+    if m_star is not None:
+        slo, shi = cfg.prior.stellar_mass_msun
+        if not slo <= m_star <= shi:
+            return (
+                False,
+                f"trained for star masses {slo:g}–{shi:g} M☉; this star is {m_star:.2f} M☉",
+            )
+    return True, "covers this star"
+
+
+@app.get("/api/models")
+def models() -> list[dict[str, Any]]:
+    from umbra.config import default_config_path, load_config
+
+    tt: TransitTimes | None = S.get("measured")
+    info = S.get("info")
+    m_star = float(info.stellar_mass_msun) if info is not None else None
+    out = []
+    for p in _model_paths():
+        rec = read_record(p)
+        calib = rec.get("calibration") or {}
+        cfg_path = Path(rec.get("config_file") or default_config_path())
+        try:
+            cfg = load_config(cfg_path)
+            suits, why = _suits(cfg, tt, m_star)
+            ranges = {
+                "period_days": list(cfg.prior.transiting_period_days),
+                "ratio": list(cfg.prior.period_ratio),
+                "log10_mass": list(cfg.prior.log10_mass_earth),
+            }
+        except (OSError, ValueError) as exc:
+            suits, why, ranges = False, f"config unreadable: {exc}", {}
+        method = rec.get("method", "Amortized NPE")
+        out.append(
+            {
+                "path": str(p),
+                "name": _model_name(p),
+                "config": str(cfg_path),
+                "method": method,
+                "passed": bool(calib.get("passed")),
+                "validated": bool(calib),
+                "problems": calib.get("problems", [])[:3],
+                "scope": calib.get("scope", "global (whole prior)") if calib else None,
+                "ranges": ranges,
+                "suits": suits,
+                "suits_why": why,
+                "record": rec,
+            }
+        )
+
+    # recommend: covers this star, passed calibration, targeted (sequential) training first
+    def score(m: dict[str, Any]) -> tuple[int, int, int]:
+        return (m["suits"] is True, m["passed"], "TSNPE" in m["method"])
+
+    if out:
+        best = max(out, key=score)
+        best["recommended"] = best["suits"] is not False and best["passed"]
+    return out
+
+
+@app.get("/api/models/history")
+def model_history(path: str) -> list[dict[str, float]]:
+    from umbra.inference.npe import TrainedPosterior
+
+    hist: list[dict[str, float]] = TrainedPosterior.load(Path(path)).history
+    return hist
+
+
+class Infer(BaseModel):
+    model: str
+    m_star: float
+    n: int = 5000
+    check: bool = True
+    jitter: bool = False
+    override: bool = False
+
+
+def _infer(job: dict[str, Any], req: Infer) -> None:
+    import os
+
+    from umbra.config import default_config_path, load_config
+    from umbra.inference.apply import encode_observation
+    from umbra.inference.check import physics_check
+    from umbra.inference.npe import TrainedPosterior
+
+    tt = S["measured"]
+    rec = read_record(Path(req.model))
+    cfg_path = Path(rec.get("config_file") or default_config_path())
+    cfg = load_config(cfg_path)
+    job["log"].append("Encoding the transit times for the network…")
+    try:
+        rows, ctx, period = encode_observation(tt, cfg, req.m_star)
+    except ValueError as exc:
+        raise RuntimeError(f"This model can't be applied to this target: {exc}") from exc
+    job["log"].append(f"Drawing {req.n} posterior samples…")
+    post = TrainedPosterior.load(Path(req.model))
+    samples = post.sample(rows, ctx, n=req.n, seed=0)
+    _keep_previous()
+    reset(DOWNSTREAM)
+    S.update(
+        samples=samples,
+        names=list(post.theta_names),
+        period_b=period,
+        m_star=req.m_star,
+        cfg_path=str(cfg_path),
+        model=req.model,
+        n=req.n,
+    )
+    if req.check:
+        job["log"].append(
+            "Physics check: exact N-body fit of each period-ratio family (about a minute)…"
+        )
+        res = physics_check(
+            tt,
+            post.theta_names,
+            req.m_star,
+            cfg,
+            samples,
+            workers=os.cpu_count() or 1,
+            jitter=req.jitter,
+        )
+        S["check"] = res
+        S["fit"] = payload.best_fit(tt, res, req.m_star, cfg)
+        _save_history()
+
+
+@app.post("/api/infer")
+def infer(req: Infer) -> dict[str, str]:
+    if S.get("measured") is None:
+        raise HTTPException(400, "Load transit times first.")
+    rec = read_record(Path(req.model))
+    if not (rec.get("calibration") or {}).get("passed") and not req.override:
+        raise HTTPException(400, "This model has not passed the calibration gate.")
+    return _submit("infer", _infer, req)
+
+
+class Report(BaseModel):
+    path: str | None = None
+    text: str | None = None
+    config: str
+
+
+@app.post("/api/report")
+def open_report(req: Report) -> dict[str, Any]:
+    from umbra.config import load_config
+    from umbra.inference.check import CheckResult
+
+    tt = S.get("measured")
+    if tt is None:
+        raise HTTPException(400, "Load transit times first.")
+    text = req.text if req.text is not None else Path(req.path or "").read_text()
+    try:
+        res = CheckResult.from_dict(json.loads(text))
+    except Exception as exc:
+        raise HTTPException(400, f"Not a physics-check report: {exc}") from exc
+    m_star = float(S["info"].stellar_mass_msun)
+    _keep_previous()
+    reset(DOWNSTREAM)
+    S.update(
+        check=res,
+        period_b=fit_linear_ephemeris(tt).period_days,
+        m_star=m_star,
+        cfg_path=req.config,
+        report_file=req.path or "uploaded",
+    )
+    S["fit"] = payload.best_fit(tt, res, m_star, load_config(Path(req.config)))
+    _save_history()
+    return state()
+
+
+@app.get("/api/download/check.json")
+def download_check() -> Response:
+    if S.get("check") is None:
+        raise HTTPException(404, "No physics check yet.")
+    return Response(
+        json.dumps(S["check"].to_dict(), indent=2),
+        media_type="application/json",
+        headers={"Content-Disposition": 'attachment; filename="physics_check.json"'},
+    )
+
+
+class Forecast(BaseModel):
+    draws: int = 100
+    end_year: int = 2013
+
+
+def _forecast(job: dict[str, Any], req: Forecast) -> None:
+    from umbra.config import load_config
+    from umbra.inference.predict import predictive_times
+    from umbra.simulation.nbody import make_simulator
+    from umbra.simulation.observe import ObservationModel
+
+    tt = S["measured"]
+    cfg = load_config(Path(S["cfg_path"]))
+    eph = fit_linear_ephemeris(tt)
+    t_end = max(2451544.5 + (req.end_year + 1 - 2000) * 365.25, float(np.max(tt.times_bjd)) + 10)
+    job["log"].append(f"Simulating {req.draws} systems drawn from the posterior…")
+    pred = predictive_times(
+        S["samples"],
+        tuple(S["names"]),
+        S["period_b"],
+        S["m_star"],
+        eph,
+        ObservationModel(cfg.observation).t_start,
+        t_end,
+        make_simulator(cfg.simulation.backend),
+        req.draws,
+        np.random.default_rng(1),
+        match_until=float(np.max(tt.times_bjd)),
+    )
+    epochs = np.arange(pred.first_epoch, pred.first_epoch + pred.times.shape[1])
+    oc = (pred.times - (eph.t0_bjd + epochs * eph.period_days)[None, :]) * 1440
+    q = np.nanpercentile(oc, [2.5, 16, 50, 84, 97.5], axis=0)
+    S["forecast"] = {"epochs": epochs.tolist(), "q": np.nan_to_num(q).tolist()}
+
+
+@app.post("/api/forecast")
+def forecast(req: Forecast) -> dict[str, str]:
+    if S.get("samples") is None:
+        raise HTTPException(400, "Run a model first.")
+    return _submit("forecast", _forecast, req)
+
+
+# --- recent analyses ---------------------------------------------------------
+
+
+@app.get("/api/history")
+def history() -> list[dict[str, Any]]:
+    if not HISTORY.exists():
+        return []
+    out = []
+    for d in sorted(HISTORY.iterdir(), reverse=True)[:12]:
+        try:
+            out.append({"id": d.name, **json.loads((d / "meta.json").read_text())})
+        except (OSError, ValueError):
+            continue
+    return out
+
+
+class Restore(BaseModel):
+    id: str
+
+
+@app.post("/api/history/restore")
+def restore(req: Restore) -> dict[str, Any]:
+    from umbra.config import load_config
+    from umbra.inference.check import CheckResult
+
+    d = HISTORY / Path(req.id).name
+    if not (d / "meta.json").exists():
+        raise HTTPException(404, "That analysis is no longer on disk.")
+    meta = json.loads((d / "meta.json").read_text())
+    _set_target(meta["planet"], meta.get("koi", ""))
+    tt = load_transit_times(d / "transits.ecsv")
+    res = CheckResult.from_dict(json.loads((d / "check.json").read_text()))
+    S.update(
+        measured=tt,
+        source=meta.get("source") or str(d / "transits.ecsv"),
+        check=res,
+        period_b=fit_linear_ephemeris(tt).period_days,
+        m_star=meta.get("m_star"),
+        cfg_path=meta.get("cfg_path"),
+        model=meta.get("model"),
+        n=meta.get("n"),
+    )
+    if (d / "samples.npy").exists() and meta.get("names"):
+        S.update(samples=np.load(d / "samples.npy"), names=meta["names"])
+    if meta.get("cfg_path") and meta.get("m_star"):
+        cfg = load_config(Path(meta["cfg_path"]))
+        S["fit"] = payload.best_fit(tt, res, float(meta["m_star"]), cfg)
+    return state()
+
+
+# --- explorer ----------------------------------------------------------------
+
+
+@app.get("/api/simulate")
+def simulate(
+    p_b: float = 10.95,
+    m_b: float = 0.98,
+    e_b: float = 0.0,
+    m_c: float = 2.33,
+    ratio: float = 2.033,
+    e_c: float = 0.057,
+    w_c: float = 120,
+    mean_c: float = 230,
+    m_star: float = 0.99,
+    years: float = 4,
+    backend: str = "",
+) -> dict[str, Any]:
+    """Exact N-body transit times of the visible planet; masses as log10 [M⊕], angles in deg."""
+    from umbra.domain import PlanetarySystem, PlanetParams, StarParams
+    from umbra.simulation.nbody import UnstableSystemError, make_simulator
+
+    if not backend:
+        try:
+            import ttvfast  # noqa: F401
+
+            backend = "ttvfast"
+        except ImportError:
+            backend = "rebound"
+    system = PlanetarySystem(
+        StarParams(m_star),
+        (
+            PlanetParams(10**m_b, p_b, e_b, 0.0, 0.0),
+            PlanetParams(10**m_c, p_b * ratio, e_c, np.radians(w_c), np.radians(mean_c)),
+        ),
+    )
+    try:
+        times = make_simulator(backend).transit_times(system, years * 365.25)
+    except UnstableSystemError as exc:
+        return {
+            "error": f"Unstable configuration ({exc}). "
+            "Move the planets apart or reduce masses/eccentricities."
+        }
+    n = np.arange(len(times))
+    oc = (times - np.polyval(np.polyfit(n, times, 1), n)) * 1440
+    j = max(2, round(ratio / (ratio - 1)))
+    return {
+        "backend": backend,
+        "t_rel": times.tolist(),
+        "epochs": n.tolist(),
+        "oc_min": oc.tolist(),
+        "ptp_min": float(np.ptp(oc)),
+        "resonance": f"{j}:{j - 1}",
+        "offset": ratio / (j / (j - 1)) - 1,
+        "super_period": payload.super_period(p_b, ratio),
+        "system": payload.system_payload(system),
+    }

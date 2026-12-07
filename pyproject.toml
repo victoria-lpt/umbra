@@ -56,8 +56,9 @@ plots = [
 ]
 # Interactive web UI: `umbra ui`.
 ui = [
-    "streamlit>=1.40",
     "plotly>=5.20",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
 ]
 # Optional fast N-body backend (simulation.backend: ttvfast).
 fast = [
@@ -72,6 +73,7 @@ dev = [
     "mypy>=1.10",
     "pre-commit>=3.7",
     "types-PyYAML",
+    "httpx2>=2.18.1",
 ]
 
 [project.scripts]
@@ -117,7 +119,7 @@ extend-immutable-calls = ["typer.Option", "typer.Argument"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/umbra/plots.py" = ["RUF001"]  # real minus signs in axis labels are intentional
-"src/umbra/ui/*" = ["RUF001"]  # UI text uses proper typography (−, –, σ)
+"src/umbra/ui/*" = ["RUF001", "RUF002"]  # UI text uses proper typography (−, –, σ)
 
 [tool.mypy]
 python_version = "3.11"
@@ -128,7 +130,7 @@ mypy_path = "src"
 [[tool.mypy.overrides]]
 module = [
     "astropy.*", "rebound.*", "torch.*", "sbi.*", "astroquery.*",
-    "lightkurve.*", "scipy.*", "matplotlib.*", "pandas.*", "ttvfast.*", "plotly.*", "streamlit.*", "emcee.*",
+    "lightkurve.*", "scipy.*", "matplotlib.*", "pandas.*", "ttvfast.*", "plotly.*", "emcee.*",
 ]
 ignore_missing_imports = true
 
@@ -138,7 +140,7 @@ module = ["umbra.inference.*"]
 disallow_subclassing_any = false
 
 [[tool.mypy.overrides]]
-# Streamlit decorators are untyped when the [ui] extra isn't installed (core CI job).
+# FastAPI decorators are untyped when the [ui] extra isn't installed (core CI job).
 module = ["umbra.ui.*"]
 disallow_untyped_decorators = false
 

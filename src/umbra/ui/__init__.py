@@ -1,5 +1,5 @@
-"""Streamlit web UI (`umbra ui`). Requires the [ui] extra.
+"""Local web UI (`umbra ui`): FastAPI server plus a static front end. Requires the [ui] extra.
 
-Thin layer: pages call the same library functions as the CLI; no science
-code lives here. Chart builders in `charts.py` are pure functions.
+Thin layer: the server calls the same library functions as the CLI; no science
+code lives here. `analysis.py` turns results into JSON payloads (pure functions).
 """
