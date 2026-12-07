@@ -23,6 +23,11 @@ Run (long; checkpoints to logs/, resume with --resume):
     uv run python examples/nested_joint.py \\
         --plot docs/images/benchmarks/kepler396_nested.png
 
+Third planet: with a config that has a `third_planet` block (branch
+feature/third-planet), d's five parameters are sampled too, uniform over their
+bounds (13 free parameters). --start may then be a three-planet search result
+(examples/kepler396_three_planet.py); its best fit gives c's mean longitude.
+
 Smoke test:
     uv run python examples/nested_joint.py --nlive 40 --maxiter 200 \\
         --results /tmp/n.json --checkpoint /tmp/n.save
@@ -103,6 +108,7 @@ def main() -> None:
     ap.add_argument("--transits", type=Path, default=Path("examples/data/kepler396b.ecsv"))
     ap.add_argument("--companion", type=Path, default=Path("examples/data/kepler396c.ecsv"))
     ap.add_argument("--start", type=Path, default=Path("examples/data/kepler396_joint_jitter.json"))
+    ap.add_argument("--jitter-minutes", type=float, default=None, help="default: the start's")
     ap.add_argument("--nlive", type=int, default=500)
     ap.add_argument("--dlogz", type=float, default=0.5)
     ap.add_argument("--maxiter", type=int, default=None)
@@ -121,7 +127,13 @@ def main() -> None:
     prior = CompanionPrior(cfg.prior)
     names = prior.names
     start = json.loads(args.start.read_text())
-    jitter_min = float(start.get("jitter_minutes") or 0.0)
+    jitter_min = (
+        args.jitter_minutes
+        if args.jitter_minutes is not None
+        else float(start.get("jitter_minutes") or 0.0)
+    )
+    # A joint-fit report has "theta"; a three-planet search has "three_planet_best".
+    start_theta = start["theta"] if "theta" in start else start["three_planet_best"]["theta"]
     like = TimingLikelihood(
         transits,
         names,
@@ -132,15 +144,23 @@ def main() -> None:
         companion=load_transit_times(args.companion),
     )
     bounds = prior.theta_bounds
+    bounds_lh = (bounds.low, bounds.high)
     theta0 = np.clip(
-        np.array([start["theta"][n] for n in names]), bounds.low + 1e-9, bounds.high - 1e-9
+        np.array(
+            [
+                start_theta.get(n, 0.5 * (lo + hi))
+                for n, lo, hi in zip(names, *bounds_lh, strict=True)
+            ]
+        ),
+        bounds.low + 1e-9,
+        bounds.high - 1e-9,
     )
     free = [n for n in names if n not in DERIVED_NAMES]
     free_mask = np.array([n not in DERIVED_NAMES for n in names])
     fi = {n: k for k, n in enumerate(free)}
     low, high = bounds.low[free_mask].copy(), bounds.high[free_mask].copy()
     low[fi["period_ratio"]], high[fi["period_ratio"]] = RATIO_WINDOW
-    lambda0 = float(start["theta"]["mean_anomaly_c"] + start["theta"]["omega_c"])
+    lambda0 = float(start_theta["mean_anomaly_c"] + start_theta["omega_c"])
     low[fi["mean_anomaly_c"]] = lambda0 - LAMBDA_HALF_WIDTH
     high[fi["mean_anomaly_c"]] = lambda0 + LAMBDA_HALF_WIDTH
     setup = {
@@ -194,6 +214,11 @@ def main() -> None:
         "period_ratio": s["period_ratio"],
         "period_c_days": period_c,
     }
+    if "log10_mass_d_earth" in s:
+        derived["mass_d_earth"] = 10 ** s["log10_mass_d_earth"]
+        derived["ecc_d"] = s["ecc_d"]
+        # Approximate: d's osculating period from P_d / P_b and b's mean period.
+        derived["period_d_days"] = s["period_ratio_d"] * like.ephemeris.period_days
 
     def q(v: np.ndarray) -> list[float]:
         return [round(float(x), 5) for x in np.percentile(v, [50, 16, 84, 2.5, 97.5])]
@@ -232,6 +257,11 @@ def main() -> None:
             "log10_mass_b_peaks": count_modes(s["log10_mass_b_earth"]),
             "log10_mass_c_peaks": count_modes(s["log10_mass_c_earth"]),
             "ecc_b_peaks": count_modes(s["ecc_b"]),
+            **(
+                {"period_ratio_d_peaks": count_modes(s["period_ratio_d"])}
+                if "period_ratio_d" in s
+                else {}
+            ),
         },
         "published_xie2014": {"mass_b_earth": 75.5, "mass_c_earth": 17.9},
         "seconds": round(time.perf_counter() - t0, 1),
@@ -252,13 +282,18 @@ def main() -> None:
             ("ecc_b", "ecc_b", None),
             ("ecc_c", "ecc_c", None),
         ]
+        if "log10_mass_d_earth" in s:
+            keys += [
+                ("log10_mass_d_earth", "log10 m_d [M⊕]", None),
+                ("period_ratio_d", "P_d / P_b", None),
+            ]
         k = len(keys)
         lims: dict[str, tuple[float, float]] = {}
         for key, _, pub in keys:
             vals = np.append(s[key], [] if pub is None else [pub])
             pad = 0.05 * (vals.max() - vals.min()) + 1e-3
             lims[key] = (float(vals.min() - pad), float(vals.max() + pad))
-        fig, axes = plt.subplots(k, k, figsize=(9, 9))
+        fig, axes = plt.subplots(k, k, figsize=(2 * k + 1, 2 * k + 1))
         for r, (ky, ly, py) in enumerate(keys):
             for c, (kx, lx, px) in enumerate(keys):
                 ax = axes[r, c]

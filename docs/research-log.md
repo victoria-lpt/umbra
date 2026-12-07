@@ -889,8 +889,33 @@ kept because its transits pin it). Best χ² per cell (31 + 13 transits):
 A second MCMC with e ≤ 0.4 (64 walkers × 120k steps) was started and stopped:
 the profile shows a long, curved valley, along which an ensemble MCMC started
 at one point mixes very slowly. Nested sampling (`examples/nested_joint.py`,
-dynesty, 500 live points) explores the whole prior at once instead; its result
-is added below when it finishes.
+dynesty, 500 live points, 8 free parameters) explores the whole prior at once
+instead. The prior is uniform over the config bounds, except that the period
+ratio is limited to 2.055–2.062 and c's mean longitude to ±0.15 rad of the
+joint fit, since c's own transits pin both.
+
+| Nested sampling (976k likelihood calls, 2.1 h) | median | 68% | 95% |
+|---|---|---|---|
+| m_b [M⊕] | 3.0 | 2.6–3.4 | 2.2–3.7 |
+| m_c [M⊕] | 2.4 | 2.1–2.7 | 1.7–3.0 |
+| e_b | 0.15 | 0.14–0.17 | 0.12–0.20 |
+| e_c | 0.08 | 0.06–0.09 | 0.05–0.10 |
+| P_c [d] | 88.5038 | 88.5027–88.5049 | – |
+
+log Z = −54.4 ± 0.2; best χ² 45.3.
+
+![Nested-sampling posterior of the masses and eccentricities](images/benchmarks/kepler396_nested.png)
+
+- **One compact region.** Nested sampling finds no second mode. The posterior
+  covers only the low end of the valley: higher along it, χ² rises by 18 or
+  more (5 / 5 M⊕: 61; 10 / 10 M⊕: 76), which costs a factor e⁻⁹ or more in
+  likelihood.
+- **The degeneracy shows inside it.** The two masses move together, and both
+  against b's eccentricity.
+- **The published masses are far outside it:** 75.5 M⊕ is 20 times b's 97.5%
+  limit, and 17.9 M⊕ is 6 times c's.
+- These are the two-planet model's numbers with 4.9 min of jitter. A third
+  planet (next section) changes the picture.
 
 **Where the published masses come from** (`examples/kepler396_oc_diagnostic.py`):
 
