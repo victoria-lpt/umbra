@@ -81,6 +81,7 @@ def test_hill_check_covers_every_neighbouring_pair() -> None:
 
 def _three_planet_data() -> tuple[TimingLikelihood, TimingLikelihood, np.ndarray]:
     """Kepler-396-like b, c, d (Yeh et al. 2026 masses); b and c transit."""
+    pytest.importorskip("ttvfast")
     cfg = load_config(ROOT / "configs" / "benchmarks.yaml")
     prior3 = CompanionPrior(_prior_cfg())
     observer = ObservationModel(cfg.observation)
