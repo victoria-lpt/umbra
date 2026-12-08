@@ -35,4 +35,6 @@ def timing_residuals(transits: TransitTimes) -> TimingResiduals:
         oc_days=transits.times_bjd - predicted,
         sigma_days=transits.sigma_days,
         ephemeris=eph,
+        tdv=transits.tdv,
+        sigma_tdv=transits.sigma_tdv,
     )

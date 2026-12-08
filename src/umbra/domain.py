@@ -20,6 +20,21 @@ class Mission(StrEnum):
     TESS = "tess"
 
 
+def _check_durations(tdv: FloatArray | None, sigma_tdv: FloatArray | None, n: int) -> None:
+    """Both or neither; one value per transit; positive errors where measured."""
+    if (tdv is None) != (sigma_tdv is None):
+        raise ValueError("tdv and sigma_tdv must be given together")
+    if tdv is None or sigma_tdv is None:
+        return
+    if not (len(tdv) == len(sigma_tdv) == n):
+        raise ValueError("tdv and sigma_tdv must match the number of transits")
+    measured = np.isfinite(tdv)
+    if np.any(np.isfinite(sigma_tdv) != measured):
+        raise ValueError("sigma_tdv must be finite exactly where tdv is")
+    if np.any(sigma_tdv[measured] <= 0):
+        raise ValueError("duration uncertainties must be positive")
+
+
 @dataclass(frozen=True, slots=True)
 class TransitTimes:
     """Measured mid-transit times of one planet.
@@ -29,12 +44,18 @@ class TransitTimes:
         times_bjd: Mid-transit times in BJD_TDB (days).
         sigma_days: 1-sigma timing uncertainty per transit (days).
         missions: Which instrument observed each transit.
+        tdv: Optional transit duration variation per transit: the fractional
+            change of the duration relative to the planet's transit template
+            (Holczer et al. 2016 definition). NaN where not measured.
+        sigma_tdv: 1-sigma error of `tdv`; NaN where `tdv` is NaN.
     """
 
     epochs: NDArray[np.int64]
     times_bjd: FloatArray
     sigma_days: FloatArray
     missions: tuple[Mission, ...] = field(default=())
+    tdv: FloatArray | None = None
+    sigma_tdv: FloatArray | None = None
 
     def __post_init__(self) -> None:
         n = len(self.epochs)
@@ -46,6 +67,11 @@ class TransitTimes:
             raise ValueError("timing uncertainties must be positive")
         if n > 1 and np.any(np.diff(self.epochs) <= 0):
             raise ValueError("epochs must be strictly increasing")
+        _check_durations(self.tdv, self.sigma_tdv, n)
+
+    @property
+    def has_durations(self) -> bool:
+        return self.tdv is not None
 
     def __len__(self) -> int:
         return len(self.epochs)
@@ -70,6 +96,8 @@ class TimingResiduals:
     oc_days: FloatArray
     sigma_days: FloatArray
     ephemeris: LinearEphemeris
+    tdv: FloatArray | None = None  # copied from TransitTimes
+    sigma_tdv: FloatArray | None = None
 
 
 @dataclass(frozen=True, slots=True)

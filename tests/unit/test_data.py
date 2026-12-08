@@ -128,3 +128,120 @@ def test_holczer_drops_flagged_o_minus_c() -> None:
     )
     tt = holczer_from_table(table)
     np.testing.assert_array_equal(tt.epochs, [1, 2])
+
+
+# Holczer table3 rows of KOI-2672.02 (Kepler-396 b) around epoch 19 in the
+# ASU-TSV format (TPV columns left out); epoch 19 is flagged Out=56, Over=1. Two rows
+# are made up to cover the other cases: epoch 22 has its TDV error starred,
+# epoch 23 has no duration fit.
+HOLCZER_TDV_TSV = """#
+#   VizieR Astronomical Server vizier.cds.unistra.fr
+KOI\tN\ttn\tO-C\te_O-C\tf_O-C\tTDV\te_TDV\tf_TDV\tOut\tOver
+ \t \td\tmin\tmin\t \t \t \t \t \t
+-------\t----\t-----------\t----------\t-------\t-\t---------\t---------\t-\t--\t-
+2672.02\t  17\t 826.374938\t  -28.6000\t  2e+00\t \t 8.00e-03\t 1.40e-02\t \t 0\t0
+2672.02\t  18\t 869.367860\t  -30.3000\t  2e+00\t \t-1.40e-02\t 1.60e-02\t \t 0\t0
+2672.02\t  19\t 912.360782\t  -34.7100\t  7e-01\t \t 3.40e-01\t 4.30e-03\t \t56\t1
+2672.02\t  20\t 955.353704\t  -27.1000\t  2e+00\t \t 3.00e-03\t 1.60e-02\t \t 0\t0
+2672.02\t  22\t1041.339548\t  -20.0000\t  2e+00\t \t 5.00e-03\t 1.60e-02\t*\t 0\t0
+2672.02\t  23\t1084.332470\t  -19.0000\t  2e+00\t \t         \t         \t \t 0\t0
+"""
+
+
+def test_holczer_durations_apply_flags() -> None:
+    table = parse_asu_tsv(HOLCZER_TDV_TSV)
+    timing_only = holczer_from_table(table)
+    assert not timing_only.has_durations
+    tt = holczer_from_table(table, durations=True)
+    # Flags drop the TDV, never the timing row (that is a separate decision).
+    np.testing.assert_array_equal(tt.epochs, [17, 18, 19, 20, 22, 23])
+    np.testing.assert_array_equal(tt.times_bjd, timing_only.times_bjd)
+    assert tt.tdv is not None and tt.sigma_tdv is not None
+    np.testing.assert_allclose(tt.tdv[[0, 1, 3]], [0.008, -0.014, 0.003])
+    np.testing.assert_allclose(tt.sigma_tdv[[0, 1, 3]], [0.014, 0.016, 0.016])
+    # 19: Out/Over; 22: f_TDV = *; 23: no duration fitted.
+    assert np.all(np.isnan(tt.tdv[[2, 4, 5]]))
+    assert np.all(np.isnan(tt.sigma_tdv[[2, 4, 5]]))
+    with pytest.raises(ValueError, match="no TDV"):
+        holczer_from_table(parse_asu_tsv(HOLCZER_TSV), durations=True)
+
+
+def _with_tdv() -> TransitTimes:
+    return TransitTimes(
+        np.array([0, 1, 2]),
+        np.array([10.0, 21.0, 32.0]),
+        np.array([0.002, 0.002, 0.002]),
+        (Mission.KEPLER,) * 3,
+        tdv=np.array([0.01, np.nan, -0.02]),
+        sigma_tdv=np.array([0.005, np.nan, 0.006]),
+    )
+
+
+def test_store_round_trip_with_durations(tmp_path: Path) -> None:
+    tt = _with_tdv()
+    save_transit_times(tt, tmp_path / "t.ecsv", meta={"tdv_source": "holczer2016"})
+    back = load_transit_times(tmp_path / "t.ecsv")
+    assert back.tdv is not None and back.sigma_tdv is not None
+    np.testing.assert_array_equal(back.tdv, tt.tdv)  # NaN where not measured
+    np.testing.assert_array_equal(back.sigma_tdv, tt.sigma_tdv)
+    # Without durations nothing changes: no columns, and the file loads as before.
+    plain = TransitTimes(tt.epochs, tt.times_bjd, tt.sigma_days, tt.missions)
+    save_transit_times(plain, tmp_path / "p.ecsv")
+    assert "tdv" not in (tmp_path / "p.ecsv").read_text()
+    assert not load_transit_times(tmp_path / "p.ecsv").has_durations
+
+
+def test_merge_fills_missing_durations_with_nan() -> None:
+    tess = TransitTimes(np.array([400]), np.array([4400.0]), np.array([0.01]), (Mission.TESS,))
+    both = merge(tess, _with_tdv())
+    assert both.tdv is not None and both.sigma_tdv is not None
+    np.testing.assert_array_equal(both.epochs, [0, 1, 2, 400])
+    np.testing.assert_array_equal(both.tdv, [0.01, np.nan, -0.02, np.nan])
+    np.testing.assert_array_equal(both.sigma_tdv, [0.005, np.nan, 0.006, np.nan])
+    tess2 = TransitTimes(np.array([401]), np.array([4411.0]), np.array([0.01]), (Mission.TESS,))
+    assert not merge(tess, tess2).has_durations
+
+
+def test_durations_are_validated() -> None:
+    n, t, s = np.array([0, 1]), np.array([10.0, 21.0]), np.array([0.002, 0.002])
+    with pytest.raises(ValueError, match="together"):
+        TransitTimes(n, t, s, tdv=np.zeros(2))
+    with pytest.raises(ValueError, match="match"):
+        TransitTimes(n, t, s, tdv=np.zeros(3), sigma_tdv=np.ones(3))
+    with pytest.raises(ValueError, match="finite exactly"):
+        TransitTimes(n, t, s, tdv=np.array([0.0, np.nan]), sigma_tdv=np.ones(2))
+    with pytest.raises(ValueError, match="positive"):
+        TransitTimes(n, t, s, tdv=np.zeros(2), sigma_tdv=np.array([0.01, 0.0]))
+
+
+def test_residuals_carry_durations() -> None:
+    from umbra.timing.ephemeris import timing_residuals
+
+    tt = _with_tdv()
+    resid = timing_residuals(tt)
+    np.testing.assert_array_equal(resid.tdv, tt.tdv)
+    np.testing.assert_array_equal(resid.sigma_tdv, tt.sigma_tdv)
+
+
+EXAMPLES = Path(__file__).resolve().parents[2] / "examples" / "data"
+
+
+@pytest.mark.parametrize(
+    ("stem", "n_tdv"),
+    [
+        ("kepler88b", 119),
+        ("kepler396b", 29),
+        ("kepler396c", 12),
+        ("kepler396b_kepler_tess", 29),
+        ("kepler396c_kepler_tess", 12),
+    ],
+)
+def test_example_files_have_holczer_durations(stem: str, n_tdv: int) -> None:
+    tt = load_transit_times(EXAMPLES / f"{stem}.ecsv")
+    assert tt.tdv is not None
+    assert int(np.isfinite(tt.tdv).sum()) == n_tdv
+    if stem.startswith("kepler396b"):
+        assert 19 not in tt.epochs  # dropped in #16 (Holczer Out/Over)
+    if tt.missions:
+        tess = np.array([m is Mission.TESS for m in tt.missions])
+        assert np.all(np.isnan(tt.tdv[tess]))
