@@ -23,35 +23,39 @@ alone mixes up with Z_free. With Δ fixed by the period ratio, TDVs measure the
 mass. If the orbit is not edge-on, the impact parameter b also changes with the
 orbital distance (b ∝ r ∝ 1 − k), which scales the signal up or down (below).
 
-### Is the signal big enough? (order of magnitude, M* ≈ 1 M☉)
+### Is the signal big enough? (sizing check, `examples/tdv_sizing.py`)
 
-These are numbers from the cached Holczer table3 (`data/raw/cache`), ignoring
-rows with `f_TDV = *`, `Out ≠ 0` or `Over = 1`:
+Observed: Holczer table3, ignoring rows with `f_TDV = *`, `Out ≠ 0` or
+`Over = 1`. The amplitude is a sinusoid at the TTV super-period, fitted with a
+constant and a linear trend. Predicted: short REBOUND runs over the Kepler
+baseline, velocity part only (b̄ = 0).
 
-| Planet | TDV rows | median σ_TDV | χ² about the mean / dof | Expected TDV amplitude (forced e) |
-|---|---|---|---|---|
-| Kepler-88 b (KOI-142.01) | 121 | 0.021 | **269 / 120** | δe ≈ 3e-6 · 212 · 1.19 / 0.017 ≈ 0.04 |
-| Kepler-396 b (KOI-2672.02) | 30 | 0.016 | 37 / 29 | valley (m_c 2.4): 0.0003; published (m_c 17.9): 0.002 |
-| Kepler-396 c (KOI-2672.01) | 13 | 0.006 | 87 / 12 | valley (m_b 3): 0.0001; published (m_b 75): 0.003 |
+| Planet | TDVs used | median σ_TDV | χ² about the mean / dof | Observed amplitude | Predicted amplitude |
+|---|---|---|---|---|---|
+| Kepler-88 b (KOI-142.01) | 119 | 0.022 | **255 / 118** | **0.0196 ± 0.0031** | 0.021 (umbra MCMC); 0.013 at half m_c |
+| Kepler-396 b (KOI-2672.02) | 29 | 0.015 | 37 / 28 | 0.005 ± 0.006 | 0.0002 (valley) to 0.0015 (published) |
+| Kepler-396 c (KOI-2672.01) | 12 | 0.0046 | 19 / 11 | 0.009 ± 0.003 | 0.0001 (valley) to 0.0013 (published) |
 
 TDVs are fractional, so these are fractions of the duration.
 
-- **Kepler-88 b has detected TDVs.** The excess scatter is about 0.026 rms
-  (amplitude ≈ 0.037), close to the forced-eccentricity estimate of about 0.04.
-  Nesvorný et al. (2013) also reported TDVs for KOI-142. This is the natural
-  first target.
-- **Kepler-396 is weak.** For a sinusoid, the 1σ amplitude is about
-  σ·√(2/N): 0.005 for b and 0.0018 for c. The published masses would give about
-  0.4σ (b) and 1.8σ (c); the low-mass valley gives almost nothing. So TDVs
-  might weakly disfavour the high-mass end, but they cannot pin the valley.
-  c's χ² of 87/12 is excess scatter the coplanar velocity model cannot
-  produce at these masses. It could come from systematics, underestimated
-  errors, or b changes caused by mutual inclination or planet d.
+- **Kepler-88 b has detected TDVs (6σ), and the timing solution predicts them.**
+  Nesvorný et al. (2013) also reported TDVs for KOI-142. On its own the TDV
+  amplitude would give m_c to roughly ±20%, while timing already gives ±1%.
+  So for Kepler-88 TDVs are a consistency check of the model, not new
+  information.
+- **The free eccentricity hardly matters, as expected.** At fixed masses,
+  circular and eccentric runs give the same amplitude (Kepler-396 valley:
+  0.00020 vs 0.00021).
+- **Kepler-396 is out of reach.** Every solution, from the valley's low end to
+  the published 75.5 / 17.9 M⊕, predicts S/N ≤ 0.4 in either planet. Kepler
+  TDVs cannot tell them apart. c's fitted amplitude (0.009 ± 0.003) is larger
+  than any prediction, but its overall χ² (19 for 11, p = 0.06) is not
+  significant.
 - **Holczer gives TDVs for only about half the KOIs.** 44 of 89 multi-transit
   KOIs in the cache have them, presumably those with higher S/N.
 
-So the plan starts with a cheap sizing step (PR 0) and the exact-likelihood
-path (PR 3) before any network work.
+So the sizing check (PR 0, done) says **no-go for the network PRs 4–6 for
+now**; see "Go/no-go" in section 6.
 
 > **Side finding (now fixed):** Kepler-396 b epoch 19 in Holczer has
 > `Out = 56`, `Over = 1` (it overlaps a transit of c), TPV 2.36, TDV 0.34 and
@@ -241,7 +245,7 @@ independent missing mask for durations:
   durations (e.g. 0.3). With this, one network handles KOIs with and without
   Holczer TDVs and falls back to timing-only behaviour.
 - `durations.jitter`: an optional extra error added in quadrature, drawn from a
-  range. Kepler-396 c's χ² 87/12 suggests real scatter beyond the quoted errors.
+  range, in case the quoted errors are too small.
 - Per-window σ for TESS: either a large constant or "always missing".
 
 After noise, subtract the weighted mean TDV (as Holczer's near-zero mean
@@ -389,15 +393,12 @@ c's TDVs, to see whether any cell's χ² changes.
 
 ### Real targets
 
-- **Kepler-88 (first):** TDVs are detected (χ² 269/120), the masses are known
+- **Kepler-88 (first):** TDVs are detected (χ² 255/118), the masses are known
   (MCMC 211.9 ± 1.8 M⊕), and Nesvorný et al. (2013) reported TDVs. Success means
   the exact fit with durations reproduces the observed TDVs at the timing
-  solution (χ²_tdv ≈ N), and the network posterior on m_c narrows while staying
-  consistent with the MCMC.
-- **Kepler-396 (second, honest expectation):** Kepler TDVs are probably too
-  weak to pin the valley. Report whether c's TDVs disfavour the published high
-  masses (~2σ expected), and treat c's excess TDV scatter as a check for the
-  three-planet / mutual-inclination question.
+  solution (χ²_tdv ≈ N). The sizing check already shows the amplitudes agree.
+- **Kepler-396:** the sizing check rules it out as a TDV target with Kepler
+  data (S/N ≤ 0.4 for every solution).
 
 ## 6. Scope and steps
 
@@ -406,7 +407,7 @@ nothing heavy while the current fits are running.
 
 | # | PR | Content | Effort |
 |---|---|---|---|
-| 0 | **Sizing** | `examples/tdv_sizing.py`: Holczer TDV stats per KOI (χ² about the mean, flags) plus forced-e amplitude for Kepler-88/396 from a few REBOUND runs; a research-log note. Go/no-go for PRs 4–6. | 0.5 d |
+| 0 | **Sizing** (done) | `examples/tdv_sizing.py`: Holczer TDV stats per KOI (χ² about the mean, flags) plus forced-e amplitude for Kepler-88/396 from a few REBOUND runs; a research-log note. Go/no-go for PRs 4–6. | 0.5 d |
 | 1 | **Data** | `TransitTimes.tdv/sigma_tdv`, ECSV columns, `merge`, Holczer parsing with `f_TDV`/`Out`/`Over`; regenerate `examples/data/kepler88b.ecsv`, `kepler396{b,c}.ecsv` with TDV columns; tests 5. | 1 d |
 | 2 | **Simulator** | `transit_states` (REBOUND + TTVFast with δ₀ tilt), `simulation/duration.py`; tests 1–4. No behaviour change for existing users. | 1.5 d |
 | 3 | **Exact likelihood** | `TimingLikelihood(durations=…)`, `impact_b` (+ `impact_b_c`), TDV jitter, split χ² report; Kepler-88 refit with TDVs and the Kepler-396 profile with TDVs; research-log section. | 1.5 d + CPU |
@@ -415,8 +416,18 @@ nothing heavy while the current fits are running.
 | 6 | **Experiment** | Timing-only vs timing+TDV models on Kepler-88; SBC, widths, injection; README/research-log. | 1 d + training hours |
 
 PRs 1 and 2 can run in parallel; 3 needs both; 4 needs 2; 5 needs 4; 6 needs 5.
-If PR 0 or PR 3 shows no useful information for the catalog systems, stop after
-PR 3: the likelihood path alone still adds value for Kepler-88-like systems.
+**Go/no-go (from PR 0):**
+
+- **PRs 1–3: go, at low priority.** They are cheap and give a TDV consistency
+  check in exact fits (Kepler-88 now, and a test for missing physics such as
+  mutual inclination).
+- **PRs 4–6 (network): no-go for now.** The TDV signal scales with μ'/Δ. It is
+  detectable only for massive perturbers, where timing already pins the mass
+  (Kepler-88: ±20% from TDVs against ±1% from timing). In the degenerate
+  low-mass regime (Kepler-396) the predicted S/N is ≤ 0.4.
+- **What would reopen PRs 4–6:** running the sizing check over the section 16
+  catalog KOIs that have Holczer TDVs, and finding systems where the
+  solutions timing allows differ in predicted TDV amplitude by ≥ 3σ.
 
 **Later (not in this design):** mutual inclination (nodal precession changes
 b̄; needs real 3D tilts and R*/ρ*), umbra's own template-stretch TDVs for TESS,
@@ -434,20 +445,23 @@ with ρ* constrains e_b sin ω_b, which bears directly on the degeneracy).
    KOI's fixed-shape template, fitted together with time and depth (see §1).
    Still open: the exact `Out` code list (the CDS ReadMe was unreachable), and
    whether Holczer's TDV errors are realistic. They were never checked against
-   scatter; Kepler-396 c's χ² of 87 for 12 suggests they may be too small.
+   scatter.
 3. **Infer `impact_b` or fix it?** Inferring it is safer near b̄ ≈ 0.7, where
    the velocity and b terms cancel, but it adds one parameter.
 4. **How does TTVFast define its transit time and rsky** with the δ₀ tilt?
    Verify against REBOUND (PR 2 test 3) before trusting rsky/sin δ₀.
-5. **Is Kepler-88 b's TDV excess all forced-eccentricity signal,** or partly
-   underestimated errors? The PR 3 fit answers this; keep a TDV jitter term.
+5. **Is Kepler-88 b's TDV signal all forced eccentricity?** The amplitude
+   matches (0.020 observed vs 0.021 predicted). The PR 3 fit checks the phase
+   and χ²_tdv; keep a TDV jitter term.
 
 ### Risks
 
-- **The signal is too small where we most want it** (Kepler-396). Mitigation:
-  PR 0 and PR 3 before any network work; Kepler-88 as the first target.
+- **The signal is too small where we most want it.** This is now confirmed
+  for Kepler-396. TDVs scale with μ'/Δ, so they are large only where TTVs are
+  large and timing already constrains the masses. Mitigation: the go/no-go
+  below.
 - **Model misspecification:** mutual inclination or a third planet produce
-  TDVs the coplanar model cannot (Kepler-396 c's 87/12). Fitting them with
+  TDVs the coplanar model cannot. Fitting them with
   velocity TDVs alone could bias masses upward. Mitigation: TDV jitter, a
   residual periodogram on TDVs, report χ²_tdv separately, and never let TDVs
   silently override timing.
