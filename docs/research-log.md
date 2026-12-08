@@ -23,6 +23,8 @@ The full record of what was tried, what worked and what did not, in order. Each 
 - [17. Trusting the simulator: the analytic TTV formula](#17-trusting-the-simulator-the-analytic-ttv-formula)
 - [18. Simulated test catalog: scoring umbra where the answer is known](#18-simulated-test-catalog-scoring-umbra-where-the-answer-is-known)
 - [19. Kepler-396: degeneracy or worse fit? Mass profile and nested sampling](#19-kepler-396-degeneracy-or-worse-fit-mass-profile-and-nested-sampling)
+- [20. Kepler-396: a third planet](#20-kepler-396-a-third-planet)
+- [21. Transit durations: is there enough signal?](#21-transit-durations-is-there-enough-signal)
 
 ## Real data: Kepler-88
 
@@ -1066,6 +1068,58 @@ Kepler + TESS fit (149 → 139). The numbers above are not rerun; the
 
 ![Profile over d's period, Kepler + TESS times](images/benchmarks/kepler396_period_d_profile_tess.png)
 
+### 21. Transit durations: is there enough signal?
+
+```bash
+uv run python examples/tdv_sizing.py --results examples/data/tdv_sizing.json
+```
+
+Timing leaves Kepler-396's masses degenerate with eccentricity (sections 14
+and 19). Transit durations might help. Near resonance, each planet's
+eccentricity has a forced part that oscillates on the TTV super-period, with
+size ≈ μ'/Δ. The duration follows the sky speed at transit, so it oscillates
+too. The free eccentricity, which timing trades against mass, changes only
+slowly. The design for using durations is `docs/design/tdv.md`. This check
+asks first whether the signal is big enough, using no training: a few seconds
+of one core.
+
+- **Observed:** Holczer et al. (2016) give a fractional duration change (TDV)
+  per transit for KOIs with S/N > 10. For each planet: χ² about the mean, and
+  the amplitude of a sinusoid at the TTV super-period. Rows flagged
+  `f_TDV = *`, `Out ≠ 0` or `Over = 1` are dropped.
+- **Predicted:** short REBOUND runs over the Kepler baseline give the sky
+  speed at each transit, so TDV = (1/v) / mean(1/v) − 1 (impact parameter 0).
+  The same sinusoid fit is applied. Pericentres are varied over 4 values.
+
+| Planet | TDVs | χ² / dof | Observed amplitude | Predicted amplitude |
+|---|---|---|---|---|
+| Kepler-88 b | 119 | 255 / 118 | 0.0196 ± 0.0031 | 0.021 at the MCMC solution; 0.013 at half m_c |
+| Kepler-396 b | 29 | 37 / 28 | 0.005 ± 0.006 | 0.0002 (valley, 3 / 2.4 M⊕) to 0.0015 (published, 75.5 / 17.9 M⊕) |
+| Kepler-396 c | 12 | 19 / 11 | 0.009 ± 0.003 | 0.0001 (valley) to 0.0013 (published) |
+
+**What this shows:**
+
+- **Kepler-88 b's durations vary, and the timing solution predicts them.**
+  The 6σ amplitude matches the MCMC solution's 0.021 without any fitting.
+  It is a check that the TTV model is physically right, beyond the times
+  themselves.
+- **The free eccentricity hardly changes the signal.** At the same masses,
+  circular and eccentric orbits give the same amplitude (Kepler-396 valley:
+  0.00020 vs 0.00021). That is why durations could break the degeneracy in
+  principle.
+- **For Kepler-396 the signal is far too small.** Every solution, from the
+  valley to the published masses, predicts S/N ≤ 0.4. Kepler durations
+  cannot choose between them.
+- **The general limit:** the signal grows with μ'/Δ, so it is large only when
+  TTVs are large, which is when timing already pins the masses. Kepler-88's
+  TDVs alone would give m_c to ~±20%, while timing gives ±1%.
+
+**Decision:** the exact-likelihood option (design PRs 1–3) is still worth
+doing as a consistency check. Feeding durations to the network (PRs 4–6) is
+on hold, unless the same check over the catalog KOIs with Holczer TDVs
+(section 16) finds systems where the solutions timing allows differ by ≥ 3σ
+in predicted TDV.
+
 ## Milestones
 
 
@@ -1118,3 +1172,5 @@ Kepler + TESS fit (149 → 139). The numbers above are not rerun; the
   checkout (built-in default config, `umbra --version`); CI builds the wheel and runs it.
 - ✅ **Checkpoint/resume** for training (`umbra train --resume`), tested to
   reproduce uninterrupted runs exactly.
+- ✅ **Transit-duration sizing** (section 21): Kepler-88 b's TDVs match the timing
+  solution; Kepler-396's are far too small, so the network does not get durations for now.
