@@ -1,6 +1,6 @@
 # Design: transit duration variations (TDVs) as a network input
 
-Status: design only, nothing implemented. Roadmap science item 1.
+Status: PRs 0–2 done (sizing, data, simulator); PR 3 next. Roadmap science item 1.
 
 ## Why
 
@@ -13,7 +13,9 @@ m_b ≈ m_c valley). Transit *durations* see a different combination:
 - The free eccentricity precesses slowly. Over the Kepler baseline it is
   nearly constant and goes into the mean duration, which we subtract.
 - The **forced** eccentricity oscillates on the TTV super-period. Its size is
-  roughly δe ≈ μ' |f| / |Δ| (Lithwick, Xie & Wu 2012), where μ' is the
+  roughly δe ≈ μ' |f| / (j |Δ|) for a j:j−1 pair (Lithwick, Xie & Wu 2012;
+  N-body TDV amplitudes are 1.2× this for the inner and ~0.8× for the outer
+  planet near 2:1, PR 2 test 4), where μ' is the
   perturber's mass ratio, f the resonance coefficient (≈ 1.19 for the inner
   planet of a 2:1 pair, ≈ 0.43 for the outer one) and Δ the distance from
   resonance. It does **not** depend on the free eccentricity.
@@ -187,6 +189,12 @@ tdv_n = s_n / mean_w(s) − 1          # template ≈ fit to all transits
   of a limb-darkened, 30-min-averaged transit (as Holczer's template is). If
   they differ by more than 10% of the TDV, use a small table of dS/db over
   (b̄, p) from that fit instead. It is cheap and computed once.
+  **PR 2 result** (quadratic limb darkening u = 0.4, 0.25, ~3 h transit,
+  30-min binning, free depth): d ln S/d ln b from the chord formula is within
+  10% of the fit for b̄ ≤ 0.7 (2–9%, i.e. ≤ 2% of the TDV for b̄ ≤ 0.5), but
+  10% (p = 0.03) to 26% (p = 0.08) too large at b̄ = 0.85. So the chord S is
+  kept for b̄ ≲ 0.75; if PR 3 lets `impact_b` go higher (check Kepler-88 b's
+  b̄), it needs the dS/db table first.
 - **Template reference:** Holczer's template is the fit to all folded
   transits, so the TDVs are relative to roughly the weighted mean. The model
   divides by the weighted mean stretch, and the likelihood removes a constant
@@ -222,7 +230,7 @@ def transit_states(self, system, span_days, planet=0) -> TransitStates: ...
 - **TTVFast:** `_ttvfast` already returns `rsky` and `vsky` per transit, and
   `TTVFastSimulator` currently throws them away (`planet_idx, _, times, _, _`).
   In edge-on geometry rsky ≈ 0, so rotate the initial cartesian state by a fixed
-  small angle δ₀ (e.g. 0.01 rad) about the sky axis. Then r_n = rsky_n / sin δ₀
+  small angle δ₀ (1e-3 rad) about the sky axis. Then r_n = rsky_n / sin δ₀
   exactly, and the TTVs change by O(δ₀²). We must check that TTVFast's transit
   time (minimum sky separation) still matches REBOUND's (y = 0) to well below a
   second (a test in PR 2).
@@ -409,7 +417,7 @@ nothing heavy while the current fits are running.
 |---|---|---|---|
 | 0 | **Sizing** (done) | `examples/tdv_sizing.py`: Holczer TDV stats per KOI (χ² about the mean, flags) plus forced-e amplitude for Kepler-88/396 from a few REBOUND runs; a research-log note. Go/no-go for PRs 4–6. | 0.5 d |
 | 1 | **Data** (done) | `TransitTimes.tdv/sigma_tdv`, ECSV columns, `merge`, Holczer parsing with `f_TDV`/`Out`/`Over`; TDV columns added to `examples/data/kepler88b.ecsv`, `kepler396{b,c}.ecsv` and the `_kepler_tess` files by `examples/tdv_columns.py` (rows and metadata kept, so b's epoch 19 stays dropped); tests 5. | 1 d |
-| 2 | **Simulator** | `transit_states` (REBOUND + TTVFast with δ₀ tilt), `simulation/duration.py`; tests 1–4. No behaviour change for existing users. | 1.5 d |
+| 2 | **Simulator** (done) | `transit_states` (REBOUND + TTVFast with δ₀ tilt), `simulation/duration.py`; tests 1–4. No behaviour change for existing users. | 1.5 d |
 | 3 | **Exact likelihood** | `TimingLikelihood(durations=…)`, `impact_b` (+ `impact_b_c`), TDV jitter, split χ² report; Kepler-88 refit with TDVs and the Kepler-396 profile with TDVs; research-log section. | 1.5 d + CPU |
 | 4 | **Observation + features** | Noise model (joint σ draws, missing, series dropout, jitter), `FeatureLayout` v2, ragged dataset v2 with backward-compatible load; tests 6 (features). | 1.5 d |
 | 5 | **Network** | Layout-aware embeddings, layout saved in `TrainedPosterior`, `apply`/CLI/config, `impact_b` in θ via name-based splitting; tests 6 (embeddings). | 1 d |
@@ -448,8 +456,13 @@ with ρ* constrains e_b sin ω_b, which bears directly on the degeneracy).
    scatter.
 3. **Infer `impact_b` or fix it?** Inferring it is safer near b̄ ≈ 0.7, where
    the velocity and b terms cancel, but it adds one parameter.
-4. **How does TTVFast define its transit time and rsky** with the δ₀ tilt?
-   Verify against REBOUND (PR 2 test 3) before trusting rsky/sin δ₀.
+4. ~~How does TTVFast define its transit time and rsky?~~ **Settled (PR 2):**
+   mid-transit is the minimum astrocentric sky separation (x·ẋ + y·ẏ = 0,
+   z > 0), found with a two-body drift from the neighbouring steps;
+   rsky = √(x² + y²), vsky = √(ẋ² + ẏ²) there. With the tilt this differs
+   from REBOUND's y = 0 crossing by ≈ e P δ₀²/(2π): 0.01 s at δ₀ = 1e-3, so
+   `transit_times` stays untilted and the two agree to < 1 s. rsky/sin δ₀
+   matches REBOUND's r to ~3e-7 and the TDVs to < 1e-6.
 5. **Is Kepler-88 b's TDV signal all forced eccentricity?** The amplitude
    matches (0.020 observed vs 0.021 predicted). The PR 3 fit checks the phase
    and χ²_tdv; keep a TDV jitter term.
