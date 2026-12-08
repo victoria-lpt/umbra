@@ -3,12 +3,16 @@
 `TransitTimeSimulator` is the interface; `ReboundSimulator` is the reference
 implementation. A faster backend (e.g. TTVFast) can be added behind the same
 interface without touching the inference code.
+
+`TransitStateSimulator` adds `transit_states`: the mid-transit times plus the
+star-planet distance and sky-plane speed at each transit, the inputs of the
+duration model (`umbra.simulation.duration`, design docs/design/tdv.md §2).
 """
 
 from __future__ import annotations
 
 import itertools
-from typing import Protocol
+from typing import NamedTuple, Protocol
 
 import astropy.units as u
 import numpy as np
@@ -29,6 +33,30 @@ class TransitTimeSimulator(Protocol):
     ) -> FloatArray:
         """Mid-transit times (days from t=0) of planets[planet] over [0, span_days]."""
         ...
+
+
+class TransitStates(NamedTuple):
+    """Per-transit state of one planet, in the edge-on frame of the simulators."""
+
+    times: FloatArray  # days from t=0
+    r: FloatArray  # AU, star-planet distance at mid-transit
+    v_sky: FloatArray  # AU/day, sky-plane speed relative to the star at mid-transit
+
+
+class TransitStateSimulator(TransitTimeSimulator, Protocol):
+    def transit_states(
+        self, system: PlanetarySystem, span_days: float, planet: int = 0
+    ) -> TransitStates:
+        """Times, distances and sky speeds of planets[planet] over [0, span_days]."""
+        ...
+
+
+def _check_count(n_found: int, span_days: float, period_days: float) -> None:
+    expected = span_days / period_days
+    if abs(n_found - expected) > 0.05 * expected + 2:
+        raise UnstableSystemError(
+            f"found {n_found} transits, expected ~{expected:.0f}; orbit likely unstable"
+        )
 
 
 def is_hill_stable(system: PlanetarySystem) -> bool:
@@ -83,6 +111,18 @@ class ReboundSimulator:
     def transit_times(
         self, system: PlanetarySystem, span_days: float, planet: int = 0
     ) -> FloatArray:
+        return self.transit_states(system, span_days, planet).times
+
+    def transit_states(
+        self, system: PlanetarySystem, span_days: float, planet: int = 0
+    ) -> TransitStates:
+        """Transit times plus |r| and the sky speed sqrt(vy^2 + vz^2), relative to the star.
+
+        Inclining a coplanar system to the sky is a rigid rotation about the
+        sky-plane y axis (design §2): the dynamics and the y = 0 transit
+        condition do not change, so neither do the times. The impact parameter
+        then scales with r, which is why r is reported.
+        """
         if not is_hill_stable(system):
             raise UnstableSystemError("fails Hill stability criterion")
 
@@ -91,6 +131,8 @@ class ReboundSimulator:
         period = system.planets[planet].period_days
         dt = period / self.steps_per_orbit
         times: list[float] = []
+        dist: list[float] = []
+        speed: list[float] = []
 
         def rel_y() -> float:
             return float(body.y - star.y)
@@ -106,14 +148,17 @@ class ReboundSimulator:
                         break
                 if 0.0 <= sim.t <= span_days:
                     times.append(float(sim.t))
+                    dx, dy, dz = body.x - star.x, body.y - star.y, body.z - star.z
+                    dist.append(float(np.sqrt(dx * dx + dy * dy + dz * dz)))
+                    speed.append(float(np.hypot(body.vy - star.vy, body.vz - star.vz)))
                 sim.integrate(sim.t + dt / 2)  # move past this crossing
 
-        expected = span_days / period
-        if abs(len(times) - expected) > 0.05 * expected + 2:
-            raise UnstableSystemError(
-                f"found {len(times)} transits, expected ~{expected:.0f}; orbit likely unstable"
-            )
-        return np.asarray(times, dtype=np.float64)
+        _check_count(len(times), span_days, period)
+        return TransitStates(
+            np.asarray(times, dtype=np.float64),
+            np.asarray(dist, dtype=np.float64),
+            np.asarray(speed, dtype=np.float64),
+        )
 
 
 class TTVFastSimulator:
@@ -135,36 +180,63 @@ class TTVFastSimulator:
     rotation, maps one onto the other.
     """
 
-    def __init__(self, steps_per_orbit: int = 120) -> None:
+    def __init__(self, steps_per_orbit: int = 120, tilt_rad: float = 1e-3) -> None:
         self.steps_per_orbit = steps_per_orbit
+        self.tilt_rad = tilt_rad
 
-    def transit_times(
-        self, system: PlanetarySystem, span_days: float, planet: int = 0
-    ) -> FloatArray:
+    def _run(
+        self, system: PlanetarySystem, span_days: float, planet: int, tilt: float
+    ) -> TransitStates:
+        """One TTVFast run; the initial state is tilted by `tilt` rad about the sky y axis."""
         from ttvfast._ttvfast import _ttvfast  # deferred: optional dependency ([fast] extra)
 
         if not is_hill_stable(system):
             raise UnstableSystemError("fails Hill stability criterion")
         sim = ReboundSimulator()._build(system)
         star = sim.particles[0]
+        c, s = np.cos(tilt), np.sin(tilt)
         params: list[float] = [float(sim.G), system.star.mass_msun]
         for p in sim.particles[1:]:
-            rel = (p.x - star.x, p.y - star.y, p.z - star.z)
-            vel = (p.vx - star.vx, p.vy - star.vy, p.vz - star.vz)
-            params += [float(p.m), rel[1], rel[2], rel[0], vel[1], vel[2], vel[0]]
+            x, y, z = p.x - star.x, p.y - star.y, p.z - star.z
+            vx, vy, vz = p.vx - star.vx, p.vy - star.vy, p.vz - star.vz
+            # Rotation about the (REBOUND) y axis; tilt = 0 is the identity.
+            x, z = c * x + s * z, -s * x + c * z
+            vx, vz = c * vx + s * vz, -s * vx + c * vz
+            params += [float(p.m), y, z, x, vy, vz, vx]
         dt = system.transiting.period_days / self.steps_per_orbit
         n_planets = len(system.planets)
         positions, _ = _ttvfast(params, dt, 0.0, span_days, n_planets, 2, 0, None)
-        planet_idx, _, times, _, _ = (np.asarray(a) for a in positions)
-        out: FloatArray = np.sort(times[(planet_idx == planet) & (times > -1.0)].astype(np.float64))
-        out = out[out <= span_days]
-        expected = span_days / system.planets[planet].period_days
-        if abs(len(out) - expected) > 0.05 * expected + 2:
-            raise UnstableSystemError(f"found {len(out)} transits, expected ~{expected:.0f}")
+        planet_idx, _, times, rsky, vsky = (np.asarray(a, dtype=np.float64) for a in positions)
+        keep = (planet_idx == planet) & (times > -1.0) & (times <= span_days)
+        order = np.argsort(times[keep])
+        out = TransitStates(times[keep][order], rsky[keep][order], vsky[keep][order])
+        _check_count(len(out.times), span_days, system.planets[planet].period_days)
         return out
 
+    def transit_times(
+        self, system: PlanetarySystem, span_days: float, planet: int = 0
+    ) -> FloatArray:
+        return self._run(system, span_days, planet, tilt=0.0).times
 
-def make_simulator(backend: str) -> TransitTimeSimulator:
+    def transit_states(
+        self, system: PlanetarySystem, span_days: float, planet: int = 0
+    ) -> TransitStates:
+        """Transit times, r and sky speed from TTVFast's rsky/vsky with a small tilt.
+
+        TTVFast defines mid-transit as the minimum of the astrocentric sky
+        separation (x*vx + y*vy = 0 in its frame, observer along +z) and
+        reports rsky = sqrt(x^2 + y^2) and vsky = sqrt(vx^2 + vy^2) there. In
+        the edge-on frame rsky is ~0, so the initial state is rotated by
+        `tilt_rad` about the sky axis: then rsky = r sin(tilt) up to a relative
+        O(e^2 tilt^2), and the times move by ~e P tilt^2 / (2 pi) (0.01 s for
+        e = 0.1, P = 10 d and the default 1e-3 rad), so `transit_times` and
+        `transit_states` agree to well below a second.
+        """
+        st = self._run(system, span_days, planet, tilt=self.tilt_rad)
+        return TransitStates(st.times, st.r / np.sin(self.tilt_rad), st.v_sky)
+
+
+def make_simulator(backend: str) -> TransitStateSimulator:
     if backend == "rebound":
         return ReboundSimulator()
     if backend == "ttvfast":
