@@ -917,6 +917,27 @@ log Z = −54.4 ± 0.2; best χ² 45.3.
 - These are the two-planet model's numbers with 4.9 min of jitter. A third
   planet (next section) changes the picture.
 
+**MCMC cross-check** (`examples/mcmc_from_check.py`, 64 walkers × 120k steps,
+8 h, `configs/benchmarks.yaml`, same 4.9 min jitter). Run long enough, an
+ensemble MCMC started at the joint fit converges: with the first 60k steps
+discarded, the chain is more than 50 autocorrelation times long for every
+parameter (τ up to 1,570 steps).
+
+| Two planets, Kepler times | MCMC: median (68%) | Nested sampling: median (68%) |
+|---|---|---|
+| m_b [M⊕] | 2.7 (2.4–3.1) | 3.0 (2.6–3.4) |
+| m_c [M⊕] | 2.2 (2.0–2.5) | 2.4 (2.1–2.7) |
+| e_b | 0.18 (0.15–0.19) | 0.15 (0.14–0.17) |
+| e_c | 0.11 (0.10–0.13) | 0.08 (0.06–0.09) |
+
+The two methods agree within about 1σ and find the same single, compact
+region. The MCMC sits slightly lower in mass and higher in eccentricity, along
+the trade-off. Its prior caps e_b at 0.2 (nested sampling: 0.4), which trims
+the upper tail of e_b a little; nested sampling's 97.5% limit is 0.20, so the
+cap matters little.
+
+![MCMC posterior of the masses, c's period and eccentricity](images/benchmarks/kepler396_joint_mcmc_long.png)
+
 **Where the published masses come from** (`examples/kepler396_oc_diagnostic.py`):
 
 - **Xie (2014) did not fit the masses freely.** The 75.5 / 17.9 M⊕ are "nominal"
@@ -1028,6 +1049,14 @@ Kepler-only solutions.
   down. Several d periods fit similarly well, with b from ~6 to ~25 M⊕. Yeh's
   144 d is not reproduced here; different TESS times or errors may explain it.
   A posterior (nested sampling, 13 parameters) is the next step.
+
+**Data fix: b's epoch 19 dropped.** Holczer et al. flag this transit as
+overlapping a transit of c (`Over = 1`, `Out = 56`), and its 0.7 min error is
+much smaller than the ~2 min of its neighbours. It was in every Kepler-396 fit
+above (sections 14, 19 and 20). It is now removed from `kepler396b.ecsv` and
+`kepler396b_kepler_tess.ecsv`, and is worth about 10 in χ² at the best
+Kepler + TESS fit (149 → 139). The numbers above are not rerun; the
+13-parameter nested sampling uses the cleaned data.
 
 ![Three-planet fit, Kepler times only](images/benchmarks/kepler396_three_planet.png)
 

@@ -10,6 +10,8 @@
 # - {koi: '2672.02'}
 # - {source: Holczer et al. 2016}
 # - {stellar_mass_msun: '0.85'}
+# - {dropped: 'epoch 19: Holczer flags it Out=56, Over=1 (overlaps a transit of c); its 0.7 min error is suspect next to ~2 min for its
+#     neighbours'}
 # schema: astropy-2.0
 epoch time_bjd_tdb sigma mission
 0 2454995.5049197776 2.0 kepler
@@ -28,7 +30,6 @@ epoch time_bjd_tdb sigma mission
 16 2455683.365142 2.0 kepler
 17 2455726.355076889 2.0 kepler
 18 2455769.3468183335 2.0 kepler
-19 2455812.336677833 0.7 kepler
 20 2455855.3348845555 2.0 kepler
 21 2455898.3314871113 2.0 kepler
 22 2455941.3205896667 2.0 kepler
