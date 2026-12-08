@@ -21,6 +21,28 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+class ThirdPlanetPrior(_Strict):
+    """A second, non-transiting companion d, exterior to c (exact-likelihood fits).
+
+    period_ratio is P_d / P_b. d is coplanar with b and c; it need not transit.
+    """
+
+    log10_mass_earth: Range
+    period_ratio: Range
+    eccentricity: Range
+
+    @model_validator(mode="after")
+    def _check_bounds(self) -> ThirdPlanetPrior:
+        for name, (lo, hi) in self.model_dump().items():
+            if lo >= hi:
+                raise ValueError(f"third_planet '{name}': low ({lo}) must be < high ({hi})")
+        if self.period_ratio[0] <= 1.0:
+            raise ValueError("third_planet period_ratio lower bound must be > 1")
+        if not (self.eccentricity[0] >= 0.0 and self.eccentricity[1] < 1.0):
+            raise ValueError("third_planet eccentricity bounds must lie in [0, 1)")
+        return self
+
+
 class PriorConfig(_Strict):
     log10_mass_earth: Range
     period_ratio: Range
@@ -30,11 +52,13 @@ class PriorConfig(_Strict):
     stellar_mass_msun: Range
     # Optional nuisance: eccentric transiting planet. None = circular (6 parameters).
     transiting_eccentricity: Range | None = None
+    # Optional second companion d, exterior to c. None = two planets.
+    third_planet: ThirdPlanetPrior | None = None
 
     @model_validator(mode="after")
     def _check_bounds(self) -> PriorConfig:
         for name, bounds in self.model_dump().items():
-            if bounds is None:
+            if bounds is None or name == "third_planet":  # validated by its own model
                 continue
             lo, hi = bounds
             if lo >= hi:

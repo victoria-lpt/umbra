@@ -69,11 +69,11 @@ def predictive_times(
             for _ in range(match_iterations):
                 window = times[times <= (match_until or t_end)]
                 p_sim = float(np.polyfit(np.arange(len(window)), window, 1)[0])
-                planets = list(system.planets)
                 scale = period_b / p_sim
-                planets[0] = replace(planets[0], period_days=planets[0].period_days * scale)
-                planets[1] = replace(planets[1], period_days=planets[1].period_days * scale)
-                system = replace(system, planets=tuple(planets))
+                planets = tuple(
+                    replace(pl, period_days=pl.period_days * scale) for pl in system.planets
+                )
+                system = replace(system, planets=planets)
                 times = simulator.transit_times(system, t_end - t_ref) + t_ref
             rows.append(times)
         except UnstableSystemError:

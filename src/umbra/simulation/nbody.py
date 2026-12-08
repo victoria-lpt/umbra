@@ -7,6 +7,7 @@ interface without touching the inference code.
 
 from __future__ import annotations
 
+import itertools
 from typing import Protocol
 
 import astropy.units as u
@@ -31,18 +32,25 @@ class TransitTimeSimulator(Protocol):
 
 
 def is_hill_stable(system: PlanetarySystem) -> bool:
-    """Cheap pre-filter: Gladman (1993) two-planet Hill criterion.
+    """Cheap pre-filter: Gladman (1993) Hill criterion for each neighbouring pair.
 
+    Planets must be listed in order of increasing period (b, c, then d).
     Uses apocentre/pericentre distances to be conservative for eccentric
     orbits. Not a guarantee of long-term stability; the integrator still checks.
     """
     star = system.star.mass_msun
-    a = [((p.period_days / 365.25) ** 2 * star) ** (1 / 3) for p in system.planets]
-    m = [p.mass_earth * EARTH_TO_SUN for p in system.planets]
-    inner_apo = a[0] * (1 + system.planets[0].eccentricity)
-    outer_peri = a[1] * (1 - system.planets[1].eccentricity)
-    mutual_hill = ((m[0] + m[1]) / (3 * star)) ** (1 / 3) * (a[0] + a[1]) / 2
-    return bool((outer_peri - inner_apo) > 2 * np.sqrt(3) * mutual_hill)
+    planets = system.planets
+    if any(o.period_days <= i.period_days for i, o in itertools.pairwise(planets)):
+        return False
+    a = [((p.period_days / 365.25) ** 2 * star) ** (1 / 3) for p in planets]
+    m = [p.mass_earth * EARTH_TO_SUN for p in planets]
+    for k in range(len(planets) - 1):
+        inner_apo = a[k] * (1 + planets[k].eccentricity)
+        outer_peri = a[k + 1] * (1 - planets[k + 1].eccentricity)
+        mutual_hill = ((m[k] + m[k + 1]) / (3 * star)) ** (1 / 3) * (a[k] + a[k + 1]) / 2
+        if (outer_peri - inner_apo) <= 2 * np.sqrt(3) * mutual_hill:
+            return False
+    return True
 
 
 class ReboundSimulator:
