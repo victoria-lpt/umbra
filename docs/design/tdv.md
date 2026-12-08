@@ -71,9 +71,42 @@ path (PR 3) before any network work.
    VizieR table umbra already reads (`J/ApJS/225/9/table3`), so no new download is
    needed. Columns: `TDV` is the fractional duration variation (dimensionless),
    with `e_TDV` and the flag `f_TDV`. `TPV`, `Out` and `Over` are also useful.
-   The TDV is measured against Holczer's template duration, so its weighted mean is
-   close to zero but not exactly (−0.002 for KOI-142.01). We treat that mean as
-   a nuisance and subtract it.
+   See "What Holczer's TDV measures" below.
+
+### What Holczer's TDV measures (open question 2, settled)
+
+From the paper (arXiv:1606.01744, sections II.2–II.5). The VizieR ReadMe could
+not be read: the CDS server returned 404 on 2026-12-08.
+
+- **Template:** all transits of a KOI are folded and fitted with one model.
+  This is a Mandel–Agol model with quadratic limb darkening for 2579 of 2599
+  KOIs (Legendre or Fermi-function shapes for the rest). The model is
+  averaged over the 30-min long-cadence exposure.
+- **Per transit:** first a grid search in time with duration and depth fixed.
+  Then a Nelder–Mead fit with **time, duration and depth free together**. The
+  template is rebuilt from the new times and the fit repeated (three
+  iterations).
+- **TDV** = the duration found for that transit, as a fractional change
+  relative to the **duration of the transit model** (the template), not to
+  the mean of the transits. Only the duration scale changes; the template's
+  shape (ingress fraction, limb darkening) stays fixed. In effect it is a
+  **stretch of the template's time axis**, TDV = stretch − 1. The paper does
+  not say whether the duration parameter is T14 or another duration, but for a
+  stretch of a fixed shape that does not matter.
+- **Errors:** from the inverted Hessian. If the Hessian is singular, the error
+  is set to the KOI's median error and flagged with `*` (that is `f_TDV`). The
+  paper checks timing errors against scatter, but not TDV errors.
+- **Coverage:** durations and depths only for KOIs with transit S/N > 10 and
+  duration > 1.5 h (779 KOIs, 64k transits after outlier and overlap
+  removal). All others have timing only, which matches the ~50% seen in the
+  cache.
+- **Flags:** `Over = 1` marks a transit within about two durations of another
+  planet's transit with a comparable signal. `Out` codes number the outlier
+  tests in the order the paper lists them. The text and table footnote
+  disagree on the count, so umbra treats any `Out ≠ 0` as an outlier.
+- The template is the fit to the folded transits, so the weighted mean TDV is
+  close to zero but not exactly (−0.002 for KOI-142.01). We treat it as a
+  nuisance and subtract it, in data and simulations alike.
 2. **umbra's own light-curve fits (later, mostly for TESS).** `measure_transit_time`
    already fits a `duration` per transit, but `MeasurementReport.to_transit_times`
    drops it, and its error is never computed (it would be `cov[2, 2]`). The free
@@ -131,19 +164,35 @@ mid-transit n:
 - v_n: the sky-plane speed (the velocity component perpendicular to the line of sight).
 
 A pure-numpy duration model (`simulation/duration.py`) then computes, for a mean
-impact parameter b̄ and radius ratio p:
+impact parameter b̄ and radius ratio p, the quantity Holczer measures: the
+**stretch** of a fixed-shape template that best matches each transit (§1):
 
 ```
-b_n   = b̄ · r_n / mean(r)                     # coplanar: b ∝ r at conjunction
-D_n   ∝ [√((1+p)² − b_n²) + √((1−p)² − b_n²)] / (2 v_n)   # mean of T14 and T23 ≈ template stretch
-tdv_n = D_n / mean_w(D) − 1
+b_n   = b̄ · r_n / mean(r)            # coplanar: b ∝ r at conjunction
+s_n   = S(b_n; b̄, p) · v̄ / v_n         # stretch vs the template at (b̄, v̄)
+tdv_n = s_n / mean_w(s) − 1          # template ≈ fit to all transits
 ```
+
+- **Velocity part, exact:** a change in sky speed only rescales the time axis,
+  so the shape is unchanged and the stretch is exactly v̄/v_n.
+- **Impact-parameter part, approximate:** changing b changes T14 and T23 by
+  different amounts, so the shape changes and no stretch fits it exactly.
+  S(b_n) is the best-fit stretch. Its first version is the mid-ingress to
+  mid-egress duration, [√((1+p)² − b²) + √((1−p)² − b²)] / 2, divided by its
+  value at b̄. PR 2 checks this against a numerical least-squares stretch fit
+  of a limb-darkened, 30-min-averaged transit (as Holczer's template is). If
+  they differ by more than 10% of the TDV, use a small table of dS/db over
+  (b̄, p) from that fit instead. It is cheap and computed once.
+- **Template reference:** Holczer's template is the fit to all folded
+  transits, so the TDVs are relative to roughly the weighted mean. The model
+  divides by the weighted mean stretch, and the likelihood removes a constant
+  offset as well (§4).
 
 R* cancels in the fraction, so no stellar radius is needed. Linearised:
 d ln D ≈ −δk · (1 − b̄²/((1+p)² − b̄²)), where δk = d(e sin ω) at transit. The b
 term works against the velocity term and cancels it near b̄ ≈ 0.7. So b̄
-matters, and it is a parameter (§3 and §4). Grazing transits (b_n > 1 − p)
-use the T14 term only. If b_n > 1 + p at any transit, the sample is rejected,
+matters, and it is a parameter (§3 and §4). For grazing transits (b_n > 1 − p),
+S uses the T14 term only. If b_n > 1 + p at any transit, the sample is rejected,
 because the planet would stop transiting.
 
 Mutual inclination (nodal precession, which changes b̄ itself) is out of scope;
@@ -302,7 +351,8 @@ c's TDVs, to see whether any cell's χ² changes.
 1. **Duration model:** circular edge-on orbit with b̄ = 0 gives tdv ≡ 0; one
    eccentric orbit agrees with the analytic D ∝ (1 + e sin ω)⁻¹ to 1e-6; the
    b-term linearisation matches; grazing transits are handled, and non-transits
-   are rejected.
+   are rejected. The approximate S(b) matches a numerical stretch fit of a
+   limb-darkened, 30-min-averaged template (the Holczer-style check, §2).
 2. **Zero-mass companion** gives tdv = 0 to numerical precision in both backends.
 3. **REBOUND vs TTVFast:** r_n and v_sky agree (TDV to < 1e-4) on the systems
    already used for the timing agreement test. TTVFast times with the δ₀ tilt
@@ -380,9 +430,11 @@ with ρ* constrains e_b sin ω_b, which bears directly on the degeneracy).
    PR #16. Should `holczer_from_table` drop every `Over = 1` row (and which
    `Out` codes) from O−C as well? That would change catalog-run inputs, so it
    needs its own PR and a re-check of section 16.
-2. **What exactly is Holczer's TDV?** Is it stretch relative to the template,
-   relative to the mean, or T14 versus T23? Read the paper before PR 1; the
-   duration model's "mean of T14 and T23" is a stand-in until then.
+2. ~~What exactly is Holczer's TDV?~~ **Settled:** a fractional stretch of the
+   KOI's fixed-shape template, fitted together with time and depth (see §1).
+   Still open: the exact `Out` code list (the CDS ReadMe was unreachable), and
+   whether Holczer's TDV errors are realistic. They were never checked against
+   scatter; Kepler-396 c's χ² of 87 for 12 suggests they may be too small.
 3. **Infer `impact_b` or fix it?** Inferring it is safer near b̄ ≈ 0.7, where
    the velocity and b terms cancel, but it adds one parameter.
 4. **How does TTVFast define its transit time and rsky** with the δ₀ tilt?
