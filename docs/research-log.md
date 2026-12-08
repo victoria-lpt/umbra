@@ -943,6 +943,100 @@ log Z = −54.4 ± 0.2; best χ² 45.3.
 
 ![Profile χ² over the two masses](images/benchmarks/kepler396_profile.png)
 
+### 20. Kepler-396: a third planet
+
+```bash
+uv run python examples/kepler396_three_planet.py
+uv run python examples/kepler396_period_d_profile.py
+uv run python examples/kepler396_tess_times.py
+uv run python examples/kepler396_three_planet.py \
+    --transits examples/data/kepler396b_kepler_tess.ecsv \
+    --companion examples/data/kepler396c_kepler_tess.ecsv \
+    --results examples/data/kepler396_three_planet_tess.json \
+    --plot docs/images/benchmarks/kepler396_three_planet_tess.png
+uv run python examples/kepler396_period_d_profile.py \
+    --config configs/kepler396_three_planet_wide.yaml \
+    --transits examples/data/kepler396b_kepler_tess.ecsv \
+    --companion examples/data/kepler396c_kepler_tess.ecsv \
+    --search examples/data/kepler396_three_planet_tess.json \
+    --periods $(seq 135 2.5 280) $(seq 140 0.5 150) $(seq 188 0.5 205) \
+    --label "Kepler + TESS times" \
+    --results examples/data/kepler396_period_d_profile_tess.json \
+    --plot docs/images/benchmarks/kepler396_period_d_profile_tess.png
+```
+
+Sections 14 and 19 left two loose ends. c's times needed ~5 min of extra error,
+and b's and c's masses sit on an m_b ≈ m_c valley far below the published
+values. Yeh et al. (2026, arXiv 2611.17667) propose a third, non-transiting
+planet d at 144 d (4–5 M⊕). umbra can now fit one: an optional `third_planet`
+block in the prior adds d's mass, period ratio P_d / P_b, eccentricity,
+pericentre and phase (5 parameters). d is coplanar and exterior to c, and does
+not need to transit. This is for exact-likelihood fits only; the network is
+still two-planet.
+
+**Kepler times only (quoted errors, no jitter):**
+
+| Model | χ² (b + c), 44 times | BIC | Masses b / c / d [M⊕] | P_d |
+|---|---|---|---|---|
+| Two planets | 615 (287 + 328) | 645 | 2.2 / 1.8 / – | – |
+| Three planets | 193 (121 + 72) | 242 | 1.9 / 2.6 / 3.2 | 151 d |
+
+- **d is strongly favoured:** ΔBIC = −403 (Yeh et al.: −483 with TESS).
+- **d's period is loose with Kepler alone.** The ten best fits of the first
+  search put it at 140–195 d. A profile over d's period
+  (`examples/kepler396_period_d_profile.py`: 108 fixed periods from 135 to
+  200 d, 12 parameters refit at each) is very jagged. Neighbouring periods
+  0.25 d apart can differ by hundreds in χ², so the surface has many narrow
+  local minima, and each point is only an upper bound. Its best point is
+  **157 d, χ² 131**, with heavier inner planets (b 17, c 6.9, d 4.6 M⊕).
+  Other dips: 142.25 d (177) and 151 d (193). At Yeh's 144 d it reaches only
+  285. With Kepler alone, d's period and the masses are not pinned down.
+- **Still not at the noise level.** The best three-planet fit needs 2.75 min of
+  jitter (two planets: 4.9 min).
+- **The masses are not settled either.** Near 151 d, b and c stay at 2–3 M⊕.
+  Near 157 d they rise to 17 / 7 M⊕. Yeh et al. find 9 / 4 with TESS.
+
+**The TESS times decide it.** Nine TESS transit times (b: sectors 14, 15, 41,
+74, 76; c: 15, 41, 54, 74; Jontof-Hutter et al. 2022 and Yeh et al. 2026)
+extend the baseline by ~10 years. Both Kepler-only fits predict b's TESS times
+to within about 1σ, but put c's **5–9 hours too early**. Jontof-Hutter et al.'s
+own Kepler-based prediction for c in sector 15 misses by the same 5.4 h. So the
+Kepler times alone don't pin down the system, and TESS rules out both
+Kepler-only solutions.
+
+**Kepler + TESS times (53 times, quoted errors, no jitter):**
+
+| Model | χ², 53 times | BIC | Masses b / c / d [M⊕] | P_d, e_d |
+|---|---|---|---|---|
+| Two planets | 2470 | 2502 | 1.7 / 1.4 / – | – |
+| Three planets | 149 | 201 | 6.1 / 4.1 / 6.2 | 196 d, 0.28 |
+| Yeh et al. (3pA2) | – | – | 9.2 / 4.2 / 4.5 | 144 d, 0.05 |
+
+- **Two planets cannot fit TESS** (χ² 2470); a third planet brings it to 149
+  (ΔBIC −2301). With 4.9 min jitter: 1053 against 20.
+- **In this best fit the masses move towards Yeh's.** c (4.1) matches; b (6.1)
+  is lower than 9.2. Both are far above the Kepler-only valley (2–3 M⊕).
+- **d's period is not Yeh's.** The best fit puts d at 196 d with e_d 0.28,
+  close to the prior's upper edge (P_d / P_b ≤ 4.6, i.e. ≤ 198 d).
+- **Profile over d's period with TESS times** (`configs/kepler396_three_planet_wide.yaml`,
+  P_d up to ~280 d; 103 periods from 135 to 280 d, finer near 144 and 196 d).
+  It is jagged again, and each point is an upper bound. Best points:
+  **157.5 d, χ² 156** (b 25, c 9.6, d 4.4 M⊕) and 197 d, χ² 169 (b 14, c 6.9,
+  d 7.5). At Yeh's 144 d: χ² 409 (Δχ² ≈ 250). Nothing beyond ~200 d does better.
+- **What this means:** TESS rules out two planets and the low Kepler-only
+  masses, but d's period and the masses of b and c are still not pinned
+  down. Several d periods fit similarly well, with b from ~6 to ~25 M⊕. Yeh's
+  144 d is not reproduced here; different TESS times or errors may explain it.
+  A posterior (nested sampling, 13 parameters) is the next step.
+
+![Three-planet fit, Kepler times only](images/benchmarks/kepler396_three_planet.png)
+
+![Profile over d's period, Kepler times only](images/benchmarks/kepler396_period_d_profile.png)
+
+![Three-planet fit, Kepler + TESS times](images/benchmarks/kepler396_three_planet_tess.png)
+
+![Profile over d's period, Kepler + TESS times](images/benchmarks/kepler396_period_d_profile_tess.png)
+
 ## Milestones
 
 

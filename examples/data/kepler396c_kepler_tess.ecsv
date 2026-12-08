@@ -1,0 +1,31 @@
+# %ECSV 1.0
+# ---
+# datatype:
+# - {name: epoch, datatype: int64}
+# - {name: time_bjd_tdb, unit: d, datatype: float64}
+# - {name: sigma, unit: min, datatype: float64}
+# - {name: mission, datatype: string}
+# meta: !!omap
+# - {planet: Kepler-396 c}
+# - {koi: '2672.01'}
+# - {source: 'Holczer et al. 2016 + TESS: Jontof-Hutter et al. 2022 (AJ 164, 42), Table 4; Yeh et al. 2026 (arXiv 2611.17667), Table 2'}
+# - {stellar_mass_msun: '0.85'}
+# schema: astropy-2.0
+epoch time_bjd_tdb sigma mission
+1 2455104.1747437776 0.8 kepler
+2 2455192.6808037222 0.8 kepler
+3 2455281.1899400554 0.8 kepler
+4 2455369.710840278 0.8 kepler
+5 2455458.2362266113 0.8 kepler
+6 2455546.7527587777 0.8 kepler
+8 2455723.800996722 0.9 kepler
+9 2455812.3271132223 0.7 kepler
+10 2455900.829103722 0.8 kepler
+11 2455989.3240039446 0.9 kepler
+13 2456166.307825222 0.9 kepler
+14 2456254.8033157224 0.8 kepler
+15 2456343.2962714997 0.8 kepler
+42 2458733.3103 9.216000000000001 tess
+50 2459441.273 11.376000000000001 tess
+54 2459795.3749 31.824 tess
+60 2460326.586 41.184 tess

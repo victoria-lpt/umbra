@@ -40,7 +40,7 @@ including why published period *ratios* differ by definition, are in the
 | Two N-body backends (REBOUND, TTVFast) | Agree to 10⁻⁴ s; match the analytic near-resonant TTV formula to ~10% |
 | 168 injected companions | When the verdict is **confirmed** it is right 9 times in 11; many strong signals stay **ambiguous** |
 | 84 Kepler TTV planets (Holczer, P = 10–30 d) | 5 confirmed, 78 ambiguous, 1 poor fit; the true neighbour's family is never excluded |
-| Kepler-396, Kepler-51 | **Poor fit**, correctly: two-planet models cannot explain them |
+| Kepler-396, Kepler-51 | **Poor fit**, correctly: two-planet models cannot explain them (a third planet fits Kepler-396, research log §20) |
 | TESS-only timing | Too noisy so far |
 
 Most real systems come out **ambiguous**. That is the honest answer when the timing
@@ -110,7 +110,10 @@ timing errors may be underestimated, and `--companion-times` if the companion al
 - Two planets, coplanar and edge-on. The transiting planet's mass (and, in some
   configs, eccentricity) are fitted nuisance parameters; its phase and mean period are
   matched to the data.
-- Additional bodies are not modelled: multi-planet systems tend to give *poor fit*.
+- The network does not model additional bodies: multi-planet systems tend to give
+  *poor fit*. Exact-likelihood fits can add a non-transiting third planet with the
+  optional `prior.third_planet` block (see `configs/kepler396_three_planet.yaml` and
+  [research log §20](docs/research-log.md)).
 - Each model is valid only inside its training prior (transiting period, stellar mass,
   number of transits); the app shows which models cover a given star.
 - Transit mid-times use a trapezoid model; fine for timing, not for depths.

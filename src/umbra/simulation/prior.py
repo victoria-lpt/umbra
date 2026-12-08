@@ -27,6 +27,14 @@ CORE_THETA_NAMES: tuple[str, ...] = (
     "log10_mass_b_earth",  # transiting planet mass (nuisance; rarely known without RVs)
 )
 ECC_B_NAMES: tuple[str, ...] = ("ecc_b", "omega_b")  # optional nuisance pair
+# Optional second companion d (exterior to c), for exact-likelihood fits.
+D_NAMES: tuple[str, ...] = (
+    "log10_mass_d_earth",
+    "period_ratio_d",  # P_d / P_b
+    "ecc_d",
+    "omega_d",
+    "mean_anomaly_d",
+)
 # Derived (not sampled): osculating period of the transiting planet relative to
 # its mean period measured from transit times. Inferred so that posterior draws
 # can be re-simulated exactly; real data only reveal the mean period.
@@ -71,6 +79,11 @@ class CompanionPrior:
             low += [cfg.transiting_eccentricity[0], 0.0]
             high += [cfg.transiting_eccentricity[1], TWO_PI]
             self.names = CORE_THETA_NAMES + ECC_B_NAMES
+        if cfg.third_planet is not None:
+            d = cfg.third_planet
+            low += [d.log10_mass_earth[0], d.period_ratio[0], d.eccentricity[0], 0.0, 0.0]
+            high += [d.log10_mass_earth[1], d.period_ratio[1], d.eccentricity[1], TWO_PI, TWO_PI]
+            self.names = self.names + D_NAMES
         self.sampled_names = self.names
         self.derived_bounds = DERIVED_BOUNDS
         # Full parameter vector the network learns = sampled + derived.
@@ -104,15 +117,21 @@ def mean_anomaly_at_transit(ecc: float, omega: float) -> float:
 
 
 def to_system(theta: FloatArray, context: FloatArray, phase_b: float = 0.0) -> PlanetarySystem:
-    """Map *sampled* (theta, context) to a physical two-planet system.
+    """Map *sampled* (theta, context) to a physical two- or three-planet system.
 
     context[0] is the osculating period used by the N-body code. phase_b is
     the transiting planet's mean anomaly elapsed since mid-transit at t=0
     (0 = transiting at t=0), for any eccentricity. theta may carry the optional
-    (ecc_b, omega_b) pair.
+    (ecc_b, omega_b) pair and, last, the optional D_NAMES block for a second
+    companion d (planets[2]). The layout follows from the length: 6 core,
+    8 with (ecc_b, omega_b), 11 or 13 with d.
     """
+    n = len(theta)
+    if n not in (6, 8, 11, 13):
+        raise ValueError(f"theta has {n} sampled parameters; expected 6, 8, 11 or 13")
     log_mc, p_ratio, ecc_c, omega_c, mean_c, log_mb = theta[:6]
-    ecc_b, omega_b = (float(theta[6]), float(theta[7])) if len(theta) >= 8 else (0.0, 0.0)
+    has_ecc_b = n in (8, 13)
+    ecc_b, omega_b = (float(theta[6]), float(theta[7])) if has_ecc_b else (0.0, 0.0)
     period_b, m_star = context
     transiting = PlanetParams(
         mass_earth=float(10**log_mb),
@@ -128,9 +147,19 @@ def to_system(theta: FloatArray, context: FloatArray, phase_b: float = 0.0) -> P
         omega=float(omega_c),
         mean_anomaly=float(mean_c),
     )
-    return PlanetarySystem(
-        star=StarParams(mass_msun=float(m_star)), planets=(transiting, companion)
-    )
+    planets: tuple[PlanetParams, ...] = (transiting, companion)
+    if n in (11, 13):
+        log_md, p_ratio_d, ecc_d, omega_d, mean_d = theta[-5:]
+        planets += (
+            PlanetParams(
+                mass_earth=float(10**log_md),
+                period_days=float(period_b * p_ratio_d),
+                eccentricity=float(ecc_d),
+                omega=float(omega_d),
+                mean_anomaly=float(mean_d),
+            ),
+        )
+    return PlanetarySystem(star=StarParams(mass_msun=float(m_star)), planets=planets)
 
 
 def system_from_posterior(

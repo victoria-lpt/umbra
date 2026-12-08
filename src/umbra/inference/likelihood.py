@@ -39,7 +39,7 @@ from umbra.simulation.nbody import TransitTimeSimulator, UnstableSystemError
 from umbra.simulation.prior import DERIVED_NAMES, system_from_posterior
 from umbra.timing.ephemeris import fit_linear_ephemeris
 
-ANGLE_NAMES = ("omega_c", "mean_anomaly_c", "omega_b")
+ANGLE_NAMES = ("omega_c", "mean_anomaly_c", "omega_b", "omega_d", "mean_anomaly_d")
 # Low-order resonances whose TTV super-periods match Kepler-88's (~670 d).
 RESONANCES: dict[str, float] = {"2:1": 2.0, "5:2": 2.5, "3:1": 3.0}
 

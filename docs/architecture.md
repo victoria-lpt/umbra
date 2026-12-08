@@ -108,6 +108,20 @@ results disagree with simulations.
 | `ecc_b`, `omega_b` | transiting planet orbit (optional nuisance: `prior.transiting_eccentricity`) |
 | `period_b_offset` | osculating / mean period − 1 of the transiting planet (derived, inferred) |
 
+Exact-likelihood fits (not the network) can add a second, non-transiting
+companion d exterior to c with an optional `prior.third_planet` block
+(`log10_mass_earth`, `period_ratio` = P_d / P_b, `eccentricity`; see
+`configs/kepler396_three_planet.yaml`). It appends five parameters before
+`period_b_offset`:
+
+| θ (exact fits only) | Meaning |
+|---|---|
+| `log10_mass_d_earth` | third planet mass (Earth masses, log10) |
+| `period_ratio_d` | P_d / P_transiting (must be > P_c / P_b) |
+| `ecc_d`, `omega_d`, `mean_anomaly_d` | third planet orbit shape and phase |
+
+d is coplanar and need not transit; the Hill check covers every neighbouring pair.
+
 Context (observed, fed to the network as part of x): the transiting planet's
 **mean** period fitted to the transit times, and stellar mass. Simulations use
 the same observable (not the N-body input period), so real and simulated inputs
