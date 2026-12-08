@@ -5,23 +5,28 @@
 # - {name: time_bjd_tdb, unit: d, datatype: float64}
 # - {name: sigma, unit: min, datatype: float64}
 # - {name: mission, datatype: string}
+# - {name: tdv, datatype: float64}
+# - {name: sigma_tdv, datatype: float64}
 # meta: !!omap
 # - {planet: Kepler-396 c}
 # - {koi: '2672.01'}
 # - {source: Holczer et al. 2016}
 # - {stellar_mass_msun: '0.85'}
+# - {tdv_source: holczer2016}
+# - {tdv_definition: 'Holczer et al. 2016 TDV of KOI 2672.01: fractional stretch of the KOI''s transit template; NaN = no usable TDV (none
+#     fitted, f_TDV=*, Out!=0 or Over!=0)'}
 # schema: astropy-2.0
-epoch time_bjd_tdb sigma mission
-1 2455104.1747437776 0.8 kepler
-2 2455192.6808037222 0.8 kepler
-3 2455281.1899400554 0.8 kepler
-4 2455369.710840278 0.8 kepler
-5 2455458.2362266113 0.8 kepler
-6 2455546.7527587777 0.8 kepler
-8 2455723.800996722 0.9 kepler
-9 2455812.3271132223 0.7 kepler
-10 2455900.829103722 0.8 kepler
-11 2455989.3240039446 0.9 kepler
-13 2456166.307825222 0.9 kepler
-14 2456254.8033157224 0.8 kepler
-15 2456343.2962714997 0.8 kepler
+epoch time_bjd_tdb sigma mission tdv sigma_tdv
+1 2455104.1747437776 0.8 kepler 0.0104 0.0044
+2 2455192.6808037222 0.8 kepler 0.0006 0.0041
+3 2455281.1899400554 0.8 kepler 0.0071 0.0046
+4 2455369.710840278 0.8 kepler 0.0011 0.0046
+5 2455458.2362266113 0.8 kepler -0.0052 0.0045
+6 2455546.7527587777 0.8 kepler -0.0026 0.0044
+8 2455723.800996722 0.9 kepler -0.007 0.0056
+9 2455812.3271132223 0.7 kepler nan nan
+10 2455900.829103722 0.8 kepler 0.0051 0.0046
+11 2455989.3240039446 0.9 kepler -0.0001 0.0051
+13 2456166.307825222 0.9 kepler 0.0156 0.005
+14 2456254.8033157224 0.8 kepler 0.0008 0.0046
+15 2456343.2962714997 0.8 kepler 0.0015 0.0042

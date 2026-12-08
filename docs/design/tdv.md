@@ -408,7 +408,7 @@ nothing heavy while the current fits are running.
 | # | PR | Content | Effort |
 |---|---|---|---|
 | 0 | **Sizing** (done) | `examples/tdv_sizing.py`: Holczer TDV stats per KOI (χ² about the mean, flags) plus forced-e amplitude for Kepler-88/396 from a few REBOUND runs; a research-log note. Go/no-go for PRs 4–6. | 0.5 d |
-| 1 | **Data** | `TransitTimes.tdv/sigma_tdv`, ECSV columns, `merge`, Holczer parsing with `f_TDV`/`Out`/`Over`; regenerate `examples/data/kepler88b.ecsv`, `kepler396{b,c}.ecsv` with TDV columns; tests 5. | 1 d |
+| 1 | **Data** (done) | `TransitTimes.tdv/sigma_tdv`, ECSV columns, `merge`, Holczer parsing with `f_TDV`/`Out`/`Over`; TDV columns added to `examples/data/kepler88b.ecsv`, `kepler396{b,c}.ecsv` and the `_kepler_tess` files by `examples/tdv_columns.py` (rows and metadata kept, so b's epoch 19 stays dropped); tests 5. | 1 d |
 | 2 | **Simulator** | `transit_states` (REBOUND + TTVFast with δ₀ tilt), `simulation/duration.py`; tests 1–4. No behaviour change for existing users. | 1.5 d |
 | 3 | **Exact likelihood** | `TimingLikelihood(durations=…)`, `impact_b` (+ `impact_b_c`), TDV jitter, split χ² report; Kepler-88 refit with TDVs and the Kepler-396 profile with TDVs; research-log section. | 1.5 d + CPU |
 | 4 | **Observation + features** | Noise model (joint σ draws, missing, series dropout, jitter), `FeatureLayout` v2, ragged dataset v2 with backward-compatible load; tests 6 (features). | 1.5 d |
