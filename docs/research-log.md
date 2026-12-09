@@ -1156,12 +1156,62 @@ and unimodal. Median χ² is 36.1 (52 times, 13 parameters, 39 dof).
   jagged, that can move the best d period.
 - **Stellar mass:** theirs is 11% higher, which scales all masses up by about
   as much. It does not move P_d.
-- **Next:** rerun the search and the d-period profile on their published times,
-  with their stellar mass and their 90–180 d window.
+
+**On Yeh et al.'s own data.** `examples/kepler396_yeh_times.py` writes their 56
+times (Tables B.1/B.2) with their stellar mass (0.946 M⊙);
+`configs/kepler396_three_planet_yeh.yaml` limits P_d to their 90–180 d. Quoted
+errors, no jitter, d coplanar (as their 3pA2).
+
+```bash
+uv run python examples/kepler396_yeh_times.py
+uv run python examples/kepler396_three_planet.py --workers 16 \
+    --config3 configs/kepler396_three_planet_yeh.yaml \
+    --transits examples/data/kepler396b_yeh2026.ecsv \
+    --companion examples/data/kepler396c_yeh2026.ecsv \
+    --ratios $(seq 2.10 0.05 4.15) $(seq 3.00 0.01 3.60) \
+    --seeds examples/data/kepler396_three_planet_tess.json examples/data/kepler396_period_d_profile_tess.json \
+    --results examples/data/kepler396_three_planet_yeh.json \
+    --plot docs/images/benchmarks/kepler396_three_planet_yeh.png
+uv run python examples/kepler396_period_d_profile.py --workers 16 \
+    --config configs/kepler396_three_planet_yeh.yaml \
+    --transits examples/data/kepler396b_yeh2026.ecsv \
+    --companion examples/data/kepler396c_yeh2026.ecsv \
+    --search examples/data/kepler396_three_planet_yeh.json \
+    --periods $(seq 90 2.5 180) $(seq 140 0.5 160) --label "Yeh et al. 2026 times" \
+    --results examples/data/kepler396_period_d_profile_yeh.json \
+    --plot docs/images/benchmarks/kepler396_period_d_profile_yeh.png
+```
+
+| On Yeh's 56 times | P_d | χ² | m_b / m_c / m_d [M⊕] | e_d |
+|---|---|---|---|---|
+| umbra, profile best | 158.5 d | **66.8** | 12.1 / 5.0 / 1.5 | 0.18 |
+| umbra, search best | 157.2 d | 72.4 | 18.3 / 8.1 / 1.1 | 0.21 |
+| umbra, profile at 144 d | 144.0 d | 173 | 4.3 / 3.3 / 1.3 | 0.19 |
+| Yeh 3pA2 (coplanar, 15 par.) | 144.0 d | 96.0 | 9.2 / 4.2 / 4.3 | ~0.15 |
+| Yeh 3pA1 (d inclined, 16 par.) | 144.0 d | 89.6 | 8.9 / 4.3 / 4.7 | ~0.15 |
+
+- **On their own data, ~158 d fits better than their 144 d:** χ² 66.8 against
+  their published 96.0 for the same coplanar model (Δχ² ≈ 29), and below their
+  inclined 3pA1 (89.6) with one parameter fewer. 157–159 d also leads with our
+  Holczer times (§20 profile: 157.5 d), so it doesn't depend on the Kepler
+  catalogue.
+- **Our 144 d point (173) does not reach their 96.** Each profile point is
+  only an upper bound on a jagged surface, so this says our grid missed their
+  narrow minimum, not that it is absent. The comparison above uses their
+  published χ² for 144 d.
+- **90–122.5 d is not explored.** Every start there fails the Hill check: the
+  starts carry e_d ≈ 0.2 from the seeds, which makes d's orbit cross c's. With
+  e_d = 0 they pass, so near-circular solutions in this range are untested.
+- **The masses are still loose.** Across the dips near 153–159 d, b ranges
+  ~10–20 M⊕ and d ~1–4 M⊕; only c (~5–8) is roughly stable.
+- **With Kepler + TESS (Holczer) times, wide prior**, the best is still 195.9 d
+  (MCMC above). So the data favour either ~158 d or ~196 d over 144 d; which of the
+  two depends on the Kepler times and the period window.
 
 **What this means:** with Kepler + TESS times and a coplanar d, the best
 solution found is a ~7.6 M⊕ planet at 195.9 d (e ≈ 0.24), with b ≈ 5.7 and
-c ≈ 4.4 M⊕. The timing data alone do not yet rule out a ~157 d solution, and
+c ≈ 4.4 M⊕. On Yeh et al.'s own times and period window, ~158 d beats their
+144 d by Δχ² ≈ 29. So the timing data favour ~158 d or ~196 d over 144 d, and
 the samplers show how hard this surface is to search.
 
 ![Three-planet fit, Kepler times only](images/benchmarks/kepler396_three_planet.png)
@@ -1175,6 +1225,8 @@ the samplers show how hard this surface is to search.
 ![Nested sampling, three planets, Kepler + TESS times](images/benchmarks/kepler396_nested_three_planet_tess.png)
 
 ![MCMC around the best three-planet fit, Kepler + TESS times](images/benchmarks/kepler396_three_planet_tess_mcmc.png)
+
+![Profile over d's period, Yeh et al.'s times](images/benchmarks/kepler396_period_d_profile_yeh.png)
 
 ### 21. Transit durations: is there enough signal?
 
