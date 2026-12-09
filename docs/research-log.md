@@ -25,6 +25,7 @@ The full record of what was tried, what worked and what did not, in order. Each 
 - [19. Kepler-396: degeneracy or worse fit? Mass profile and nested sampling](#19-kepler-396-degeneracy-or-worse-fit-mass-profile-and-nested-sampling)
 - [20. Kepler-396: a third planet](#20-kepler-396-a-third-planet)
 - [21. Transit durations: is there enough signal?](#21-transit-durations-is-there-enough-signal)
+- [22. Transit durations in the exact fit: Kepler-88 and Kepler-396](#22-transit-durations-in-the-exact-fit-kepler-88-and-kepler-396)
 
 ## Real data: Kepler-88
 
@@ -1119,6 +1120,107 @@ doing as a consistency check. Feeding durations to the network (PRs 4–6) is
 on hold, unless the same check over the catalog KOIs with Holczer TDVs
 (section 16) finds systems where the solutions timing allows differ by ≥ 3σ
 in predicted TDV.
+
+### 22. Transit durations in the exact fit: Kepler-88 and Kepler-396
+
+```bash
+uv run python examples/kepler88_tdv.py --steps 20000 \
+    --results examples/data/kepler88_tdv.json --plot docs/images/kepler88_tdv.png
+uv run python examples/kepler396_profile.py \
+    --results examples/data/kepler396_profile_timing.json
+uv run python examples/kepler396_profile.py --durations \
+    --results examples/data/kepler396_profile_tdv.json
+```
+
+`TimingLikelihood(durations=True)` (design `docs/design/tdv.md` §4) now fits
+Holczer's TDVs together with the transit times. After the usual phase and
+period matching, the N-body run also returns each transit's star–planet
+distance and sky speed. The duration model turns them into a template stretch
+at a mean impact parameter b̄, which is a free parameter (`impact_b`, and
+`impact_b_c` for the companion). A weighted constant is removed, as the linear
+ephemeris is for the times. The TDV residuals come after the timing residuals,
+so `refine`, MCMC and nested sampling need no changes. With
+`durations=False` every χ² is exactly what it was (tested against values from
+`main`). Radius ratios are fixed at the KOI table values (0.0386 for
+Kepler-88 b).
+
+**Kepler-88 b (122 times, 119 TDVs).** The light curve gives b̄ = 0.77
+(+0.06 / −0.34) (KOI table).
+
+| | χ²_time | χ²_tdv (119) | m_c [M⊕] | b̄ |
+|---|---|---|---|---|
+| No TDV model (TDVs about their mean) | – | 255.0 | – | – |
+| Timing-only best fit, TDVs predicted at b̄ = 0 | 100.3 | 263.8 | 211.9 ± 1.8 (section 10) | 0 (fixed) |
+| Joint fit, b̄ free | 99.9 | 196.0 | 212.2 ± 1.7 (MCMC) | 0.588 ± 0.022 (MCMC) |
+
+![Kepler-88 b TDVs with the joint fit and the timing-only prediction](images/kepler88_tdv.png)
+
+- **The section 21 check was too optimistic.** The 0.021 amplitude there
+  came from four trial pericentres, not from the best fit itself. At b̄ = 0
+  the best timing solution predicts TDVs about twice as large as observed,
+  and fits them *worse* than no model at all (χ² 264 vs 255).
+- **The shape and phase are right, but the amplitude needs b̄ ≈ 0.6.** The
+  impact parameter term works against the velocity term (design §2), so
+  b̄ = 0.59 shrinks the predicted TDVs to about 0.45 of their b̄ = 0 size.
+  With that one extra parameter χ²_tdv drops to 196, 59 below the no-model
+  value (≈ 7.7σ), and the
+  TDV residuals show no periodic signal (false-alarm probability 0.83).
+  b̄ = 0.59 is inside the light-curve range (0.43–0.83). So timing plus
+  durations measure Kepler-88 b's impact parameter, b̄ = 0.588 ± 0.022.
+  Inflate that by ~1.3, because χ²_tdv / N = 1.65 means Holczer's TDV errors
+  look too small (fitted TDV jitter 0.018 against median σ 0.022).
+- **The masses do not move.** m_c is 212.2 (+1.8 / −1.7) M⊕ with durations
+  against 211.9 ± 1.8 from timing alone. Eccentricities and period ratio
+  agree to well inside 1σ; the MCMC converged (τ ≤ 234 steps, 20k steps).
+- **TDVs cannot weigh the companion on their own.** The amplitude scales
+  roughly as m_c × (1 − b̄²/(AB)), so a TDV-only fit trades m_c against b̄.
+  With b̄ fixed at 0, the TDVs alone would prefer about 0.6 m_c; at
+  b̄ = 0.59, χ²_tdv is nearly flat from 0.9 to 2 m_c. The "±20% on m_c
+  from TDVs" estimate in section 21 assumed b̄ was known. Here the masses
+  come from timing and the TDVs measure the geometry.
+- **Duration model accuracy:** at p = 0.0386 the chord S(b) overestimates
+  d ln S / d ln b̄ by 4% at b̄ = 0.6 (8.5% at 0.77) against a limb-darkened,
+  30-min-binned template fit (PR 2's check). Near b̄ = 0.6 that moves the
+  fitted b̄ by about +0.01, which is less than its error. The fit bound was
+  0.95; the data stay well below 0.75.
+
+**Kepler-396: mass profile with TDVs.** The section 19 grid is rerun twice on
+the current data (30 transits of b after the epoch 19 fix of section 20, 13
+of c, 4.9 min jitter): once with times only, and once with b's 29 and c's 12
+TDVs and both impact parameters free in [0, 0.75], where the chord model is
+accurate.
+
+| Cell (m_b, m_c) [M⊕] | χ² times only | χ²_time with TDVs | χ²_tdv b (29) | χ²_tdv c (12) |
+|---|---|---|---|---|
+| 2, 2 (best) | 55.8 | 55.8 | 37.1 | 19.0 |
+| 5, 5 | 61.6 | 61.1 | 37.3 | 19.0 |
+| 10, 10 | 76.2 | 76.2 | 37.3 | 18.9 |
+| 20, 18 | 124.1 | 124.1 | 37.3 | 18.7 |
+| 75, 18 (published) | 398.4 | 398.4 | 37.1 | 18.1 |
+| 120, 30 | 659.9 | 660.3 | 37.2 | 17.4 |
+
+- **No cell moves.** Across all 35 cells χ²_tdv is 54.6–56.6. b's TDVs give
+  37.0–37.3 everywhere, the same as about their mean (37.2): they carry no
+  information. c's give 17.3–19.3. The published masses fit c's durations
+  better by about 1, which is not significant, and the timing difference
+  between the valley and the published masses is about 340. Where χ²_time
+  changed by more than 1 (up to −6 in four cells), the extra parameters
+  helped the optimiser find a slightly better timing solution; the TDVs
+  themselves did not move it.
+- c's impact parameter goes to the 0.75 bound in every cell (KOI table:
+  0.24 ± 0.2): the model tries to fit c's slight excess (χ² 19 for 12
+  TDVs) by making its tiny TDVs as large as possible. A first run with the
+  bound at 1.0 put b̄_c near 1, a grazing geometry where the chord model is
+  not valid. Even there χ²_tdv changed by only ~6 between cells.
+- This confirms the sizing check (section 21): Kepler durations cannot break
+  Kepler-396's mass–eccentricity degeneracy.
+
+**What this shows:** the exact likelihood with durations works and costs
+nothing extra (the same N-body runs). For Kepler-88 it is a real consistency
+check: the timing solution predicts the shape and phase of the TDVs, and the
+amplitude gives an impact parameter that agrees with the light curve. The
+masses stay as they were. For Kepler-396 it adds nothing, as predicted.
+Feeding durations to the network (design PRs 4–6) stays on hold.
 
 ## Milestones
 

@@ -68,6 +68,7 @@ def build_likelihood(
     companion_path: Path,
     jitter_minutes: float,
     durations: bool = False,
+    impact_max: float = 1.0,
 ) -> tuple[TimingLikelihood, np.ndarray, np.ndarray]:
     """The joint likelihood and its parameter bounds (with impact parameters if durations)."""
     cfg = load_config(config)
@@ -76,7 +77,8 @@ def build_likelihood(
     prior = CompanionPrior(cfg.prior)
     names, low, high = prior.names, prior.theta_bounds.low, prior.theta_bounds.high
     if durations:
-        names, low, high = with_geometry(names, low, high, ("impact_b", "impact_b_c"))
+        box = {g: (0.0, impact_max) for g in ("impact_b", "impact_b_c")}
+        names, low, high = with_geometry(names, low, high, ("impact_b", "impact_b_c"), box)
     like = TimingLikelihood(
         transits,
         names,
@@ -127,13 +129,19 @@ def main() -> None:
     ap.add_argument("--results", type=Path, default=Path("examples/data/kepler396_profile.json"))
     ap.add_argument("--plot", type=Path, default=None)
     ap.add_argument("--durations", action="store_true", help="fit Holczer TDVs too")
+    ap.add_argument(
+        "--impact-max",
+        type=float,
+        default=0.75,
+        help="upper bound of both impact parameters (chord duration model valid to ~0.75)",
+    )
     args = ap.parse_args()
     t0 = time.perf_counter()
 
     start = json.loads(args.start.read_text())
     jitter_min = float(start.get("jitter_minutes") or 0.0)
     like, low, high = build_likelihood(
-        args.config, args.transits, args.companion, jitter_min, args.durations
+        args.config, args.transits, args.companion, jitter_min, args.durations, args.impact_max
     )
     names = like.names
     idx = {n: i for i, n in enumerate(names)}
@@ -199,6 +207,7 @@ def main() -> None:
                 "config": str(args.config),
                 "jitter_minutes": jitter_min,
                 "durations": args.durations,
+                "impact_max": args.impact_max if args.durations else None,
                 "radius_ratio": RADIUS_RATIO if args.durations else None,
                 "n_tdv_b": like.n_tdv_b,
                 "n_tdv_c": like.n_tdv_c,

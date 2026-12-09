@@ -9,8 +9,8 @@ likelihood:
      χ²_tdv as a function of the mean impact parameter b̄ (nothing refitted),
   2. a joint refit of times and TDVs with b̄ free, from each local minimum,
   3. the TDV jitter, and a periodogram of the TDV residuals,
-  4. how well the TDVs alone pin m_c at a fixed b̄ (everything else at the
-     joint best fit), to compare with ±1% from timing,
+  4. χ²_tdv against m_c at a fixed b̄ (everything else at the joint best
+     fit): which mass the TDVs alone would prefer,
   5. optionally (--steps > 0) an MCMC on times + TDVs, to compare with the
      timing-only MCMC.
 
@@ -152,21 +152,19 @@ def main() -> None:
             th[i_mc] += np.log10(f)
             out.append(like.chi2_parts(th).tdv)
         c2 = np.array(out)
-        a, bb, _ = np.polyfit(factors, c2, 2)
-        f_min = -bb / (2 * a)
+        # Not a parabola: with the other parameters held, a different m_c also
+        # changes the matched orbit, so report the grid minimum only.
         return {
             "impact_b": round(b, 4),
             "factors": [round(float(f), 3) for f in factors],
             "chi2_tdv": [round(float(c), 3) for c in c2],
-            "best_factor": r5(f_min),
-            "sigma_fraction": r5(1 / np.sqrt(a)) if a > 0 else None,
+            "best_factor": r5(factors[int(np.argmin(c2))]),
         }
 
     mass_curves = [tdv_mass_curve(b_best), tdv_mass_curve(0.0)]
     for curve in mass_curves:
         print(
-            f"TDVs alone at b̄ {curve['impact_b']}: m_c x {curve['best_factor']} "
-            f"± {curve['sigma_fraction']} (fraction)"
+            f"TDVs alone at b̄ {curve['impact_b']}: chi2_tdv lowest at m_c x {curve['best_factor']}"
         )
 
     # What b̄ the TDVs need for exactly the timing mass (1-D, timing theta fixed).
