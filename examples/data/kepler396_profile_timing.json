@@ -1,0 +1,633 @@
+{
+  "target": "Kepler-396 (joint b + c)",
+  "config": "configs/benchmarks_wide_ecc.yaml",
+  "jitter_minutes": 4.905,
+  "durations": false,
+  "radius_ratio": null,
+  "n_tdv_b": 0,
+  "n_tdv_c": 0,
+  "n_transits_b": 30,
+  "start_chi2": 42.761,
+  "published_xie2014": {
+    "mass_b_earth": 75.5,
+    "mass_c_earth": 17.9
+  },
+  "starts_per_cell": 8,
+  "n_refine": 3,
+  "max_evals": 300,
+  "best_cell": {
+    "mass_b_earth": 2,
+    "mass_c_earth": 2,
+    "starts_done": 8,
+    "chi2": 55.77,
+    "theta": {
+      "log10_mass_c_earth": 0.30102899576398123,
+      "period_ratio": 2.0584470144475917,
+      "ecc_c": 0.15246606412601227,
+      "omega_c": 0.33277469615314104,
+      "mean_anomaly_c": 1.626913158562837,
+      "log10_mass_b_earth": 0.30103099556398116,
+      "ecc_b": 0.2331672778184706,
+      "omega_b": 1.0670594000411686,
+      "period_b_offset": 0.00013427807425614446
+    }
+  },
+  "grid": [
+    {
+      "mass_b_earth": 2,
+      "mass_c_earth": 2,
+      "starts_done": 8,
+      "chi2": 55.77,
+      "theta": {
+        "log10_mass_c_earth": 0.30102899576398123,
+        "period_ratio": 2.0584470144475917,
+        "ecc_c": 0.15246606412601227,
+        "omega_c": 0.33277469615314104,
+        "mean_anomaly_c": 1.626913158562837,
+        "log10_mass_b_earth": 0.30103099556398116,
+        "ecc_b": 0.2331672778184706,
+        "omega_b": 1.0670594000411686,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 2,
+      "mass_c_earth": 5,
+      "starts_done": 8,
+      "chi2": 354.558,
+      "theta": {
+        "log10_mass_c_earth": 0.6989690043360189,
+        "period_ratio": 2.0586838114236876,
+        "ecc_c": 0.17883249870098408,
+        "omega_c": 2.1984711535803076,
+        "mean_anomaly_c": 6.267641466475349,
+        "log10_mass_b_earth": 0.3010309956639811,
+        "ecc_b": 0.16523456643955575,
+        "omega_b": 2.1008497061463838,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 2,
+      "mass_c_earth": 10,
+      "starts_done": 8,
+      "chi2": 597.872,
+      "theta": {
+        "log10_mass_c_earth": 0.9999990000923481,
+        "period_ratio": 2.0587180401521556,
+        "ecc_c": 0.0831854429524823,
+        "omega_c": 1.5444674397225704,
+        "mean_anomaly_c": 0.4911412660879625,
+        "log10_mass_b_earth": 0.30103099558333496,
+        "ecc_b": 0.07514516140932752,
+        "omega_b": 1.8639908956167168,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 2,
+      "mass_c_earth": 18,
+      "starts_done": 8,
+      "chi2": 721.147,
+      "theta": {
+        "log10_mass_c_earth": 1.2552715051034053,
+        "period_ratio": 2.0589806123814007,
+        "ecc_c": 0.06175771224297685,
+        "omega_c": 2.120570005986839,
+        "mean_anomaly_c": 6.140151806906987,
+        "log10_mass_b_earth": 0.3010309956639811,
+        "ecc_b": 0.05086809976672923,
+        "omega_b": 2.282676199261304,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 2,
+      "mass_c_earth": 30,
+      "starts_done": 8,
+      "chi2": 786.495,
+      "theta": {
+        "log10_mass_c_earth": 1.4771202547850988,
+        "period_ratio": 2.0590476576497463,
+        "ecc_c": 0.037902425515993994,
+        "omega_c": 1.0758014848540893,
+        "mean_anomaly_c": 0.8595939254117296,
+        "log10_mass_b_earth": 0.3010309956611462,
+        "ecc_b": 0.02667116985311039,
+        "omega_b": 2.0923308154699742,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 5,
+      "mass_c_earth": 2,
+      "starts_done": 8,
+      "chi2": 137.615,
+      "theta": {
+        "log10_mass_c_earth": 0.3010309956639811,
+        "period_ratio": 2.058500392333464,
+        "ecc_c": 0.08324060529593176,
+        "omega_c": 6.089007949963148,
+        "mean_anomaly_c": 2.033905896086415,
+        "log10_mass_b_earth": 0.6989690043360189,
+        "ecc_b": 0.09967341685860055,
+        "omega_b": 0.9476029132699698,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 5,
+      "mass_c_earth": 5,
+      "starts_done": 8,
+      "chi2": 61.586,
+      "theta": {
+        "log10_mass_c_earth": 0.6989690044360188,
+        "period_ratio": 2.0586306586744123,
+        "ecc_c": 0.15479585008426414,
+        "omega_c": 2.0924752873581953,
+        "mean_anomaly_c": 0.06199075358575843,
+        "log10_mass_b_earth": 0.6989710042360189,
+        "ecc_b": 0.13806500263265722,
+        "omega_b": 2.0040030969909126,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 5,
+      "mass_c_earth": 10,
+      "starts_done": 8,
+      "chi2": 253.234,
+      "theta": {
+        "log10_mass_c_earth": 0.9999990000055604,
+        "period_ratio": 2.0588803528406916,
+        "ecc_c": 0.12219099607364806,
+        "omega_c": 2.210490684914613,
+        "mean_anomaly_c": 6.15032799421946,
+        "log10_mass_b_earth": 0.6989710043334987,
+        "ecc_b": 0.094532809653932,
+        "omega_b": 2.1810910863659103,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 5,
+      "mass_c_earth": 18,
+      "starts_done": 8,
+      "chi2": 480.649,
+      "theta": {
+        "log10_mass_c_earth": 1.255271505103688,
+        "period_ratio": 2.059005876454287,
+        "ecc_c": 0.07683892913191573,
+        "omega_c": 2.0141504152980763,
+        "mean_anomaly_c": 6.2816342248112536,
+        "log10_mass_b_earth": 0.6989710043359392,
+        "ecc_b": 0.057849106148808956,
+        "omega_b": 2.199809955784251,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 5,
+      "mass_c_earth": 30,
+      "starts_done": 8,
+      "chi2": 630.433,
+      "theta": {
+        "log10_mass_c_earth": 1.4771202548048934,
+        "period_ratio": 2.059219722371307,
+        "ecc_c": 0.050705508172317,
+        "omega_c": 1.9551656970296185,
+        "mean_anomaly_c": 0.01038453296528038,
+        "log10_mass_b_earth": 0.6989710043334714,
+        "ecc_b": 0.03939566652774812,
+        "omega_b": 2.352326406129683,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 10,
+      "mass_c_earth": 2,
+      "starts_done": 8,
+      "chi2": 273.696,
+      "theta": {
+        "log10_mass_c_earth": 0.3010309956639788,
+        "period_ratio": 2.0586307002671598,
+        "ecc_c": 0.07054079588673852,
+        "omega_c": 5.713013239322699,
+        "mean_anomaly_c": 2.3672933382253114,
+        "log10_mass_b_earth": 0.999999000000019,
+        "ecc_b": 0.0419334667938802,
+        "omega_b": 0.7413097763173272,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 10,
+      "mass_c_earth": 5,
+      "starts_done": 8,
+      "chi2": 106.286,
+      "theta": {
+        "log10_mass_c_earth": 0.6989710042360189,
+        "period_ratio": 2.0586686607750515,
+        "ecc_c": 0.06249769939792509,
+        "omega_c": 5.673298238341758,
+        "mean_anomaly_c": 2.4114648891356247,
+        "log10_mass_b_earth": 0.9999990001,
+        "ecc_b": 0.0383027348142331,
+        "omega_b": 0.8976435625477481,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 10,
+      "mass_c_earth": 10,
+      "starts_done": 8,
+      "chi2": 76.183,
+      "theta": {
+        "log10_mass_c_earth": 0.999999000095976,
+        "period_ratio": 2.0589044483682413,
+        "ecc_c": 0.10497059144545617,
+        "omega_c": 2.146763012925603,
+        "mean_anomaly_c": 6.191291014341671,
+        "log10_mass_b_earth": 1.000000999901858,
+        "ecc_b": 0.07828316588116041,
+        "omega_b": 2.1171243335280368,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 10,
+      "mass_c_earth": 18,
+      "starts_done": 8,
+      "chi2": 219.434,
+      "theta": {
+        "log10_mass_c_earth": 1.2552715052288332,
+        "period_ratio": 2.0590541059489205,
+        "ecc_c": 0.08009033364873765,
+        "omega_c": 2.0102002760157975,
+        "mean_anomaly_c": 0.009719565800931931,
+        "log10_mass_b_earth": 1.0000009999,
+        "ecc_b": 0.05822111529334848,
+        "omega_b": 2.1614620361041936,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 10,
+      "mass_c_earth": 30,
+      "starts_done": 8,
+      "chi2": 435.425,
+      "theta": {
+        "log10_mass_c_earth": 1.4771202547196627,
+        "period_ratio": 2.0590637717577915,
+        "ecc_c": 0.04154131396196326,
+        "omega_c": 0.9392500177838503,
+        "mean_anomaly_c": 0.9974430823301854,
+        "log10_mass_b_earth": 1.0000009999999997,
+        "ecc_b": 0.027624315699165528,
+        "omega_b": 1.9083047383703176,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 20,
+      "mass_c_earth": 2,
+      "starts_done": 8,
+      "chi2": 364.826,
+      "theta": {
+        "log10_mass_c_earth": 0.30103099556398116,
+        "period_ratio": 2.058717579625882,
+        "ecc_c": 0.06016935438441258,
+        "omega_c": 5.85649025269456,
+        "mean_anomaly_c": 2.2483397899582127,
+        "log10_mass_b_earth": 1.3010289957940842,
+        "ecc_b": 0.023954820732309402,
+        "omega_b": 0.5297602446835604,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 20,
+      "mass_c_earth": 5,
+      "starts_done": 8,
+      "chi2": 250.54,
+      "theta": {
+        "log10_mass_c_earth": 0.6989710042366443,
+        "period_ratio": 2.05884525344077,
+        "ecc_c": 0.05664087825297665,
+        "omega_c": 5.544574590016293,
+        "mean_anomaly_c": 2.535114291076253,
+        "log10_mass_b_earth": 1.3010289957938936,
+        "ecc_b": 0.016052009920672357,
+        "omega_b": 0.5037477024722204,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 20,
+      "mass_c_earth": 10,
+      "starts_done": 8,
+      "chi2": 137.197,
+      "theta": {
+        "log10_mass_c_earth": 1.0000009999004673,
+        "period_ratio": 2.0589611126301737,
+        "ecc_c": 0.05477488058438736,
+        "omega_c": 5.450797966617498,
+        "mean_anomaly_c": 2.624732509576248,
+        "log10_mass_b_earth": 1.3010289957937664,
+        "ecc_b": 0.01133081988104853,
+        "omega_b": 0.6447515686951847,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 20,
+      "mass_c_earth": 18,
+      "starts_done": 8,
+      "chi2": 124.143,
+      "theta": {
+        "log10_mass_c_earth": 1.2552715052288332,
+        "period_ratio": 2.059241458002668,
+        "ecc_c": 0.07144636127973743,
+        "omega_c": 2.109182603011792,
+        "mean_anomaly_c": 6.171987180440748,
+        "log10_mass_b_earth": 1.3010289957940842,
+        "ecc_b": 0.04812953694558878,
+        "omega_b": 2.206416952079656,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 20,
+      "mass_c_earth": 30,
+      "starts_done": 8,
+      "chi2": 208.562,
+      "theta": {
+        "log10_mass_c_earth": 1.4771202548673739,
+        "period_ratio": 2.0594827925576826,
+        "ecc_c": 0.06375931590484094,
+        "omega_c": 1.9908541545347695,
+        "mean_anomaly_c": 0.0004161566658954979,
+        "log10_mass_b_earth": 1.3010309955338784,
+        "ecc_b": 0.042173910750662714,
+        "omega_b": 2.2887721583430842,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 40,
+      "mass_c_earth": 2,
+      "starts_done": 8,
+      "chi2": 415.454,
+      "theta": {
+        "log10_mass_c_earth": 0.30103099566380576,
+        "period_ratio": 2.05896993670703,
+        "ecc_c": 0.051863716526134446,
+        "omega_c": 5.893336662253091,
+        "mean_anomaly_c": 2.2210187779447765,
+        "log10_mass_b_earth": 1.6020589913984602,
+        "ecc_b": 0.014515053475603393,
+        "omega_b": 0.228344642596602,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 40,
+      "mass_c_earth": 5,
+      "starts_done": 8,
+      "chi2": 362.044,
+      "theta": {
+        "log10_mass_c_earth": 0.6989710042360189,
+        "period_ratio": 2.0590224968441793,
+        "ecc_c": 0.04924724717651864,
+        "omega_c": 5.818101471730995,
+        "mean_anomaly_c": 2.291934643578715,
+        "log10_mass_b_earth": 1.6020589914881682,
+        "ecc_b": 0.01240648794340017,
+        "omega_b": 0.22309300536481302,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 40,
+      "mass_c_earth": 10,
+      "starts_done": 8,
+      "chi2": 292.008,
+      "theta": {
+        "log10_mass_c_earth": 1.0000009999093997,
+        "period_ratio": 2.0592328803425954,
+        "ecc_c": 0.04853778732607732,
+        "omega_c": 5.504618987155646,
+        "mean_anomaly_c": 2.5829974727319476,
+        "log10_mass_b_earth": 1.602058991485362,
+        "ecc_b": 0.0069310103837742785,
+        "omega_b": 6.063086739263125,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 40,
+      "mass_c_earth": 18,
+      "starts_done": 8,
+      "chi2": 238.115,
+      "theta": {
+        "log10_mass_c_earth": 1.2552735050836155,
+        "period_ratio": 2.059323987665449,
+        "ecc_c": 0.0476248668204068,
+        "omega_c": 5.578944448214572,
+        "mean_anomaly_c": 2.515636029650711,
+        "log10_mass_b_earth": 1.6020589913474756,
+        "ecc_b": 0.005259454335740314,
+        "omega_b": 6.243553753093,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 40,
+      "mass_c_earth": 30,
+      "starts_done": 8,
+      "chi2": 253.023,
+      "theta": {
+        "log10_mass_c_earth": 1.4771202547196631,
+        "period_ratio": 2.059757287995906,
+        "ecc_c": 0.048804105595036534,
+        "omega_c": 5.332113605434506,
+        "mean_anomaly_c": 2.746523719040635,
+        "log10_mass_b_earth": 1.6020589913279626,
+        "ecc_b": 0.004979628972294661,
+        "omega_b": 4.242516777256657,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 75,
+      "mass_c_earth": 2,
+      "starts_done": 8,
+      "chi2": 440.345,
+      "theta": {
+        "log10_mass_c_earth": 0.30103099556398116,
+        "period_ratio": 2.0593978546177167,
+        "ecc_c": 0.04469905389349332,
+        "omega_c": 5.968775151825276,
+        "mean_anomaly_c": 2.1565869449890895,
+        "log10_mass_b_earth": 1.8750605293174776,
+        "ecc_b": 0.010273014739402057,
+        "omega_b": 0.05602627106576711,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 75,
+      "mass_c_earth": 5,
+      "starts_done": 8,
+      "chi2": 422.776,
+      "theta": {
+        "log10_mass_c_earth": 0.6989710043345677,
+        "period_ratio": 2.059374700832544,
+        "ecc_c": 0.04512553654852664,
+        "omega_c": 6.015241047185213,
+        "mean_anomaly_c": 2.1136585349097987,
+        "log10_mass_b_earth": 1.8750602792963547,
+        "ecc_b": 0.01054339145953576,
+        "omega_b": 0.12649040957419422,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 75,
+      "mass_c_earth": 10,
+      "starts_done": 8,
+      "chi2": 402.983,
+      "theta": {
+        "log10_mass_c_earth": 1.0000009999999988,
+        "period_ratio": 2.059584524447996,
+        "ecc_c": 0.04293003180289918,
+        "omega_c": 5.780887892341905,
+        "mean_anomaly_c": 2.3320451792593064,
+        "log10_mass_b_earth": 1.8750602635062967,
+        "ecc_b": 0.007403963597171851,
+        "omega_b": 6.0331736652473715,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 75,
+      "mass_c_earth": 18,
+      "starts_done": 8,
+      "chi2": 398.359,
+      "theta": {
+        "log10_mass_c_earth": 1.2552715052288332,
+        "period_ratio": 2.0598214254658544,
+        "ecc_c": 0.04302405696805148,
+        "omega_c": 5.581471300503333,
+        "mean_anomaly_c": 2.518725428868595,
+        "log10_mass_b_earth": 1.8750602635792062,
+        "ecc_b": 0.005782238155733267,
+        "omega_b": 5.432473561960044,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 75,
+      "mass_c_earth": 30,
+      "starts_done": 8,
+      "chi2": 443.002,
+      "theta": {
+        "log10_mass_c_earth": 1.4771202547199231,
+        "period_ratio": 2.0601912457500005,
+        "ecc_c": 0.04506610125090331,
+        "omega_c": 5.388142858501955,
+        "mean_anomaly_c": 2.6992971099960767,
+        "log10_mass_b_earth": 1.8750602633928382,
+        "ecc_b": 0.00702440922733195,
+        "omega_b": 4.628727601837271,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 120,
+      "mass_c_earth": 2,
+      "starts_done": 8,
+      "chi2": 454.789,
+      "theta": {
+        "log10_mass_c_earth": 0.30103091765233747,
+        "period_ratio": 2.0603542292528023,
+        "ecc_c": 0.01791716993247351,
+        "omega_c": 2.265030254409241,
+        "mean_anomaly_c": 5.913680940534573,
+        "log10_mass_b_earth": 2.0791802545243567,
+        "ecc_b": 0.012014692456113191,
+        "omega_b": 2.472342615548793,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 120,
+      "mass_c_earth": 5,
+      "starts_done": 8,
+      "chi2": 450.013,
+      "theta": {
+        "log10_mass_c_earth": 0.6989690101220923,
+        "period_ratio": 2.059857142971227,
+        "ecc_c": 0.04334690843528839,
+        "omega_c": 6.101997289187523,
+        "mean_anomaly_c": 2.034336653175947,
+        "log10_mass_b_earth": 2.0791807219228553,
+        "ecc_b": 0.009243994601083003,
+        "omega_b": 0.07177999655487338,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 120,
+      "mass_c_earth": 10,
+      "starts_done": 8,
+      "chi2": 458.172,
+      "theta": {
+        "log10_mass_c_earth": 0.9999990000421823,
+        "period_ratio": 2.060027596909977,
+        "ecc_c": 0.0413376306804283,
+        "omega_c": 5.978144861759947,
+        "mean_anomaly_c": 2.1499975759836705,
+        "log10_mass_b_earth": 2.079180246224959,
+        "ecc_b": 0.007364669791576439,
+        "omega_b": 6.136182868872473,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 120,
+      "mass_c_earth": 18,
+      "starts_done": 8,
+      "chi2": 496.247,
+      "theta": {
+        "log10_mass_c_earth": 1.255271505228269,
+        "period_ratio": 2.060239917345803,
+        "ecc_c": 0.03953377483669992,
+        "omega_c": 5.836201622683863,
+        "mean_anomaly_c": 2.283811240473957,
+        "log10_mass_b_earth": 2.0791802462554623,
+        "ecc_b": 0.005550222480914218,
+        "omega_b": 5.752303438148996,
+        "period_b_offset": 0.00013427807425614446
+      }
+    },
+    {
+      "mass_b_earth": 120,
+      "mass_c_earth": 30,
+      "starts_done": 8,
+      "chi2": 659.922,
+      "theta": {
+        "log10_mass_c_earth": 1.4771202547462352,
+        "period_ratio": 2.0604454422931524,
+        "ecc_c": 0.005828515603824873,
+        "omega_c": 2.743042954685608,
+        "mean_anomaly_c": 5.413597607060658,
+        "log10_mass_b_earth": 2.0791802574691816,
+        "ecc_b": 0.009997463233412704,
+        "omega_b": 2.8093766961227478,
+        "period_b_offset": 0.00013427807425614446
+      }
+    }
+  ],
+  "seconds": 623.5
+}
