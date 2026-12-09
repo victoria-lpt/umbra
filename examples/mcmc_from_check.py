@@ -14,6 +14,9 @@ Run:
         --results examples/data/kepler396_mcmc.json \\
         --plot docs/images/benchmarks/kepler396_mcmc.png
 
+Three planets: pass a kepler396_three_planet.py results file as --check (its
+"three_planet_best" is the start) and a config with a third_planet block.
+
 Joint fit (both planets transit): pass the companion's times and a
 `--companion-times` report as the start. The error bars get the report's
 jitter unless --jitter-minutes overrides it:
@@ -92,6 +95,9 @@ def main() -> None:
     if "families" in check:
         family = args.family or check["best_family"]
         start = next(f for f in check["families"] if f["name"] == family)["theta"]
+    elif "three_planet_best" in check:  # examples/kepler396_three_planet.py
+        family = "three_planet"
+        start = check["three_planet_best"]["theta"]
     else:  # joint-fit report: a single best fit
         family = "joint"
         start = check["theta"]
@@ -126,6 +132,11 @@ def main() -> None:
         # examples/kepler88_period_definitions.py for why not ratio * mean P_b).
         "period_c_days": companion_periods(like, th, n_workers=os.cpu_count() or 1),
     }
+    if "log10_mass_d_earth" in idx:
+        derived["mass_d_earth"] = 10 ** th[:, idx["log10_mass_d_earth"]]
+        derived["ecc_d"] = th[:, idx["ecc_d"]]
+        # Approximate: d's osculating period from P_d / P_b and b's mean period.
+        derived["period_d_days"] = th[:, idx["period_ratio_d"]] * like.ephemeris.period_days
 
     def q(v: np.ndarray) -> list[float]:
         return [round(float(x), 5) for x in np.percentile(v, [50, 16, 84])]
@@ -171,7 +182,13 @@ def main() -> None:
             ("ecc_c", "companion eccentricity"),
             ("mass_b_earth", "transiting planet mass [M⊕]"),
         ]
-        fig, axes = plt.subplots(2, 2, figsize=(9, 6.5))
+        if "mass_d_earth" in derived:
+            panels += [
+                ("mass_d_earth", "third planet mass [M⊕]"),
+                ("period_d_days", "third planet period [d]"),
+            ]
+        rows = len(panels) // 2
+        fig, axes = plt.subplots(rows, 2, figsize=(9, 3.25 * rows))
         for ax, (key, label) in zip(axes.flat, panels, strict=True):
             v = derived[key]
             ax.hist(v, bins=60, color="#3b4fd8", alpha=0.8)
