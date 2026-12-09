@@ -8,7 +8,6 @@ Every endpoint calls the same library functions as the CLI.
 from __future__ import annotations
 
 import json
-import sys
 import tempfile
 import threading
 import uuid
@@ -758,11 +757,3 @@ def simulate(
         "super_period": payload.super_period(p_b, ratio),
         "system": payload.system_payload(system),
     }
-
-
-# --- public demo mode (UMBRA_DEMO=1): per-visitor state and hard limits -------
-
-from umbra.ui import demo as _demo  # noqa: E402
-
-if _demo.enabled():
-    _demo.install(sys.modules[__name__])
