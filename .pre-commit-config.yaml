@@ -12,7 +12,9 @@ repos:
     rev: v4.6.0
     hooks:
       - id: end-of-file-fixer
+        exclude: ^deploy/hf-space/demo/ # generated data kept byte-for-byte
       - id: trailing-whitespace
+        exclude: ^deploy/hf-space/demo/
       - id: check-yaml
       - id: check-added-large-files
         args: [--maxkb=500]

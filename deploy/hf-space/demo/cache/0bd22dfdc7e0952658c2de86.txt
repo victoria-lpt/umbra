@@ -1,0 +1,3 @@
+pl_name,pl_orbper,pl_bmasse,pl_orbeccen,discoverymethod
+"Kepler-396 b",42.99400000000,75.50000000,0.000000,"Transit"
+"Kepler-396 c",88.50500000000,17.90000000,0.000000,"Transit"

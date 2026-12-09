@@ -1,0 +1,4 @@
+pl_name,pl_orbper,pl_bmasse,pl_orbeccen,discoverymethod
+"KOI-142 b",10.91647000000,9.50000000,0.055610,"Transit"
+"KOI-142 c",22.26492000000,214.10000000,0.057240,"Transit Timing Variations"
+"Kepler-88 d",1403.00000000000,965.14699656,0.410000,"Radial Velocity"

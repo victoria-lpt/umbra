@@ -1,0 +1,2 @@
+pl_name,hostname,pl_orbper,pl_tranmid,pl_trandur,pl_trandep,pl_bmasse,st_mass,ra,dec,tic_id,sy_kepmag,sy_tmag
+"Kepler-396 b","Kepler-396",42.99400000000,2454995.49841700,4.6011000,0.11081000,75.50000000,0.850000,296.1328135,48.9773095,"TIC 27769688",11.921,11.3523000

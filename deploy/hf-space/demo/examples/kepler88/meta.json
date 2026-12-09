@@ -1,0 +1,25 @@
+{
+  "when": "2026-12-09T20:02:10",
+  "planet": "KOI-142 b",
+  "koi": "142.01",
+  "source": "examples/data/kepler88b.ecsv",
+  "model": "models/kepler88/tsnpe/posterior.pt",
+  "names": [
+    "log10_mass_c_earth",
+    "period_ratio",
+    "ecc_c",
+    "omega_c",
+    "mean_anomaly_c",
+    "log10_mass_b_earth",
+    "ecc_b",
+    "omega_b",
+    "period_b_offset"
+  ],
+  "cfg_path": "configs/kepler88.yaml",
+  "m_star": 0.99,
+  "n": 5000,
+  "verdict": "confirmed",
+  "best": "2:1",
+  "mass_earth": 211.58457805446722,
+  "period_days": 22.266580909601256
+}
