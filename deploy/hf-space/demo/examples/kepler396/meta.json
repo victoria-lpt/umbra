@@ -1,0 +1,25 @@
+{
+  "when": "2026-12-09T20:05:58",
+  "planet": "Kepler-396 b",
+  "koi": "2672.02",
+  "source": "examples/data/kepler396b_kepler_tess.ecsv",
+  "model": "models/benchmarks/posterior.pt",
+  "names": [
+    "log10_mass_c_earth",
+    "period_ratio",
+    "ecc_c",
+    "omega_c",
+    "mean_anomaly_c",
+    "log10_mass_b_earth",
+    "ecc_b",
+    "omega_b",
+    "period_b_offset"
+  ],
+  "cfg_path": "configs/benchmarks.yaml",
+  "m_star": 0.85,
+  "n": 5000,
+  "verdict": "ambiguous",
+  "best": "2:1",
+  "mass_earth": 15.23288926419859,
+  "period_days": 88.3411584106736
+}

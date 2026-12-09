@@ -1,0 +1,79 @@
+#
+#   VizieR Astronomical Server vizier.cfa.harvard.edu
+#    Date: 2026-12-09T20:02:12 [V7.6.1]
+#   In case of problem, please report to:	cds-question@unistra.fr
+#
+#
+#Coosys	J2000:	eq_FK5 J2000
+#INFO	service_protocol=ASU	  IVOID of the protocol through which the data was retrieved
+#INFO	request_date=2026-12-09T20:02:12	  Query execution date
+#INFO	request=https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=J%2FApJS%2F225%2F9%2Ftable3&-out.max=unlimited&KOI=2672.02	  Full request URL
+#INFO	contact=cds-question@unistra.fr	  Email or URL to contact publisher
+#INFO	server_software=VizieR/7.6.1	  Software version
+#INFO	publisher=CDS	  Data centre that produced the VOTable
+
+#RESOURCE=yCat_22250009
+#Name: J/ApJS/225/9
+#Title: Kepler TTVs. IX. The full long-cadence data set (Holczer+, 2016)
+#INFO	ivoid=ivo://cds.vizier/j/apjs/225/9	    IVOID of underlying data collection
+#INFO	data_ivoid=ivo://cds.vizier/j/apjs/225/9	    IVOID of underlying data collection
+#INFO	creator=Holczer T.	    First author or institution
+#INFO	cites=bibcode:2016ApJS..225....9H	    Article or Data origin sources
+#INFO	journal=ApJS	    Journal name
+#INFO	original_date=2016	    Year of the article publication
+#INFO	reference_url=https://cdsarc.cds.unistra.fr/viz-bin/cat/J/ApJS/225/9	    Dataset landing page
+#INFO	citation=doi:10.26093/cds/vizier.22250009	    Dataset identifier that can be used for citation
+#INFO	publication_date=2017-10-18	    Date of first publication in the data centre
+#INFO	rights_uri=https://cds.unistra.fr/vizier-org/licences_vizier.html	    Licence URI
+#Table	J_ApJS_225_9_table3:
+#Name: J/ApJS/225/9/table3
+#Title: TTV, duration (TDV) and depth (TPV) changes of the transits of 2599 KOIs
+#Column	KOI	(F7.2)	[1.01/5970.01] Kepler Object Identifier	[ucd=meta.id;meta.main]
+#Column	N	(I4)	[0/2503] Transit number	[ucd=meta.number]
+#Column	tn	(F11.6)	Expected Barycentric Julian Date of mid-transit; BJD-2454900	[ucd=time.epoch]
+#Column	O-C	(F10.4)	[-1440/2710] The O-C time difference	[ucd=time.epoch;arith.diff]
+#Column	e_O-C	(F7)	[0/64000] Uncertainty in O-C	[ucd=stat.error;stat.fit.omc]
+#Column	f_O-C	(A1)	[*] Flag on O-C (1)	[ucd=meta.code]
+#Column	TDV	(E9.2)	[-6.9/]? Fractional duration variation (2)	[ucd=meta.note]
+#Column	e_TDV	(E9.2)	Uncertainty in TDV (3)	[ucd=stat.error]
+#Column	f_TDV	(A1)	[*] Flag on TDV (1)	[ucd=meta.code]
+#Column	TPV	(E9.2)	Fractional depth variation (3)	[ucd=meta.note]
+#Column	e_TPV	(E9.2)	Uncertainty in TDV (3)	[ucd=stat.error]
+#Column	f_TPV	(A1)	[*] Flag on TPV (1)	[ucd=meta.code]
+#Column	Out	(I2)	[0/62] Outlier flag (4)	[ucd=meta.code]
+#Column	Over	(I1)	[0/1] Overlap flag (5)	[ucd=meta.code]
+KOI	N	tn	O-C	e_O-C	f_O-C	TDV	e_TDV	f_TDV	TPV	e_TPV	f_TPV	Out	Over
+ 	 	d	min	min	 	 	 	 	 	 	 	 	
+-------	----	-----------	----------	-------	-	---------	---------	-	---------	---------	-	--	-
+2672.02	   0	  95.495267	   13.9000	  2e+00	 	 1.30e-02	 1.40e-02	 	-1.00e-03	 2.40e-02	 	 0	0
+2672.02	   1	 138.488188	   19.0000	  2e+00	 	 1.10e-02	 1.60e-02	 	-1.00e-01	 2.60e-02	 	 0	0
+2672.02	   2	 181.481110	   20.7000	  2e+00	 	-3.00e-03	 1.50e-02	 	-3.20e-02	 2.50e-02	 	 0	0
+2672.02	   4	 267.466954	   20.2000	  2e+00	 	 1.60e-02	 1.50e-02	 	 1.33e-01	 2.10e-02	 	 0	0
+2672.02	   5	 310.459876	   22.3000	  2e+00	 	-2.40e-02	 1.70e-02	 	-1.99e-01	 3.00e-02	 	 0	0
+2672.02	   6	 353.452798	    9.6000	  2e+00	 	 3.00e-03	 1.60e-02	 	-1.00e-01	 2.60e-02	 	 0	0
+2672.02	   7	 396.445720	    8.4000	  2e+00	 	 2.00e-03	 1.60e-02	 	-1.10e-02	 2.40e-02	 	 0	0
+2672.02	   8	 439.438642	    4.5000	  2e+00	 	-3.00e-03	 1.40e-02	 	-1.80e-02	 2.40e-02	 	 0	0
+2672.02	   9	 482.431563	    4.4000	  2e+00	 	-1.00e-03	 1.40e-02	 	 2.10e-02	 2.30e-02	 	 0	0
+2672.02	  10	 525.424485	   -4.4000	  2e+00	 	-1.60e-02	 1.70e-02	 	-1.47e-01	 2.80e-02	 	 0	0
+2672.02	  11	 568.417407	  -11.7000	  2e+00	 	-2.20e-02	 1.40e-02	 	 5.00e-02	 2.30e-02	 	 0	0
+2672.02	  12	 611.410329	  -12.8000	  2e+00	 	 1.40e-02	 1.60e-02	 	-2.90e-02	 2.40e-02	 	 0	0
+2672.02	  14	 697.396173	  -27.8000	  2e+00	 	 3.20e-02	 1.40e-02	 	-1.30e-01	 2.60e-02	 	 0	0
+2672.02	  16	 783.382017	  -24.3000	  2e+00	 	 2.30e-02	 1.40e-02	 	 0.00e+00	 2.50e-02	 	 0	0
+2672.02	  17	 826.374938	  -28.6000	  2e+00	 	 8.00e-03	 1.40e-02	 	 7.10e-02	 2.20e-02	 	 0	0
+2672.02	  18	 869.367860	  -30.3000	  2e+00	 	-1.40e-02	 1.60e-02	 	-1.14e-01	 2.70e-02	 	 0	0
+2672.02	  19	 912.360782	  -34.7100	  7e-01	 	 3.40e-01	 4.30e-03	 	 2.36e+00	 6.20e-03	 	56	1
+2672.02	  20	 955.353704	  -27.1000	  2e+00	 	 3.00e-03	 1.60e-02	 	 3.00e-03	 2.40e-02	 	 0	0
+2672.02	  21	 998.346626	  -21.8000	  2e+00	 	 4.00e-03	 1.70e-02	 	 4.70e-02	 2.30e-02	 	 0	0
+2672.02	  22	1041.339548	  -27.3000	  2e+00	 	-3.10e-02	 1.30e-02	 	 3.00e-03	 2.40e-02	 	 0	0
+2672.02	  23	1084.332470	  -22.6000	  2e+00	 	-1.70e-02	 1.80e-02	 	-3.60e-02	 2.50e-02	 	 0	0
+2672.02	  24	1127.325391	  -14.6000	  2e+00	 	 1.80e-02	 1.30e-02	 	 3.10e-02	 2.30e-02	 	 0	0
+2672.02	  25	1170.318313	   -5.8000	  2e+00	 	 3.40e-02	 1.40e-02	 	 1.77e-01	 2.00e-02	 	 0	0
+2672.02	  26	1213.311235	   -7.0000	  2e+00	 	 7.00e-03	 1.40e-02	 	 7.10e-02	 2.20e-02	 	 0	0
+2672.02	  27	1256.304157	   -3.7000	  2e+00	 	 6.00e-03	 1.60e-02	 	 7.80e-02	 2.20e-02	 	 0	0
+2672.02	  28	1299.297079	   11.5000	  2e+00	 	 3.40e-02	 1.40e-02	 	 3.00e-02	 2.30e-02	 	 0	0
+2672.02	  29	1342.290001	   11.0000	  2e+01	 	 1.00e-02	 1.60e-01	 	 1.19e-01	 3.70e-02	 	32	0
+2672.02	  30	1385.282923	   21.5000	  2e+00	 	 8.00e-03	 1.60e-02	 	 4.20e-02	 2.30e-02	 	 0	0
+2672.02	  31	1428.275845	   26.2000	  2e+00	 	 8.00e-03	 1.50e-02	 	 1.00e-03	 2.40e-02	 	 0	0
+2672.02	  32	1471.268766	   35.0000	  2e+00	 	-4.00e-03	 1.40e-02	 	 1.60e-02	 2.30e-02	 	 0	0
+2672.02	  33	1514.261688	   41.7000	  2e+00	 	 2.10e-02	 1.80e-02	 	-1.45e-01	 2.80e-02	 	 0	0
+

@@ -1,0 +1,2 @@
+pl_name,hostname,pl_orbper,pl_tranmid,pl_trandur,pl_trandep,pl_bmasse,st_mass,ra,dec,tic_id,sy_kepmag,sy_tmag
+"KOI-142 b","KOI-142",10.91647000000,2454966.00922700,3.6496000,0.14790000,9.50000000,0.990000,291.1481028,40.6694130,"TIC 122712595",13.113,12.5923000
