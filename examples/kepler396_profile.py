@@ -16,6 +16,15 @@ Run (long; writes the JSON after every finished cell):
     uv run python examples/kepler396_profile.py \\
         --plot docs/images/benchmarks/kepler396_profile.png
 
+With --durations, Holczer TDVs of both planets are fitted too (design
+docs/design/tdv.md §4): theta gains the mean impact parameters impact_b and
+impact_b_c (started at the KOI table values, refit in every cell), and the
+JSON records chi2_time and chi2_tdv per cell. Radius ratios are fixed at the
+KOI table values (koi_ror: 0.0321 for b = K02672.02, 0.0456 for c = K02672.01).
+
+    uv run python examples/kepler396_profile.py --durations \
+        --results examples/data/kepler396_profile_tdv.json
+
 Smoke test:
     uv run python examples/kepler396_profile.py --masses-b 75.5 --masses-c 17.9 \\
         --n-omega 1 --max-evals 30 --results /tmp/p.json
@@ -35,13 +44,16 @@ from astropy.table import Table
 
 from umbra.config import load_config
 from umbra.data.store import load_transit_times
-from umbra.inference.likelihood import TimingLikelihood, refine
+from umbra.inference.likelihood import TimingLikelihood, refine, with_geometry
 from umbra.simulation.nbody import make_simulator
 from umbra.simulation.observe import ObservationModel
 from umbra.simulation.prior import CompanionPrior
 
 TWO_PI = 2 * np.pi
 PUBLISHED = {"mass_b_earth": 75.5, "mass_c_earth": 17.9}  # Xie (2014)
+# KOI cumulative table (NASA Exoplanet Archive): koi_ror and koi_impact.
+RADIUS_RATIO = {"b": 0.0321, "c": 0.0456}
+KOI_IMPACT = {"impact_b": 0.643, "impact_b_c": 0.242}
 
 _LIKE: TimingLikelihood | None = None
 _LOW: np.ndarray | None = None
@@ -51,22 +63,35 @@ _MAX_EVALS = 300
 
 
 def build_likelihood(
-    config: Path, transits_path: Path, companion_path: Path, jitter_minutes: float
-) -> tuple[TimingLikelihood, CompanionPrior]:
+    config: Path,
+    transits_path: Path,
+    companion_path: Path,
+    jitter_minutes: float,
+    durations: bool = False,
+    impact_max: float = 1.0,
+) -> tuple[TimingLikelihood, np.ndarray, np.ndarray]:
+    """The joint likelihood and its parameter bounds (with impact parameters if durations)."""
     cfg = load_config(config)
     transits = load_transit_times(transits_path)
     meta = Table.read(transits_path, format="ascii.ecsv").meta
     prior = CompanionPrior(cfg.prior)
+    names, low, high = prior.names, prior.theta_bounds.low, prior.theta_bounds.high
+    if durations:
+        box = {g: (0.0, impact_max) for g in ("impact_b", "impact_b_c")}
+        names, low, high = with_geometry(names, low, high, ("impact_b", "impact_b_c"), box)
     like = TimingLikelihood(
         transits,
-        prior.names,
+        names,
         float(meta["stellar_mass_msun"]),
         ObservationModel(cfg.observation).t_start,
         make_simulator("ttvfast"),
         jitter_days=jitter_minutes / 1440.0,
         companion=load_transit_times(companion_path),
+        durations=durations,
+        radius_ratio=RADIUS_RATIO["b"],
+        radius_ratio_c=RADIUS_RATIO["c"],
     )
-    return like, prior
+    return like, low, high
 
 
 def _init(like: TimingLikelihood, low: np.ndarray, high: np.ndarray, n: int, ev: int) -> None:
@@ -103,16 +128,25 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--results", type=Path, default=Path("examples/data/kepler396_profile.json"))
     ap.add_argument("--plot", type=Path, default=None)
+    ap.add_argument("--durations", action="store_true", help="fit Holczer TDVs too")
+    ap.add_argument(
+        "--impact-max",
+        type=float,
+        default=0.75,
+        help="upper bound of both impact parameters (chord duration model valid to ~0.75)",
+    )
     args = ap.parse_args()
     t0 = time.perf_counter()
 
     start = json.loads(args.start.read_text())
     jitter_min = float(start.get("jitter_minutes") or 0.0)
-    like, prior = build_likelihood(args.config, args.transits, args.companion, jitter_min)
-    names = prior.names
+    like, low, high = build_likelihood(
+        args.config, args.transits, args.companion, jitter_min, args.durations, args.impact_max
+    )
+    names = like.names
     idx = {n: i for i, n in enumerate(names)}
-    low, high = prior.theta_bounds.low, prior.theta_bounds.high
-    theta0 = np.clip(np.array([start["theta"][n] for n in names]), low + 1e-9, high - 1e-9)
+    start_theta = {**KOI_IMPACT, **start["theta"]}
+    theta0 = np.clip(np.array([start_theta[n] for n in names]), low + 1e-9, high - 1e-9)
     lambda_c = float(theta0[idx["mean_anomaly_c"]] + theta0[idx["omega_c"]])
     chi2_start = like.chi2(theta0)
     print(f"start chi2 {chi2_start:.2f}, lambda_c {lambda_c:.4f}", flush=True)
@@ -143,6 +177,7 @@ def main() -> None:
     print(f"{len(cells)} cells x {per_cell} starts = {len(tasks)} fits", flush=True)
 
     best: dict[int, tuple[float, list[float]]] = {}
+    parts: dict[int, Any] = {}  # chi2_parts of the best theta, per cell (durations only)
     done: dict[int, int] = {}
     results: dict[str, Any] = {}
 
@@ -158,6 +193,12 @@ def main() -> None:
                 chi2, th = best[c]
                 row["chi2"] = round(chi2, 3) if np.isfinite(chi2) else None
                 row["theta"] = dict(zip(names, th, strict=True))
+                if args.durations and np.isfinite(chi2):
+                    if c not in parts:
+                        parts[c] = like.chi2_parts(np.array(th))
+                    row["chi2_time"] = round(parts[c].time, 3)
+                    row["chi2_tdv_b"] = round(parts[c].tdv_b, 3)
+                    row["chi2_tdv_c"] = round(parts[c].tdv_c, 3)
             grid.append(row)
         finite = [r for r in grid if r.get("chi2") is not None]
         results.update(
@@ -165,6 +206,11 @@ def main() -> None:
                 "target": "Kepler-396 (joint b + c)",
                 "config": str(args.config),
                 "jitter_minutes": jitter_min,
+                "durations": args.durations,
+                "impact_max": args.impact_max if args.durations else None,
+                "radius_ratio": RADIUS_RATIO if args.durations else None,
+                "n_tdv_b": like.n_tdv_b,
+                "n_tdv_c": like.n_tdv_c,
                 "n_transits_b": len(like.transits),
                 "start_chi2": round(chi2_start, 3),
                 "published_xie2014": PUBLISHED,
@@ -186,6 +232,7 @@ def main() -> None:
             done[cell] = done.get(cell, 0) + 1
             if cell not in best or chi2 < best[cell][0]:
                 best[cell] = (chi2, th)
+                parts.pop(cell, None)
             if done[cell] == per_cell:
                 mb, mc = cells[cell]
                 th_b = dict(zip(names, best[cell][1], strict=True))

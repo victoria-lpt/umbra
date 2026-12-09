@@ -25,6 +25,7 @@ The full record of what was tried, what worked and what did not, in order. Each 
 - [19. Kepler-396: degeneracy or worse fit? Mass profile and nested sampling](#19-kepler-396-degeneracy-or-worse-fit-mass-profile-and-nested-sampling)
 - [20. Kepler-396: a third planet](#20-kepler-396-a-third-planet)
 - [21. Transit durations: is there enough signal?](#21-transit-durations-is-there-enough-signal)
+- [22. Transit durations in the exact fit: Kepler-88 and Kepler-396](#22-transit-durations-in-the-exact-fit-kepler-88-and-kepler-396)
 
 ## Real data: Kepler-88
 
@@ -1258,6 +1259,107 @@ c ≈ 4.4 M⊕. On Yeh et al.'s own times and period window, ~158 d beats their
 the samplers show how hard this surface is to search. With the same Kepler + TESS
 times, MCMC around each mode puts 196 d ahead of 158 d by Δχ² ≈ 17.
 
+**Short d periods (90–125 d).** The Yeh-data profile above had no χ² below
+122.5 d because every start carried e_d ≈ 0.2. `kepler396_period_d_profile.py`
+now takes `--max-ecc-d` (cap d's eccentricity in the starts) and `--max-ecc-c`
+(also try each start with c's capped: with e_c ≈ 0.13, even a circular d crosses
+c's orbit below ~125 d).
+
+```bash
+uv run python examples/kepler396_period_d_profile.py --workers 4 \
+    --config configs/kepler396_three_planet_yeh.yaml \
+    --transits examples/data/kepler396b_yeh2026.ecsv \
+    --companion examples/data/kepler396c_yeh2026.ecsv \
+    --search examples/data/kepler396_three_planet_yeh.json \
+    --periods $(seq 90 1 125) --max-ecc-d 0.02 --max-ecc-c 0.03 --n-refine-starts 2 --max-evals 200 \
+    --label "Yeh et al. 2026 times, near-circular starts" \
+    --results examples/data/kepler396_period_d_profile_yeh_short.json \
+    --plot docs/images/benchmarks/kepler396_period_d_profile_yeh_short.png
+# and the same with configs/kepler396_three_planet_wide.yaml, the *_kepler_tess.ecsv
+# files and --search examples/data/kepler396_three_planet_tess.json (*_tess_short.*)
+```
+
+Below ~103 d every start still fails the Hill check: d is too close to c even
+on circular orbits. Above that, the best points are **117 d, χ² 108** on Yeh's
+times (against 66.8 at 158.5 d) and **122 d, χ² 388** on Holczer + TESS times
+(against 156 at 157.5 d; both without jitter). Nothing in 90–125 d comes close
+to ~158 d.
+
+**Predictions: which future transits decide?**
+
+```bash
+uv run python examples/kepler396_tess_predictions.py
+```
+
+Each candidate is integrated forward with the same TTVFast setup
+`TimingLikelihood` uses (span to 2031), giving b's and c's transit times
+(`examples/data/kepler396_tess_predictions.json`):
+
+| Solution | Data (errors) | χ² | m_b / m_c / m_d [M⊕] | P_d |
+|---|---|---|---|---|
+| ~196 d, MCMC best point | Holczer + TESS (2.75 min jitter), 52 | 28.1 | 6.1 / 4.6 / 8.1 | 195.9 d |
+| ~158 d, profile point (refined) | Holczer + TESS (2.75 min jitter), 52 | 45.1 | 24.5 / 9.0 / 5.9 | 157.5 d |
+| ~158 d, profile point | Yeh's times (quoted), 56 | 66.7 | 12.6 / 5.2 / 1.5 | 158.5 d |
+| 144 d, Yeh 3pA2 (Table 5) | Yeh's times (quoted), 56 | 103.9 | 9.2 / 4.2 / 4.3 | 144.0 d |
+
+- **Yeh's 3pA2 reproduced, nearly.** Their Table 5 elements are astrocentric
+  (Jacobi gives c's times a 12 min per orbit drift), their ω is ours + 90°, and
+  their mean anomalies refer to BJD 2454994.5075 (not stated in the paper;
+  found by scanning t₀). As published this gives χ² 133 on their 56 times.
+  Refitting only c's and d's mean anomalies (by 2.3° and 1.2°, i.e. rounding
+  and epoch) gives 104, against their 96.
+- **3pA2 fails umbra's Hill pre-filter.** c's apocentre and d's pericentre are
+  2.8 mutual Hill radii apart; `is_hill_stable` asks for 2√3 = 3.5. Yeh et al.
+  find it stable for 10⁶ yr. So no umbra fit could reach it, which adds to
+  "Why not Yeh's 144 d?" above: the pre-filter is too strict here.
+- **Spread:** a Laplace approximation at each solution, with the covariance
+  shrunk until the draws' median Δχ² matches the χ²₁₃ median. Unshrunk it
+  overshoots: 40% of the draws are unstable, and importance weights against it
+  leave ~2 effective samples. For the 196 d mode the shrunk widths match the
+  MCMC's 68% intervals for most of b's and c's parameters to ~25%, but are 2×
+  too narrow for P_c / P_b and ~2.5× for d's. For the Yeh-data ~158 d fit the
+  shrinking hit its floor (0.05). So the spreads are lower bounds. 3pA2 has
+  no spread.
+- **Within a mode:** the other profile dips (thin lines in the plot) move c by
+  up to ~2 h by 2027.
+
+**When TESS sees Kepler-396** (RA 296.13°, Dec +48.98°): from the published
+pointing tables (tess.mit.edu, Years 2, 4, 6, 8, 9) and a check of the camera
+boresights, it is on silicon in sectors 14, 15, 41, 54, 55, 74, 75, 76, 81 and
+82 (and maybe at the edge of 40), which includes every sector with a measured
+transit. Nothing in sectors 97–118 (to July 2027). Next: **sectors 119–121,
+3 July – 19 September 2027** (camera 2). Pointings after September 2027 are not
+published. The Web TESS Viewing Tool was unreachable (HTTP 403), so this is a
+geometric check, not `tess-point`.
+
+Predicted transits, relative to the ~196 d solution (minutes; spread of each in
+brackets):
+
+| Transit (UTC) | TESS | ~196 d | ~158 d (H + T) | ~158 d (Yeh) | 144 d (3pA2) |
+|---|---|---|---|---|---|
+| b, 2027-07-29 23:45 | S120 | 0 (2) | −30 (3) | −7 (1) | +30 |
+| b, 2027-09-10 23:31 | S121 | 0 (2) | −32 (3) | −7 (1) | +30 |
+| c, 2027-09-05 18:33 | S121 | 0 (30) | −281 (41) | −303 (39) | −344 |
+| c, 2026-12-14 05:57 | – | 0 (29) | −451 (34) | −395 (31) | −374 |
+| c, 2027-03-12 18:13 | – | 0 (29) | −383 (36) | −360 (34) | −365 |
+| c, 2027-06-09 06:22 | – | 0 (29) | −327 (38) | −324 (37) | −348 |
+
+**What this means:**
+
+- **c's transit in sector 121 (2027-09-05) decides between ~196 d and the
+  shorter periods.** The ~196 d solution puts it 4.7–5.7 h later than ~158 d
+  or 144 d. With these spreads and a 20 min TESS error that is ≥ 5σ (≥ 9σ
+  against 3pA2), and still ~3σ with the spreads doubled.
+- **b does not.** In sectors 120 and 121 the solutions differ by 7–30 min from
+  ~196 d, about one TESS error bar.
+- **158 d against 144 d** is harder: 41–63 min apart for c in sector 121, and
+  37–62 min for b in sectors 120 and 121, i.e. ~2–3σ per transit. Two b
+  transits and one c transit together could separate them.
+- **The two ~158 d fits agree** to within ~25 min, so they are one mode.
+- **Earlier:** c's transits on 2026-12-14, 2027-03-12 and 2027-06-09 also
+  differ by 5.5–7.5 h between ~196 d and the rest. Ground-based or CHEOPS
+  timing of any one of them would decide before TESS returns.
+
 ![Three-planet fit, Kepler times only](images/benchmarks/kepler396_three_planet.png)
 
 ![Profile over d's period, Kepler times only](images/benchmarks/kepler396_period_d_profile.png)
@@ -1273,6 +1375,12 @@ times, MCMC around each mode puts 196 d ahead of 158 d by Δχ² ≈ 17.
 ![MCMC around the ~158 d mode, Kepler + TESS times](images/benchmarks/kepler396_three_planet_tess_mcmc_158.png)
 
 ![Profile over d's period, Yeh et al.'s times](images/benchmarks/kepler396_period_d_profile_yeh.png)
+
+![Profile over d's period 90–125 d, near-circular starts, Yeh et al.'s times](images/benchmarks/kepler396_period_d_profile_yeh_short.png)
+
+![Profile over d's period 90–125 d, near-circular starts, Kepler + TESS times](images/benchmarks/kepler396_period_d_profile_tess_short.png)
+
+![Predicted O − C of b and c to 2031 for each candidate d, with TESS sectors](images/benchmarks/kepler396_tess_predictions.png)
 
 ### 21. Transit durations: is there enough signal?
 
@@ -1325,6 +1433,107 @@ doing as a consistency check. Feeding durations to the network (PRs 4–6) is
 on hold, unless the same check over the catalog KOIs with Holczer TDVs
 (section 16) finds systems where the solutions timing allows differ by ≥ 3σ
 in predicted TDV.
+
+### 22. Transit durations in the exact fit: Kepler-88 and Kepler-396
+
+```bash
+uv run python examples/kepler88_tdv.py --steps 20000 \
+    --results examples/data/kepler88_tdv.json --plot docs/images/kepler88_tdv.png
+uv run python examples/kepler396_profile.py \
+    --results examples/data/kepler396_profile_timing.json
+uv run python examples/kepler396_profile.py --durations \
+    --results examples/data/kepler396_profile_tdv.json
+```
+
+`TimingLikelihood(durations=True)` (design `docs/design/tdv.md` §4) now fits
+Holczer's TDVs together with the transit times. After the usual phase and
+period matching, the N-body run also returns each transit's star–planet
+distance and sky speed. The duration model turns them into a template stretch
+at a mean impact parameter b̄, which is a free parameter (`impact_b`, and
+`impact_b_c` for the companion). A weighted constant is removed, as the linear
+ephemeris is for the times. The TDV residuals come after the timing residuals,
+so `refine`, MCMC and nested sampling need no changes. With
+`durations=False` every χ² is exactly what it was (tested against values from
+`main`). Radius ratios are fixed at the KOI table values (0.0386 for
+Kepler-88 b).
+
+**Kepler-88 b (122 times, 119 TDVs).** The light curve gives b̄ = 0.77
+(+0.06 / −0.34) (KOI table).
+
+| | χ²_time | χ²_tdv (119) | m_c [M⊕] | b̄ |
+|---|---|---|---|---|
+| No TDV model (TDVs about their mean) | – | 255.0 | – | – |
+| Timing-only best fit, TDVs predicted at b̄ = 0 | 100.3 | 263.8 | 211.9 ± 1.8 (section 10) | 0 (fixed) |
+| Joint fit, b̄ free | 99.9 | 196.0 | 212.2 ± 1.7 (MCMC) | 0.588 ± 0.022 (MCMC) |
+
+![Kepler-88 b TDVs with the joint fit and the timing-only prediction](images/kepler88_tdv.png)
+
+- **The section 21 check was too optimistic.** The 0.021 amplitude there
+  came from four trial pericentres, not from the best fit itself. At b̄ = 0
+  the best timing solution predicts TDVs about twice as large as observed,
+  and fits them *worse* than no model at all (χ² 264 vs 255).
+- **The shape and phase are right, but the amplitude needs b̄ ≈ 0.6.** The
+  impact parameter term works against the velocity term (design §2), so
+  b̄ = 0.59 shrinks the predicted TDVs to about 0.45 of their b̄ = 0 size.
+  With that one extra parameter χ²_tdv drops to 196, 59 below the no-model
+  value (≈ 7.7σ), and the
+  TDV residuals show no periodic signal (false-alarm probability 0.83).
+  b̄ = 0.59 is inside the light-curve range (0.43–0.83). So timing plus
+  durations measure Kepler-88 b's impact parameter, b̄ = 0.588 ± 0.022.
+  Inflate that by ~1.3, because χ²_tdv / N = 1.65 means Holczer's TDV errors
+  look too small (fitted TDV jitter 0.018 against median σ 0.022).
+- **The masses do not move.** m_c is 212.2 (+1.8 / −1.7) M⊕ with durations
+  against 211.9 ± 1.8 from timing alone. Eccentricities and period ratio
+  agree to well inside 1σ; the MCMC converged (τ ≤ 234 steps, 20k steps).
+- **TDVs cannot weigh the companion on their own.** The amplitude scales
+  roughly as m_c × (1 − b̄²/(AB)), so a TDV-only fit trades m_c against b̄.
+  With b̄ fixed at 0, the TDVs alone would prefer about 0.6 m_c; at
+  b̄ = 0.59, χ²_tdv is nearly flat from 0.9 to 2 m_c. The "±20% on m_c
+  from TDVs" estimate in section 21 assumed b̄ was known. Here the masses
+  come from timing and the TDVs measure the geometry.
+- **Duration model accuracy:** at p = 0.0386 the chord S(b) overestimates
+  d ln S / d ln b̄ by 4% at b̄ = 0.6 (8.5% at 0.77) against a limb-darkened,
+  30-min-binned template fit (PR 2's check). Near b̄ = 0.6 that moves the
+  fitted b̄ by about +0.01, which is less than its error. The fit bound was
+  0.95; the data stay well below 0.75.
+
+**Kepler-396: mass profile with TDVs.** The section 19 grid is rerun twice on
+the current data (30 transits of b after the epoch 19 fix of section 20, 13
+of c, 4.9 min jitter): once with times only, and once with b's 29 and c's 12
+TDVs and both impact parameters free in [0, 0.75], where the chord model is
+accurate.
+
+| Cell (m_b, m_c) [M⊕] | χ² times only | χ²_time with TDVs | χ²_tdv b (29) | χ²_tdv c (12) |
+|---|---|---|---|---|
+| 2, 2 (best) | 55.8 | 55.8 | 37.1 | 19.0 |
+| 5, 5 | 61.6 | 61.1 | 37.3 | 19.0 |
+| 10, 10 | 76.2 | 76.2 | 37.3 | 18.9 |
+| 20, 18 | 124.1 | 124.1 | 37.3 | 18.7 |
+| 75, 18 (published) | 398.4 | 398.4 | 37.1 | 18.1 |
+| 120, 30 | 659.9 | 660.3 | 37.2 | 17.4 |
+
+- **No cell moves.** Across all 35 cells χ²_tdv is 54.6–56.6. b's TDVs give
+  37.0–37.3 everywhere, the same as about their mean (37.2): they carry no
+  information. c's give 17.3–19.3. The published masses fit c's durations
+  better by about 1, which is not significant, and the timing difference
+  between the valley and the published masses is about 340. Where χ²_time
+  changed by more than 1 (up to −6 in four cells), the extra parameters
+  helped the optimiser find a slightly better timing solution; the TDVs
+  themselves did not move it.
+- c's impact parameter goes to the 0.75 bound in every cell (KOI table:
+  0.24 ± 0.2): the model tries to fit c's slight excess (χ² 19 for 12
+  TDVs) by making its tiny TDVs as large as possible. A first run with the
+  bound at 1.0 put b̄_c near 1, a grazing geometry where the chord model is
+  not valid. Even there χ²_tdv changed by only ~6 between cells.
+- This confirms the sizing check (section 21): Kepler durations cannot break
+  Kepler-396's mass–eccentricity degeneracy.
+
+**What this shows:** the exact likelihood with durations works and costs
+nothing extra (the same N-body runs). For Kepler-88 it is a real consistency
+check: the timing solution predicts the shape and phase of the TDVs, and the
+amplitude gives an impact parameter that agrees with the light curve. The
+masses stay as they were. For Kepler-396 it adds nothing, as predicted.
+Feeding durations to the network (design PRs 4–6) stays on hold.
 
 ## Milestones
 

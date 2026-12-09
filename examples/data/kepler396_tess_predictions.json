@@ -1,0 +1,4877 @@
+{
+ "target": "Kepler-396: predicted transit times of b and c to 2030, per candidate d",
+ "reference_ephemeris": {
+  "b": {
+   "t0_bjd": 2454995.494000989,
+   "period_days": 42.992989755583565
+  },
+  "c": {
+   "t0_bjd": 2455015.677614422,
+   "period_days": 88.51121517368112
+  }
+ },
+ "tess_sectors_on_silicon": {
+  "14": [
+   "2019-07-18",
+   "2019-08-15"
+  ],
+  "15": [
+   "2019-08-15",
+   "2019-09-11"
+  ],
+  "40": [
+   "2021-06-24",
+   "2021-07-23"
+  ],
+  "41": [
+   "2021-07-23",
+   "2021-08-20"
+  ],
+  "54": [
+   "2022-07-09",
+   "2022-08-05"
+  ],
+  "55": [
+   "2022-08-05",
+   "2022-09-01"
+  ],
+  "74": [
+   "2024-01-03",
+   "2024-01-30"
+  ],
+  "75": [
+   "2024-01-30",
+   "2024-02-26"
+  ],
+  "76": [
+   "2024-02-26",
+   "2024-03-26"
+  ],
+  "81": [
+   "2024-07-15",
+   "2024-08-10"
+  ],
+  "82": [
+   "2024-08-10",
+   "2024-09-05"
+  ],
+  "119": [
+   "2027-07-03",
+   "2027-07-29"
+  ],
+  "120": [
+   "2027-07-29",
+   "2027-08-23"
+  ],
+  "121": [
+   "2027-08-23",
+   "2027-09-19"
+  ]
+ },
+ "tess_schedule_published_to": "2027-09-19 (end of sector 121, Year 9)",
+ "tess_sigma_minutes_assumed": 20.0,
+ "yeh_3pA2": {
+  "t0_bjd": 2454994.5075,
+  "chi2_as_published": 133.2,
+  "chi2_mean_anomalies_refit": 103.9,
+  "chi2_published_by_yeh": 95.96,
+  "shift_mean_anomaly_c_deg": 2.25,
+  "shift_mean_anomaly_d_deg": 1.208
+ },
+ "solutions": {
+  "d196": {
+   "label": "d at ~196 d (Holczer + TESS, MCMC best)",
+   "data": "Holczer + TESS times",
+   "jitter_minutes": 2.75,
+   "chi2": 28.13,
+   "n_times": 52,
+   "laplace_scale_chi2_per_dof": 1.0,
+   "draws_stable": "268/300",
+   "laplace_shrink": 0.25,
+   "draws_median_dchi2": 6.5,
+   "masses_earth": {
+    "b": 6.1,
+    "c": 4.61,
+    "d": 8.13
+   },
+   "period_d_days": 195.883,
+   "ecc": {
+    "b": 0.125,
+    "c": 0.139,
+    "d": 0.247
+   },
+   "calibrated_laplace_sd": {
+    "log10_mass_c_earth": 0.0449,
+    "period_ratio": 2.48e-05,
+    "ecc_c": 0.0101,
+    "omega_c": 0.0606,
+    "mean_anomaly_c": 0.0383,
+    "log10_mass_b_earth": 0.0445,
+    "ecc_b": 0.0128,
+    "omega_b": 0.0283,
+    "log10_mass_d_earth": 0.0176,
+    "period_ratio_d": 0.000166,
+    "ecc_d": 0.00777,
+    "omega_d": 0.0282,
+    "mean_anomaly_d": 0.0229,
+    "period_b_offset": 0.0
+   },
+   "n_neighbours": 2,
+   "theta": {
+    "log10_mass_c_earth": 0.6634323395425238,
+    "period_ratio": 2.0580629175004965,
+    "ecc_c": 0.13903371432244452,
+    "omega_c": 1.1710911640236024,
+    "mean_anomaly_c": 0.9415740762748221,
+    "log10_mass_b_earth": 0.785062786884231,
+    "ecc_b": 0.12517452271095555,
+    "omega_b": 1.6465993062070976,
+    "log10_mass_d_earth": 0.9098870267458222,
+    "period_ratio_d": 4.555556729806506,
+    "ecc_d": 0.24696030518802595,
+    "omega_d": 2.35762968426761,
+    "mean_anomaly_d": 2.7223864047396376,
+    "period_b_offset": 0.00013427807425614446
+   },
+   "predicted": {
+    "b": [
+     {
+      "epoch": 82,
+      "bjd": 2458520.95506,
+      "utc": "2019-02-06 10:55",
+      "sigma_min": 1.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 83,
+      "bjd": 2458563.9437,
+      "utc": "2019-03-21 10:38",
+      "sigma_min": 1.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 84,
+      "bjd": 2458606.93431,
+      "utc": "2019-05-03 10:25",
+      "sigma_min": 1.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 85,
+      "bjd": 2458649.92477,
+      "utc": "2019-06-15 10:11",
+      "sigma_min": 1.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 86,
+      "bjd": 2458692.91689,
+      "utc": "2019-07-28 10:00",
+      "sigma_min": 1.0,
+      "tess_sector": 14
+     },
+     {
+      "epoch": 87,
+      "bjd": 2458735.90889,
+      "utc": "2019-09-09 09:48",
+      "sigma_min": 1.0,
+      "tess_sector": 15
+     },
+     {
+      "epoch": 88,
+      "bjd": 2458778.90201,
+      "utc": "2019-10-22 09:38",
+      "sigma_min": 1.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 89,
+      "bjd": 2458821.89593,
+      "utc": "2019-12-04 09:30",
+      "sigma_min": 1.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 90,
+      "bjd": 2458864.88923,
+      "utc": "2020-01-16 09:20",
+      "sigma_min": 1.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 91,
+      "bjd": 2458907.88369,
+      "utc": "2020-02-28 09:12",
+      "sigma_min": 1.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 92,
+      "bjd": 2458950.87776,
+      "utc": "2020-04-11 09:03",
+      "sigma_min": 1.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 93,
+      "bjd": 2458993.87321,
+      "utc": "2020-05-24 08:57",
+      "sigma_min": 1.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 94,
+      "bjd": 2459036.86875,
+      "utc": "2020-07-06 08:50",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 95,
+      "bjd": 2459079.86559,
+      "utc": "2020-08-18 08:46",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 96,
+      "bjd": 2459122.86178,
+      "utc": "2020-09-30 08:40",
+      "sigma_min": 0.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 97,
+      "bjd": 2459165.85962,
+      "utc": "2020-11-12 08:37",
+      "sigma_min": 0.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 98,
+      "bjd": 2459208.85678,
+      "utc": "2020-12-25 08:33",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 99,
+      "bjd": 2459251.85464,
+      "utc": "2021-02-06 08:30",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 100,
+      "bjd": 2459294.85173,
+      "utc": "2021-03-21 08:26",
+      "sigma_min": 1.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 101,
+      "bjd": 2459337.84958,
+      "utc": "2021-05-03 08:23",
+      "sigma_min": 1.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 102,
+      "bjd": 2459380.84662,
+      "utc": "2021-06-15 08:19",
+      "sigma_min": 1.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 103,
+      "bjd": 2459423.84449,
+      "utc": "2021-07-28 08:16",
+      "sigma_min": 1.3,
+      "tess_sector": 41
+     },
+     {
+      "epoch": 104,
+      "bjd": 2459466.84101,
+      "utc": "2021-09-09 08:11",
+      "sigma_min": 1.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 105,
+      "bjd": 2459509.83732,
+      "utc": "2021-10-22 08:05",
+      "sigma_min": 1.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 106,
+      "bjd": 2459552.83269,
+      "utc": "2021-12-04 07:59",
+      "sigma_min": 1.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 107,
+      "bjd": 2459595.82736,
+      "utc": "2022-01-16 07:51",
+      "sigma_min": 1.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 108,
+      "bjd": 2459638.82071,
+      "utc": "2022-02-28 07:41",
+      "sigma_min": 1.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 109,
+      "bjd": 2459681.81351,
+      "utc": "2022-04-12 07:31",
+      "sigma_min": 1.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 110,
+      "bjd": 2459724.80489,
+      "utc": "2022-05-25 07:19",
+      "sigma_min": 1.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 111,
+      "bjd": 2459767.79623,
+      "utc": "2022-07-07 07:06",
+      "sigma_min": 1.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 112,
+      "bjd": 2459810.78642,
+      "utc": "2022-08-19 06:52",
+      "sigma_min": 1.7,
+      "tess_sector": 55
+     },
+     {
+      "epoch": 113,
+      "bjd": 2459853.77652,
+      "utc": "2022-10-01 06:38",
+      "sigma_min": 1.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 114,
+      "bjd": 2459896.76493,
+      "utc": "2022-11-13 06:21",
+      "sigma_min": 1.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 115,
+      "bjd": 2459939.75473,
+      "utc": "2022-12-26 06:06",
+      "sigma_min": 1.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 116,
+      "bjd": 2459982.74257,
+      "utc": "2023-02-07 05:49",
+      "sigma_min": 1.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 117,
+      "bjd": 2460025.73279,
+      "utc": "2023-03-22 05:35",
+      "sigma_min": 1.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 118,
+      "bjd": 2460068.72149,
+      "utc": "2023-05-04 05:18",
+      "sigma_min": 1.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 119,
+      "bjd": 2460111.71252,
+      "utc": "2023-06-16 05:06",
+      "sigma_min": 1.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 120,
+      "bjd": 2460154.70285,
+      "utc": "2023-07-29 04:52",
+      "sigma_min": 1.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 121,
+      "bjd": 2460197.69537,
+      "utc": "2023-09-10 04:41",
+      "sigma_min": 1.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 122,
+      "bjd": 2460240.6871,
+      "utc": "2023-10-23 04:29",
+      "sigma_min": 1.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 123,
+      "bjd": 2460283.67971,
+      "utc": "2023-12-05 04:18",
+      "sigma_min": 1.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 124,
+      "bjd": 2460326.67307,
+      "utc": "2024-01-17 04:09",
+      "sigma_min": 1.6,
+      "tess_sector": 74
+     },
+     {
+      "epoch": 125,
+      "bjd": 2460369.66614,
+      "utc": "2024-02-29 03:59",
+      "sigma_min": 1.6,
+      "tess_sector": 76
+     },
+     {
+      "epoch": 126,
+      "bjd": 2460412.6611,
+      "utc": "2024-04-12 03:51",
+      "sigma_min": 1.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 127,
+      "bjd": 2460455.65535,
+      "utc": "2024-05-25 03:43",
+      "sigma_min": 1.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 128,
+      "bjd": 2460498.65117,
+      "utc": "2024-07-07 03:37",
+      "sigma_min": 1.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 129,
+      "bjd": 2460541.64653,
+      "utc": "2024-08-19 03:30",
+      "sigma_min": 1.4,
+      "tess_sector": 82
+     },
+     {
+      "epoch": 130,
+      "bjd": 2460584.64369,
+      "utc": "2024-10-01 03:26",
+      "sigma_min": 1.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 131,
+      "bjd": 2460627.63954,
+      "utc": "2024-11-13 03:20",
+      "sigma_min": 1.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 132,
+      "bjd": 2460670.6368,
+      "utc": "2024-12-26 03:16",
+      "sigma_min": 1.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 133,
+      "bjd": 2460713.63351,
+      "utc": "2025-02-07 03:12",
+      "sigma_min": 1.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 134,
+      "bjd": 2460756.63115,
+      "utc": "2025-03-22 03:08",
+      "sigma_min": 1.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 135,
+      "bjd": 2460799.62886,
+      "utc": "2025-05-04 03:05",
+      "sigma_min": 1.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 136,
+      "bjd": 2460842.62693,
+      "utc": "2025-06-16 03:02",
+      "sigma_min": 1.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 137,
+      "bjd": 2460885.62423,
+      "utc": "2025-07-29 02:58",
+      "sigma_min": 1.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 138,
+      "bjd": 2460928.6219,
+      "utc": "2025-09-10 02:55",
+      "sigma_min": 1.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 139,
+      "bjd": 2460971.61863,
+      "utc": "2025-10-23 02:50",
+      "sigma_min": 1.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 140,
+      "bjd": 2461014.6147,
+      "utc": "2025-12-05 02:45",
+      "sigma_min": 2.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 141,
+      "bjd": 2461057.60956,
+      "utc": "2026-01-17 02:37",
+      "sigma_min": 2.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 142,
+      "bjd": 2461100.60406,
+      "utc": "2026-03-01 02:29",
+      "sigma_min": 2.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 143,
+      "bjd": 2461143.59722,
+      "utc": "2026-04-13 02:19",
+      "sigma_min": 2.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 144,
+      "bjd": 2461186.59057,
+      "utc": "2026-05-26 02:10",
+      "sigma_min": 2.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 145,
+      "bjd": 2461229.58205,
+      "utc": "2026-07-08 01:58",
+      "sigma_min": 2.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 146,
+      "bjd": 2461272.57339,
+      "utc": "2026-08-20 01:45",
+      "sigma_min": 2.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 147,
+      "bjd": 2461315.56331,
+      "utc": "2026-10-02 01:31",
+      "sigma_min": 2.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 148,
+      "bjd": 2461358.55347,
+      "utc": "2026-11-14 01:16",
+      "sigma_min": 2.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 149,
+      "bjd": 2461401.5419,
+      "utc": "2026-12-27 01:00",
+      "sigma_min": 2.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 150,
+      "bjd": 2461444.53149,
+      "utc": "2027-02-08 00:45",
+      "sigma_min": 2.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 151,
+      "bjd": 2461487.51952,
+      "utc": "2027-03-23 00:28",
+      "sigma_min": 2.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 152,
+      "bjd": 2461530.50965,
+      "utc": "2027-05-05 00:13",
+      "sigma_min": 2.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 153,
+      "bjd": 2461573.49888,
+      "utc": "2027-06-16 23:58",
+      "sigma_min": 2.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 154,
+      "bjd": 2461616.48989,
+      "utc": "2027-07-29 23:45",
+      "sigma_min": 2.0,
+      "tess_sector": 120
+     },
+     {
+      "epoch": 155,
+      "bjd": 2461659.48001,
+      "utc": "2027-09-10 23:31",
+      "sigma_min": 2.0,
+      "tess_sector": 121
+     },
+     {
+      "epoch": 156,
+      "bjd": 2461702.47218,
+      "utc": "2027-10-23 23:19",
+      "sigma_min": 2.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 157,
+      "bjd": 2461745.46384,
+      "utc": "2027-12-05 23:07",
+      "sigma_min": 2.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 158,
+      "bjd": 2461788.45682,
+      "utc": "2028-01-17 22:57",
+      "sigma_min": 2.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 159,
+      "bjd": 2461831.45025,
+      "utc": "2028-02-29 22:48",
+      "sigma_min": 2.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 160,
+      "bjd": 2461874.44374,
+      "utc": "2028-04-12 22:38",
+      "sigma_min": 2.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 161,
+      "bjd": 2461917.4386,
+      "utc": "2028-05-25 22:31",
+      "sigma_min": 2.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 162,
+      "bjd": 2461960.4333,
+      "utc": "2028-07-07 22:23",
+      "sigma_min": 2.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 163,
+      "bjd": 2462003.42889,
+      "utc": "2028-08-19 22:17",
+      "sigma_min": 2.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 164,
+      "bjd": 2462046.4238,
+      "utc": "2028-10-01 22:10",
+      "sigma_min": 1.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 165,
+      "bjd": 2462089.42045,
+      "utc": "2028-11-13 22:05",
+      "sigma_min": 1.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 166,
+      "bjd": 2462132.41612,
+      "utc": "2028-12-26 21:59",
+      "sigma_min": 1.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 167,
+      "bjd": 2462175.41393,
+      "utc": "2029-02-07 21:56",
+      "sigma_min": 1.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 168,
+      "bjd": 2462218.41089,
+      "utc": "2029-03-22 21:51",
+      "sigma_min": 1.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 169,
+      "bjd": 2462261.40901,
+      "utc": "2029-05-04 21:48",
+      "sigma_min": 2.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 170,
+      "bjd": 2462304.40665,
+      "utc": "2029-06-16 21:45",
+      "sigma_min": 2.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 171,
+      "bjd": 2462347.40517,
+      "utc": "2029-07-29 21:43",
+      "sigma_min": 2.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 172,
+      "bjd": 2462390.40227,
+      "utc": "2029-09-10 21:39",
+      "sigma_min": 2.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 173,
+      "bjd": 2462433.39951,
+      "utc": "2029-10-23 21:35",
+      "sigma_min": 2.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 174,
+      "bjd": 2462476.39594,
+      "utc": "2029-12-05 21:30",
+      "sigma_min": 2.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 175,
+      "bjd": 2462519.39198,
+      "utc": "2030-01-17 21:24",
+      "sigma_min": 2.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 176,
+      "bjd": 2462562.38766,
+      "utc": "2030-03-01 21:18",
+      "sigma_min": 2.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 177,
+      "bjd": 2462605.3826,
+      "utc": "2030-04-13 21:10",
+      "sigma_min": 2.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 178,
+      "bjd": 2462648.37625,
+      "utc": "2030-05-26 21:01",
+      "sigma_min": 2.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 179,
+      "bjd": 2462691.36966,
+      "utc": "2030-07-08 20:52",
+      "sigma_min": 2.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 180,
+      "bjd": 2462734.3616,
+      "utc": "2030-08-20 20:40",
+      "sigma_min": 2.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 181,
+      "bjd": 2462777.35291,
+      "utc": "2030-10-02 20:28",
+      "sigma_min": 2.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 182,
+      "bjd": 2462820.34254,
+      "utc": "2030-11-14 20:13",
+      "sigma_min": 2.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 183,
+      "bjd": 2462863.33268,
+      "utc": "2030-12-27 19:59",
+      "sigma_min": 2.8,
+      "tess_sector": null
+     }
+    ],
+    "c": [
+     {
+      "epoch": 40,
+      "bjd": 2458556.29192,
+      "utc": "2019-03-13 19:00",
+      "sigma_min": 14.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 41,
+      "bjd": 2458644.81162,
+      "utc": "2019-06-10 07:28",
+      "sigma_min": 14.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 42,
+      "bjd": 2458733.31037,
+      "utc": "2019-09-06 19:26",
+      "sigma_min": 14.4,
+      "tess_sector": 15
+     },
+     {
+      "epoch": 43,
+      "bjd": 2458821.80261,
+      "utc": "2019-12-04 07:15",
+      "sigma_min": 14.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 44,
+      "bjd": 2458910.29755,
+      "utc": "2020-03-01 19:08",
+      "sigma_min": 15.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 45,
+      "bjd": 2458998.79103,
+      "utc": "2020-05-29 06:59",
+      "sigma_min": 15.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 46,
+      "bjd": 2459087.28152,
+      "utc": "2020-08-25 18:45",
+      "sigma_min": 16.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 47,
+      "bjd": 2459175.77147,
+      "utc": "2020-11-22 06:30",
+      "sigma_min": 16.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 48,
+      "bjd": 2459264.25437,
+      "utc": "2021-02-18 18:06",
+      "sigma_min": 16.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 49,
+      "bjd": 2459352.74017,
+      "utc": "2021-05-18 05:45",
+      "sigma_min": 16.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 50,
+      "bjd": 2459441.27388,
+      "utc": "2021-08-14 18:34",
+      "sigma_min": 15.7,
+      "tess_sector": 41
+     },
+     {
+      "epoch": 51,
+      "bjd": 2459529.79309,
+      "utc": "2021-11-11 07:02",
+      "sigma_min": 15.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 52,
+      "bjd": 2459618.30912,
+      "utc": "2022-02-07 19:25",
+      "sigma_min": 16.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 53,
+      "bjd": 2459706.83149,
+      "utc": "2022-05-07 07:57",
+      "sigma_min": 16.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 54,
+      "bjd": 2459795.36229,
+      "utc": "2022-08-03 20:41",
+      "sigma_min": 17.6,
+      "tess_sector": 54
+     },
+     {
+      "epoch": 55,
+      "bjd": 2459883.90529,
+      "utc": "2022-10-31 09:43",
+      "sigma_min": 18.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 56,
+      "bjd": 2459972.4527,
+      "utc": "2023-01-27 22:51",
+      "sigma_min": 19.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 57,
+      "bjd": 2460060.99516,
+      "utc": "2023-04-26 11:53",
+      "sigma_min": 21.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 58,
+      "bjd": 2460149.53456,
+      "utc": "2023-07-24 00:49",
+      "sigma_min": 22.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 59,
+      "bjd": 2460238.06651,
+      "utc": "2023-10-20 13:35",
+      "sigma_min": 23.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 60,
+      "bjd": 2460326.59493,
+      "utc": "2024-01-17 02:16",
+      "sigma_min": 24.7,
+      "tess_sector": 74
+     },
+     {
+      "epoch": 61,
+      "bjd": 2460415.14225,
+      "utc": "2024-04-14 15:24",
+      "sigma_min": 25.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 62,
+      "bjd": 2460503.64332,
+      "utc": "2024-07-12 03:26",
+      "sigma_min": 25.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 63,
+      "bjd": 2460592.13423,
+      "utc": "2024-10-08 15:13",
+      "sigma_min": 25.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 64,
+      "bjd": 2460680.62577,
+      "utc": "2025-01-05 03:01",
+      "sigma_min": 25.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 65,
+      "bjd": 2460769.11778,
+      "utc": "2025-04-03 14:49",
+      "sigma_min": 25.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 66,
+      "bjd": 2460857.61584,
+      "utc": "2025-07-01 02:46",
+      "sigma_min": 26.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 67,
+      "bjd": 2460946.12004,
+      "utc": "2025-09-27 14:52",
+      "sigma_min": 26.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 68,
+      "bjd": 2461034.62496,
+      "utc": "2025-12-25 02:59",
+      "sigma_min": 27.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 69,
+      "bjd": 2461123.13995,
+      "utc": "2026-03-23 15:21",
+      "sigma_min": 28.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 70,
+      "bjd": 2461211.67366,
+      "utc": "2026-06-20 04:10",
+      "sigma_min": 28.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 71,
+      "bjd": 2461300.21444,
+      "utc": "2026-09-16 17:08",
+      "sigma_min": 28.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 72,
+      "bjd": 2461388.74801,
+      "utc": "2026-12-14 05:57",
+      "sigma_min": 29.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 73,
+      "bjd": 2461477.2594,
+      "utc": "2027-03-12 18:13",
+      "sigma_min": 29.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 74,
+      "bjd": 2461565.76566,
+      "utc": "2027-06-09 06:22",
+      "sigma_min": 29.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 75,
+      "bjd": 2461654.27297,
+      "utc": "2027-09-05 18:33",
+      "sigma_min": 29.7,
+      "tess_sector": 121
+     },
+     {
+      "epoch": 76,
+      "bjd": 2461742.77653,
+      "utc": "2027-12-03 06:38",
+      "sigma_min": 30.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 77,
+      "bjd": 2461831.27731,
+      "utc": "2028-02-29 18:39",
+      "sigma_min": 31.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 78,
+      "bjd": 2461919.77633,
+      "utc": "2028-05-28 06:37",
+      "sigma_min": 31.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 79,
+      "bjd": 2462008.26512,
+      "utc": "2028-08-24 18:21",
+      "sigma_min": 32.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 80,
+      "bjd": 2462096.75231,
+      "utc": "2028-11-21 06:03",
+      "sigma_min": 32.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 81,
+      "bjd": 2462185.26973,
+      "utc": "2029-02-17 18:28",
+      "sigma_min": 31.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 82,
+      "bjd": 2462273.7757,
+      "utc": "2029-05-17 06:37",
+      "sigma_min": 30.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 83,
+      "bjd": 2462362.26929,
+      "utc": "2029-08-13 18:27",
+      "sigma_min": 30.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 84,
+      "bjd": 2462450.75965,
+      "utc": "2029-11-10 06:13",
+      "sigma_min": 30.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 85,
+      "bjd": 2462539.25582,
+      "utc": "2030-02-06 18:08",
+      "sigma_min": 30.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 86,
+      "bjd": 2462627.7669,
+      "utc": "2030-05-06 06:24",
+      "sigma_min": 30.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 87,
+      "bjd": 2462716.28916,
+      "utc": "2030-08-02 18:56",
+      "sigma_min": 30.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 88,
+      "bjd": 2462804.81801,
+      "utc": "2030-10-30 07:37",
+      "sigma_min": 31.4,
+      "tess_sector": null
+     }
+    ]
+   },
+   "mcmc_68_halfwidth_vs_calibrated_laplace_sd_vs_draws_sd": {
+    "log10_mass_c_earth": [
+     0.05374,
+     0.0449,
+     0.0401
+    ],
+    "period_ratio": [
+     5e-05,
+     2.48e-05,
+     2.24e-05
+    ],
+    "ecc_c": [
+     0.01057,
+     0.0101,
+     0.00891
+    ],
+    "omega_c": [
+     0.05411,
+     0.0606,
+     0.0513
+    ],
+    "mean_anomaly_c": [
+     0.0509,
+     0.0383,
+     0.0323
+    ],
+    "log10_mass_b_earth": [
+     0.05656,
+     0.0445,
+     0.0398
+    ],
+    "ecc_b": [
+     0.01212,
+     0.0128,
+     0.0113
+    ],
+    "omega_b": [
+     0.03171,
+     0.0283,
+     0.0237
+    ],
+    "log10_mass_d_earth": [
+     0.04594,
+     0.0176,
+     0.0164
+    ],
+    "period_ratio_d": [
+     0.00043,
+     0.000166,
+     0.000151
+    ],
+    "ecc_d": [
+     0.00933,
+     0.00777,
+     0.0068
+    ],
+    "omega_d": [
+     0.0795,
+     0.0282,
+     0.0262
+    ],
+    "mean_anomaly_d": [
+     0.03652,
+     0.0229,
+     0.0204
+    ],
+    "period_b_offset": [
+     0.0,
+     0.0,
+     2.71e-19
+    ]
+   }
+  },
+  "d158_tess": {
+   "label": "d at ~158 d (Holczer + TESS, profile 157.5 d)",
+   "data": "Holczer + TESS times",
+   "jitter_minutes": 2.75,
+   "chi2": 45.14,
+   "n_times": 52,
+   "laplace_scale_chi2_per_dof": 1.157,
+   "draws_stable": "300/300",
+   "laplace_shrink": 0.35,
+   "draws_median_dchi2": 9.7,
+   "masses_earth": {
+    "b": 24.54,
+    "c": 8.98,
+    "d": 5.92
+   },
+   "period_d_days": 157.451,
+   "ecc": {
+    "b": 0.056,
+    "c": 0.069,
+    "d": 0.14
+   },
+   "calibrated_laplace_sd": {
+    "log10_mass_c_earth": 0.0276,
+    "period_ratio": 6.49e-05,
+    "ecc_c": 0.00328,
+    "omega_c": 0.058,
+    "mean_anomaly_c": 0.0494,
+    "log10_mass_b_earth": 0.0308,
+    "ecc_b": 0.00368,
+    "omega_b": 0.0205,
+    "log10_mass_d_earth": 0.0346,
+    "period_ratio_d": 0.000377,
+    "ecc_d": 0.00392,
+    "omega_d": 0.066,
+    "mean_anomaly_d": 0.0405,
+    "period_b_offset": 0.0
+   },
+   "n_neighbours": 0,
+   "theta": {
+    "log10_mass_c_earth": 0.953059424862557,
+    "period_ratio": 2.0578141236402483,
+    "ecc_c": 0.06922140259813592,
+    "omega_c": 0.7503021451269859,
+    "mean_anomaly_c": 1.206326560468078,
+    "log10_mass_b_earth": 1.3899366109605809,
+    "ecc_b": 0.05568756293629886,
+    "omega_b": 1.5764970231461355,
+    "log10_mass_d_earth": 0.7725961716252202,
+    "period_ratio_d": 3.661761098028439,
+    "ecc_d": 0.14049434781669123,
+    "omega_d": 2.913995701456921,
+    "mean_anomaly_d": 2.848332715302353,
+    "period_b_offset": 0.00013427807425614446
+   },
+   "predicted": {
+    "b": [
+     {
+      "epoch": 82,
+      "bjd": 2458520.95313,
+      "utc": "2019-02-06 10:52",
+      "sigma_min": 1.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 83,
+      "bjd": 2458563.94128,
+      "utc": "2019-03-21 10:35",
+      "sigma_min": 1.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 84,
+      "bjd": 2458606.93199,
+      "utc": "2019-05-03 10:22",
+      "sigma_min": 1.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 85,
+      "bjd": 2458649.92143,
+      "utc": "2019-06-15 10:06",
+      "sigma_min": 1.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 86,
+      "bjd": 2458692.9136,
+      "utc": "2019-07-28 09:55",
+      "sigma_min": 1.5,
+      "tess_sector": 14
+     },
+     {
+      "epoch": 87,
+      "bjd": 2458735.9048,
+      "utc": "2019-09-09 09:42",
+      "sigma_min": 1.4,
+      "tess_sector": 15
+     },
+     {
+      "epoch": 88,
+      "bjd": 2458778.89752,
+      "utc": "2019-10-22 09:32",
+      "sigma_min": 1.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 89,
+      "bjd": 2458821.89051,
+      "utc": "2019-12-04 09:22",
+      "sigma_min": 1.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 90,
+      "bjd": 2458864.88421,
+      "utc": "2020-01-16 09:13",
+      "sigma_min": 1.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 91,
+      "bjd": 2458907.87908,
+      "utc": "2020-02-28 09:05",
+      "sigma_min": 1.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 92,
+      "bjd": 2458950.87362,
+      "utc": "2020-04-11 08:58",
+      "sigma_min": 1.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 93,
+      "bjd": 2458993.87029,
+      "utc": "2020-05-24 08:53",
+      "sigma_min": 1.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 94,
+      "bjd": 2459036.86518,
+      "utc": "2020-07-06 08:45",
+      "sigma_min": 1.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 95,
+      "bjd": 2459079.86227,
+      "utc": "2020-08-18 08:41",
+      "sigma_min": 1.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 96,
+      "bjd": 2459122.85774,
+      "utc": "2020-09-30 08:35",
+      "sigma_min": 1.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 97,
+      "bjd": 2459165.85593,
+      "utc": "2020-11-12 08:32",
+      "sigma_min": 1.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 98,
+      "bjd": 2459208.85186,
+      "utc": "2020-12-25 08:26",
+      "sigma_min": 1.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 99,
+      "bjd": 2459251.84989,
+      "utc": "2021-02-06 08:23",
+      "sigma_min": 1.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 100,
+      "bjd": 2459294.84595,
+      "utc": "2021-03-21 08:18",
+      "sigma_min": 1.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 101,
+      "bjd": 2459337.84382,
+      "utc": "2021-05-03 08:15",
+      "sigma_min": 1.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 102,
+      "bjd": 2459380.83988,
+      "utc": "2021-06-15 08:09",
+      "sigma_min": 1.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 103,
+      "bjd": 2459423.83721,
+      "utc": "2021-07-28 08:05",
+      "sigma_min": 1.5,
+      "tess_sector": 41
+     },
+     {
+      "epoch": 104,
+      "bjd": 2459466.8331,
+      "utc": "2021-09-09 07:59",
+      "sigma_min": 1.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 105,
+      "bjd": 2459509.82912,
+      "utc": "2021-10-22 07:53",
+      "sigma_min": 1.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 106,
+      "bjd": 2459552.82326,
+      "utc": "2021-12-04 07:45",
+      "sigma_min": 1.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 107,
+      "bjd": 2459595.81793,
+      "utc": "2022-01-16 07:37",
+      "sigma_min": 2.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 108,
+      "bjd": 2459638.81098,
+      "utc": "2022-02-28 07:27",
+      "sigma_min": 2.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 109,
+      "bjd": 2459681.80417,
+      "utc": "2022-04-12 07:18",
+      "sigma_min": 2.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 110,
+      "bjd": 2459724.79518,
+      "utc": "2022-05-25 07:05",
+      "sigma_min": 2.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 111,
+      "bjd": 2459767.78684,
+      "utc": "2022-07-07 06:53",
+      "sigma_min": 2.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 112,
+      "bjd": 2459810.77623,
+      "utc": "2022-08-19 06:37",
+      "sigma_min": 2.2,
+      "tess_sector": 55
+     },
+     {
+      "epoch": 113,
+      "bjd": 2459853.7669,
+      "utc": "2022-10-01 06:24",
+      "sigma_min": 2.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 114,
+      "bjd": 2459896.75521,
+      "utc": "2022-11-13 06:07",
+      "sigma_min": 2.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 115,
+      "bjd": 2459939.74581,
+      "utc": "2022-12-26 05:53",
+      "sigma_min": 2.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 116,
+      "bjd": 2459982.73339,
+      "utc": "2023-02-07 05:36",
+      "sigma_min": 2.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 117,
+      "bjd": 2460025.72339,
+      "utc": "2023-03-22 05:21",
+      "sigma_min": 2.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 118,
+      "bjd": 2460068.71142,
+      "utc": "2023-05-04 05:04",
+      "sigma_min": 2.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 119,
+      "bjd": 2460111.70243,
+      "utc": "2023-06-16 04:51",
+      "sigma_min": 2.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 120,
+      "bjd": 2460154.69183,
+      "utc": "2023-07-29 04:36",
+      "sigma_min": 2.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 121,
+      "bjd": 2460197.68347,
+      "utc": "2023-09-10 04:24",
+      "sigma_min": 2.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 122,
+      "bjd": 2460240.67459,
+      "utc": "2023-10-23 04:11",
+      "sigma_min": 2.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 123,
+      "bjd": 2460283.66718,
+      "utc": "2023-12-05 04:00",
+      "sigma_min": 2.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 124,
+      "bjd": 2460326.66027,
+      "utc": "2024-01-17 03:50",
+      "sigma_min": 2.0,
+      "tess_sector": 74
+     },
+     {
+      "epoch": 125,
+      "bjd": 2460369.65387,
+      "utc": "2024-02-29 03:41",
+      "sigma_min": 2.0,
+      "tess_sector": 76
+     },
+     {
+      "epoch": 126,
+      "bjd": 2460412.64918,
+      "utc": "2024-04-12 03:34",
+      "sigma_min": 1.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 127,
+      "bjd": 2460455.64329,
+      "utc": "2024-05-25 03:26",
+      "sigma_min": 1.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 128,
+      "bjd": 2460498.63925,
+      "utc": "2024-07-07 03:20",
+      "sigma_min": 1.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 129,
+      "bjd": 2460541.63399,
+      "utc": "2024-08-19 03:12",
+      "sigma_min": 1.8,
+      "tess_sector": 82
+     },
+     {
+      "epoch": 130,
+      "bjd": 2460584.63128,
+      "utc": "2024-10-01 03:09",
+      "sigma_min": 1.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 131,
+      "bjd": 2460627.62668,
+      "utc": "2024-11-13 03:02",
+      "sigma_min": 1.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 132,
+      "bjd": 2460670.62434,
+      "utc": "2024-12-26 02:59",
+      "sigma_min": 1.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 133,
+      "bjd": 2460713.62016,
+      "utc": "2025-02-07 02:53",
+      "sigma_min": 1.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 134,
+      "bjd": 2460756.61798,
+      "utc": "2025-03-22 02:49",
+      "sigma_min": 1.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 135,
+      "bjd": 2460799.61408,
+      "utc": "2025-05-04 02:44",
+      "sigma_min": 1.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 136,
+      "bjd": 2460842.61185,
+      "utc": "2025-06-16 02:41",
+      "sigma_min": 2.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 137,
+      "bjd": 2460885.60839,
+      "utc": "2025-07-29 02:36",
+      "sigma_min": 2.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 138,
+      "bjd": 2460928.60535,
+      "utc": "2025-09-10 02:31",
+      "sigma_min": 2.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 139,
+      "bjd": 2460971.60055,
+      "utc": "2025-10-23 02:24",
+      "sigma_min": 2.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 140,
+      "bjd": 2461014.5965,
+      "utc": "2025-12-05 02:18",
+      "sigma_min": 2.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 141,
+      "bjd": 2461057.59091,
+      "utc": "2026-01-17 02:10",
+      "sigma_min": 2.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 142,
+      "bjd": 2461100.58565,
+      "utc": "2026-03-01 02:03",
+      "sigma_min": 2.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 143,
+      "bjd": 2461143.57836,
+      "utc": "2026-04-13 01:52",
+      "sigma_min": 2.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 144,
+      "bjd": 2461186.57158,
+      "utc": "2026-05-26 01:43",
+      "sigma_min": 2.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 145,
+      "bjd": 2461229.56248,
+      "utc": "2026-07-08 01:29",
+      "sigma_min": 2.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 146,
+      "bjd": 2461272.55424,
+      "utc": "2026-08-20 01:18",
+      "sigma_min": 2.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 147,
+      "bjd": 2461315.54363,
+      "utc": "2026-10-02 01:02",
+      "sigma_min": 2.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 148,
+      "bjd": 2461358.53483,
+      "utc": "2026-11-14 00:50",
+      "sigma_min": 3.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 149,
+      "bjd": 2461401.52278,
+      "utc": "2026-12-27 00:32",
+      "sigma_min": 2.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 150,
+      "bjd": 2461444.51264,
+      "utc": "2027-02-08 00:18",
+      "sigma_min": 3.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 151,
+      "bjd": 2461487.50008,
+      "utc": "2027-03-23 00:00",
+      "sigma_min": 2.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 152,
+      "bjd": 2461530.49025,
+      "utc": "2027-05-04 23:45",
+      "sigma_min": 2.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 153,
+      "bjd": 2461573.47826,
+      "utc": "2027-06-16 23:28",
+      "sigma_min": 2.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 154,
+      "bjd": 2461616.46885,
+      "utc": "2027-07-29 23:15",
+      "sigma_min": 2.9,
+      "tess_sector": 120
+     },
+     {
+      "epoch": 155,
+      "bjd": 2461659.45811,
+      "utc": "2027-09-10 22:59",
+      "sigma_min": 2.8,
+      "tess_sector": 121
+     },
+     {
+      "epoch": 156,
+      "bjd": 2461702.44948,
+      "utc": "2027-10-23 22:47",
+      "sigma_min": 2.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 157,
+      "bjd": 2461745.44046,
+      "utc": "2027-12-05 22:34",
+      "sigma_min": 2.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 158,
+      "bjd": 2461788.43291,
+      "utc": "2028-01-17 22:23",
+      "sigma_min": 2.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 159,
+      "bjd": 2461831.42637,
+      "utc": "2028-02-29 22:13",
+      "sigma_min": 2.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 160,
+      "bjd": 2461874.41954,
+      "utc": "2028-04-12 22:04",
+      "sigma_min": 2.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 161,
+      "bjd": 2461917.41394,
+      "utc": "2028-05-25 21:56",
+      "sigma_min": 2.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 162,
+      "bjd": 2461960.40784,
+      "utc": "2028-07-07 21:47",
+      "sigma_min": 2.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 163,
+      "bjd": 2462003.40385,
+      "utc": "2028-08-19 21:41",
+      "sigma_min": 2.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 164,
+      "bjd": 2462046.39854,
+      "utc": "2028-10-01 21:33",
+      "sigma_min": 2.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 165,
+      "bjd": 2462089.39537,
+      "utc": "2028-11-13 21:29",
+      "sigma_min": 2.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 166,
+      "bjd": 2462132.39068,
+      "utc": "2028-12-26 21:22",
+      "sigma_min": 2.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 167,
+      "bjd": 2462175.38797,
+      "utc": "2029-02-07 21:18",
+      "sigma_min": 2.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 168,
+      "bjd": 2462218.38365,
+      "utc": "2029-03-22 21:12",
+      "sigma_min": 2.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 169,
+      "bjd": 2462261.38134,
+      "utc": "2029-05-04 21:09",
+      "sigma_min": 2.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 170,
+      "bjd": 2462304.3779,
+      "utc": "2029-06-16 21:04",
+      "sigma_min": 2.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 171,
+      "bjd": 2462347.37534,
+      "utc": "2029-07-29 21:00",
+      "sigma_min": 2.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 172,
+      "bjd": 2462390.3711,
+      "utc": "2029-09-10 20:54",
+      "sigma_min": 2.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 173,
+      "bjd": 2462433.368,
+      "utc": "2029-10-23 20:49",
+      "sigma_min": 3.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 174,
+      "bjd": 2462476.36344,
+      "utc": "2029-12-05 20:43",
+      "sigma_min": 3.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 175,
+      "bjd": 2462519.3596,
+      "utc": "2030-01-17 20:37",
+      "sigma_min": 3.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 176,
+      "bjd": 2462562.3539,
+      "utc": "2030-03-01 20:29",
+      "sigma_min": 3.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 177,
+      "bjd": 2462605.34886,
+      "utc": "2030-04-13 20:22",
+      "sigma_min": 3.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 178,
+      "bjd": 2462648.34152,
+      "utc": "2030-05-26 20:11",
+      "sigma_min": 3.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 179,
+      "bjd": 2462691.33485,
+      "utc": "2030-07-08 20:02",
+      "sigma_min": 3.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 180,
+      "bjd": 2462734.32591,
+      "utc": "2030-08-20 19:49",
+      "sigma_min": 3.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 181,
+      "bjd": 2462777.31836,
+      "utc": "2030-10-02 19:38",
+      "sigma_min": 3.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 182,
+      "bjd": 2462820.30761,
+      "utc": "2030-11-14 19:22",
+      "sigma_min": 3.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 183,
+      "bjd": 2462863.29815,
+      "utc": "2030-12-27 19:09",
+      "sigma_min": 3.8,
+      "tess_sector": null
+     }
+    ],
+    "c": [
+     {
+      "epoch": 40,
+      "bjd": 2458556.19795,
+      "utc": "2019-03-13 16:45",
+      "sigma_min": 11.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 41,
+      "bjd": 2458644.76294,
+      "utc": "2019-06-10 06:18",
+      "sigma_min": 11.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 42,
+      "bjd": 2458733.30621,
+      "utc": "2019-09-06 19:20",
+      "sigma_min": 12.0,
+      "tess_sector": 15
+     },
+     {
+      "epoch": 43,
+      "bjd": 2458821.84055,
+      "utc": "2019-12-04 08:10",
+      "sigma_min": 12.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 44,
+      "bjd": 2458910.36364,
+      "utc": "2020-03-01 20:43",
+      "sigma_min": 12.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 45,
+      "bjd": 2458998.87291,
+      "utc": "2020-05-29 08:56",
+      "sigma_min": 13.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 46,
+      "bjd": 2459087.38289,
+      "utc": "2020-08-25 21:11",
+      "sigma_min": 13.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 47,
+      "bjd": 2459175.89314,
+      "utc": "2020-11-22 09:26",
+      "sigma_min": 15.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 48,
+      "bjd": 2459264.34997,
+      "utc": "2021-02-18 20:23",
+      "sigma_min": 14.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 49,
+      "bjd": 2459352.80997,
+      "utc": "2021-05-18 07:26",
+      "sigma_min": 13.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 50,
+      "bjd": 2459441.28741,
+      "utc": "2021-08-14 18:53",
+      "sigma_min": 13.5,
+      "tess_sector": 41
+     },
+     {
+      "epoch": 51,
+      "bjd": 2459529.77187,
+      "utc": "2021-11-11 06:31",
+      "sigma_min": 13.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 52,
+      "bjd": 2459618.27102,
+      "utc": "2022-02-07 18:30",
+      "sigma_min": 14.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 53,
+      "bjd": 2459706.7911,
+      "utc": "2022-05-07 06:59",
+      "sigma_min": 14.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 54,
+      "bjd": 2459795.31381,
+      "utc": "2022-08-03 19:31",
+      "sigma_min": 14.7,
+      "tess_sector": 54
+     },
+     {
+      "epoch": 55,
+      "bjd": 2459883.8413,
+      "utc": "2022-10-31 08:11",
+      "sigma_min": 15.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 56,
+      "bjd": 2459972.40645,
+      "utc": "2023-01-27 21:45",
+      "sigma_min": 15.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 57,
+      "bjd": 2460060.97232,
+      "utc": "2023-04-26 11:20",
+      "sigma_min": 16.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 58,
+      "bjd": 2460149.51917,
+      "utc": "2023-07-24 00:27",
+      "sigma_min": 17.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 59,
+      "bjd": 2460238.05654,
+      "utc": "2023-10-20 13:21",
+      "sigma_min": 19.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 60,
+      "bjd": 2460326.582,
+      "utc": "2024-01-17 01:58",
+      "sigma_min": 19.9,
+      "tess_sector": 74
+     },
+     {
+      "epoch": 61,
+      "bjd": 2460415.09093,
+      "utc": "2024-04-14 14:10",
+      "sigma_min": 20.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 62,
+      "bjd": 2460503.59654,
+      "utc": "2024-07-12 02:19",
+      "sigma_min": 21.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 63,
+      "bjd": 2460592.10524,
+      "utc": "2024-10-08 14:31",
+      "sigma_min": 22.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 64,
+      "bjd": 2460680.55075,
+      "utc": "2025-01-05 01:13",
+      "sigma_min": 22.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 65,
+      "bjd": 2460768.9948,
+      "utc": "2025-04-03 11:52",
+      "sigma_min": 22.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 66,
+      "bjd": 2460857.45213,
+      "utc": "2025-06-30 22:51",
+      "sigma_min": 24.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 67,
+      "bjd": 2460945.91327,
+      "utc": "2025-09-27 09:55",
+      "sigma_min": 25.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 68,
+      "bjd": 2461034.3865,
+      "utc": "2025-12-24 21:16",
+      "sigma_min": 27.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 69,
+      "bjd": 2461122.8803,
+      "utc": "2026-03-23 09:07",
+      "sigma_min": 28.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 70,
+      "bjd": 2461211.3786,
+      "utc": "2026-06-19 21:05",
+      "sigma_min": 29.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 71,
+      "bjd": 2461299.88558,
+      "utc": "2026-09-16 09:15",
+      "sigma_min": 31.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 72,
+      "bjd": 2461388.43499,
+      "utc": "2026-12-13 22:26",
+      "sigma_min": 34.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 73,
+      "bjd": 2461476.99339,
+      "utc": "2027-03-12 11:50",
+      "sigma_min": 36.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 74,
+      "bjd": 2461565.53886,
+      "utc": "2027-06-09 00:55",
+      "sigma_min": 38.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 75,
+      "bjd": 2461654.0778,
+      "utc": "2027-09-05 13:52",
+      "sigma_min": 40.6,
+      "tess_sector": 121
+     },
+     {
+      "epoch": 76,
+      "bjd": 2461742.60471,
+      "utc": "2027-12-03 02:30",
+      "sigma_min": 42.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 77,
+      "bjd": 2461831.11368,
+      "utc": "2028-02-29 14:43",
+      "sigma_min": 44.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 78,
+      "bjd": 2461919.6169,
+      "utc": "2028-05-28 02:48",
+      "sigma_min": 46.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 79,
+      "bjd": 2462008.11955,
+      "utc": "2028-08-24 14:52",
+      "sigma_min": 45.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 80,
+      "bjd": 2462096.55507,
+      "utc": "2028-11-21 01:19",
+      "sigma_min": 47.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 81,
+      "bjd": 2462184.98547,
+      "utc": "2029-02-17 11:39",
+      "sigma_min": 49.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 82,
+      "bjd": 2462273.42519,
+      "utc": "2029-05-16 22:12",
+      "sigma_min": 52.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 83,
+      "bjd": 2462361.86441,
+      "utc": "2029-08-13 08:44",
+      "sigma_min": 54.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 84,
+      "bjd": 2462450.31192,
+      "utc": "2029-11-09 19:29",
+      "sigma_min": 58.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 85,
+      "bjd": 2462538.77715,
+      "utc": "2030-02-06 06:39",
+      "sigma_min": 61.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 86,
+      "bjd": 2462627.24634,
+      "utc": "2030-05-05 17:54",
+      "sigma_min": 64.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 87,
+      "bjd": 2462715.72675,
+      "utc": "2030-08-02 05:26",
+      "sigma_min": 67.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 88,
+      "bjd": 2462804.25806,
+      "utc": "2030-10-29 18:11",
+      "sigma_min": 72.5,
+      "tess_sector": null
+     }
+    ]
+   }
+  },
+  "d158_yeh": {
+   "label": "d at ~158 d (Yeh times, profile 158.5 d)",
+   "data": "Yeh et al. times",
+   "jitter_minutes": 0.0,
+   "chi2": 66.68,
+   "n_times": 56,
+   "laplace_scale_chi2_per_dof": 1.551,
+   "draws_stable": "300/300",
+   "laplace_shrink": 0.05,
+   "draws_median_dchi2": 2.1,
+   "masses_earth": {
+    "b": 12.62,
+    "c": 5.24,
+    "d": 1.46
+   },
+   "period_d_days": 158.545,
+   "ecc": {
+    "b": 0.106,
+    "c": 0.103,
+    "d": 0.183
+   },
+   "calibrated_laplace_sd": {
+    "log10_mass_c_earth": 0.00897,
+    "period_ratio": 1.08e-05,
+    "ecc_c": 0.00157,
+    "omega_c": 0.011,
+    "mean_anomaly_c": 0.00797,
+    "log10_mass_b_earth": 0.00763,
+    "ecc_b": 0.00212,
+    "omega_b": 0.00455,
+    "log10_mass_d_earth": 0.0218,
+    "period_ratio_d": 0.000413,
+    "ecc_d": 0.00545,
+    "omega_d": 0.141,
+    "mean_anomaly_d": 0.0964,
+    "period_b_offset": 0.0
+   },
+   "n_neighbours": 3,
+   "theta": {
+    "log10_mass_c_earth": 0.7189167752233496,
+    "period_ratio": 2.057949372397704,
+    "ecc_c": 0.1028477511461727,
+    "omega_c": 1.0202646184632773,
+    "mean_anomaly_c": 1.014697155955398,
+    "log10_mass_b_earth": 1.1011670695537161,
+    "ecc_b": 0.10599859946364948,
+    "omega_b": 1.6291011668896596,
+    "log10_mass_d_earth": 0.16423072728069818,
+    "period_ratio_d": 3.6872082174912153,
+    "ecc_d": 0.18269489740917488,
+    "omega_d": 3.4290068421001125,
+    "mean_anomaly_d": 2.6883195089740166,
+    "period_b_offset": 0.00013427807425614446
+   },
+   "predicted": {
+    "b": [
+     {
+      "epoch": 82,
+      "bjd": 2458520.95146,
+      "utc": "2019-02-06 10:50",
+      "sigma_min": 0.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 83,
+      "bjd": 2458563.94043,
+      "utc": "2019-03-21 10:34",
+      "sigma_min": 0.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 84,
+      "bjd": 2458606.93111,
+      "utc": "2019-05-03 10:20",
+      "sigma_min": 0.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 85,
+      "bjd": 2458649.92125,
+      "utc": "2019-06-15 10:06",
+      "sigma_min": 0.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 86,
+      "bjd": 2458692.91301,
+      "utc": "2019-07-28 09:54",
+      "sigma_min": 0.3,
+      "tess_sector": 14
+     },
+     {
+      "epoch": 87,
+      "bjd": 2458735.90476,
+      "utc": "2019-09-09 09:42",
+      "sigma_min": 0.3,
+      "tess_sector": 15
+     },
+     {
+      "epoch": 88,
+      "bjd": 2458778.89776,
+      "utc": "2019-10-22 09:32",
+      "sigma_min": 0.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 89,
+      "bjd": 2458821.8913,
+      "utc": "2019-12-04 09:23",
+      "sigma_min": 0.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 90,
+      "bjd": 2458864.88556,
+      "utc": "2020-01-16 09:15",
+      "sigma_min": 0.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 91,
+      "bjd": 2458907.88049,
+      "utc": "2020-02-28 09:07",
+      "sigma_min": 0.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 92,
+      "bjd": 2458950.87537,
+      "utc": "2020-04-11 09:00",
+      "sigma_min": 0.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 93,
+      "bjd": 2458993.87154,
+      "utc": "2020-05-24 08:55",
+      "sigma_min": 0.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 94,
+      "bjd": 2459036.86728,
+      "utc": "2020-07-06 08:48",
+      "sigma_min": 0.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 95,
+      "bjd": 2459079.86444,
+      "utc": "2020-08-18 08:44",
+      "sigma_min": 0.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 96,
+      "bjd": 2459122.86077,
+      "utc": "2020-09-30 08:39",
+      "sigma_min": 0.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 97,
+      "bjd": 2459165.85844,
+      "utc": "2020-11-12 08:36",
+      "sigma_min": 0.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 98,
+      "bjd": 2459208.85515,
+      "utc": "2020-12-25 08:31",
+      "sigma_min": 0.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 99,
+      "bjd": 2459251.85307,
+      "utc": "2021-02-06 08:28",
+      "sigma_min": 0.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 100,
+      "bjd": 2459294.84993,
+      "utc": "2021-03-21 08:23",
+      "sigma_min": 0.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 101,
+      "bjd": 2459337.84774,
+      "utc": "2021-05-03 08:20",
+      "sigma_min": 0.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 102,
+      "bjd": 2459380.84411,
+      "utc": "2021-06-15 08:15",
+      "sigma_min": 0.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 103,
+      "bjd": 2459423.84095,
+      "utc": "2021-07-28 08:10",
+      "sigma_min": 0.3,
+      "tess_sector": 41
+     },
+     {
+      "epoch": 104,
+      "bjd": 2459466.83656,
+      "utc": "2021-09-09 08:04",
+      "sigma_min": 0.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 105,
+      "bjd": 2459509.83242,
+      "utc": "2021-10-22 07:58",
+      "sigma_min": 0.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 106,
+      "bjd": 2459552.82691,
+      "utc": "2021-12-04 07:50",
+      "sigma_min": 0.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 107,
+      "bjd": 2459595.82129,
+      "utc": "2022-01-16 07:42",
+      "sigma_min": 0.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 108,
+      "bjd": 2459638.81425,
+      "utc": "2022-02-28 07:32",
+      "sigma_min": 0.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 109,
+      "bjd": 2459681.80709,
+      "utc": "2022-04-12 07:22",
+      "sigma_min": 0.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 110,
+      "bjd": 2459724.79856,
+      "utc": "2022-05-25 07:09",
+      "sigma_min": 0.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 111,
+      "bjd": 2459767.79003,
+      "utc": "2022-07-07 06:57",
+      "sigma_min": 0.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 112,
+      "bjd": 2459810.78015,
+      "utc": "2022-08-19 06:43",
+      "sigma_min": 0.4,
+      "tess_sector": 55
+     },
+     {
+      "epoch": 113,
+      "bjd": 2459853.77039,
+      "utc": "2022-10-01 06:29",
+      "sigma_min": 0.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 114,
+      "bjd": 2459896.75926,
+      "utc": "2022-11-13 06:13",
+      "sigma_min": 0.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 115,
+      "bjd": 2459939.74899,
+      "utc": "2022-12-26 05:58",
+      "sigma_min": 0.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 116,
+      "bjd": 2459982.73766,
+      "utc": "2023-02-07 05:42",
+      "sigma_min": 0.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 117,
+      "bjd": 2460025.72759,
+      "utc": "2023-03-22 05:27",
+      "sigma_min": 0.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 118,
+      "bjd": 2460068.71656,
+      "utc": "2023-05-04 05:11",
+      "sigma_min": 0.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 119,
+      "bjd": 2460111.70719,
+      "utc": "2023-06-16 04:58",
+      "sigma_min": 0.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 120,
+      "bjd": 2460154.69733,
+      "utc": "2023-07-29 04:44",
+      "sigma_min": 0.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 121,
+      "bjd": 2460197.68918,
+      "utc": "2023-09-10 04:32",
+      "sigma_min": 0.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 122,
+      "bjd": 2460240.68101,
+      "utc": "2023-10-23 04:20",
+      "sigma_min": 0.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 123,
+      "bjd": 2460283.6741,
+      "utc": "2023-12-05 04:10",
+      "sigma_min": 0.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 124,
+      "bjd": 2460326.66752,
+      "utc": "2024-01-17 04:01",
+      "sigma_min": 0.4,
+      "tess_sector": 74
+     },
+     {
+      "epoch": 125,
+      "bjd": 2460369.66153,
+      "utc": "2024-02-29 03:52",
+      "sigma_min": 0.4,
+      "tess_sector": 76
+     },
+     {
+      "epoch": 126,
+      "bjd": 2460412.65652,
+      "utc": "2024-04-12 03:45",
+      "sigma_min": 0.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 127,
+      "bjd": 2460455.65164,
+      "utc": "2024-05-25 03:38",
+      "sigma_min": 0.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 128,
+      "bjd": 2460498.64788,
+      "utc": "2024-07-07 03:32",
+      "sigma_min": 0.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 129,
+      "bjd": 2460541.64357,
+      "utc": "2024-08-19 03:26",
+      "sigma_min": 0.5,
+      "tess_sector": 82
+     },
+     {
+      "epoch": 130,
+      "bjd": 2460584.64068,
+      "utc": "2024-10-01 03:22",
+      "sigma_min": 0.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 131,
+      "bjd": 2460627.63701,
+      "utc": "2024-11-13 03:17",
+      "sigma_min": 0.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 132,
+      "bjd": 2460670.63479,
+      "utc": "2024-12-26 03:14",
+      "sigma_min": 0.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 133,
+      "bjd": 2460713.63158,
+      "utc": "2025-02-07 03:09",
+      "sigma_min": 0.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 134,
+      "bjd": 2460756.62956,
+      "utc": "2025-03-22 03:06",
+      "sigma_min": 0.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 135,
+      "bjd": 2460799.62635,
+      "utc": "2025-05-04 03:01",
+      "sigma_min": 0.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 136,
+      "bjd": 2460842.62401,
+      "utc": "2025-06-16 02:58",
+      "sigma_min": 0.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 137,
+      "bjd": 2460885.62054,
+      "utc": "2025-07-29 02:53",
+      "sigma_min": 0.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 138,
+      "bjd": 2460928.61774,
+      "utc": "2025-09-10 02:49",
+      "sigma_min": 0.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 139,
+      "bjd": 2460971.61349,
+      "utc": "2025-10-23 02:43",
+      "sigma_min": 0.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 140,
+      "bjd": 2461014.60936,
+      "utc": "2025-12-05 02:37",
+      "sigma_min": 0.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 141,
+      "bjd": 2461057.60392,
+      "utc": "2026-01-17 02:29",
+      "sigma_min": 0.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 142,
+      "bjd": 2461100.59842,
+      "utc": "2026-03-01 02:21",
+      "sigma_min": 0.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 143,
+      "bjd": 2461143.59162,
+      "utc": "2026-04-13 02:11",
+      "sigma_min": 0.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 144,
+      "bjd": 2461186.58464,
+      "utc": "2026-05-26 02:01",
+      "sigma_min": 0.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 145,
+      "bjd": 2461229.57623,
+      "utc": "2026-07-08 01:49",
+      "sigma_min": 0.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 146,
+      "bjd": 2461272.56773,
+      "utc": "2026-08-20 01:37",
+      "sigma_min": 0.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 147,
+      "bjd": 2461315.55782,
+      "utc": "2026-10-02 01:23",
+      "sigma_min": 0.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 148,
+      "bjd": 2461358.54826,
+      "utc": "2026-11-14 01:09",
+      "sigma_min": 0.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 149,
+      "bjd": 2461401.5375,
+      "utc": "2026-12-27 00:54",
+      "sigma_min": 0.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 150,
+      "bjd": 2461444.52728,
+      "utc": "2027-02-08 00:39",
+      "sigma_min": 0.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 151,
+      "bjd": 2461487.51579,
+      "utc": "2027-03-23 00:22",
+      "sigma_min": 0.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 152,
+      "bjd": 2461530.50564,
+      "utc": "2027-05-05 00:08",
+      "sigma_min": 0.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 153,
+      "bjd": 2461573.49456,
+      "utc": "2027-06-16 23:52",
+      "sigma_min": 0.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 154,
+      "bjd": 2461616.48521,
+      "utc": "2027-07-29 23:38",
+      "sigma_min": 0.7,
+      "tess_sector": 120
+     },
+     {
+      "epoch": 155,
+      "bjd": 2461659.47525,
+      "utc": "2027-09-10 23:24",
+      "sigma_min": 0.7,
+      "tess_sector": 121
+     },
+     {
+      "epoch": 156,
+      "bjd": 2461702.46694,
+      "utc": "2027-10-23 23:12",
+      "sigma_min": 0.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 157,
+      "bjd": 2461745.45853,
+      "utc": "2027-12-05 23:00",
+      "sigma_min": 0.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 158,
+      "bjd": 2461788.45142,
+      "utc": "2028-01-17 22:50",
+      "sigma_min": 0.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 159,
+      "bjd": 2461831.44478,
+      "utc": "2028-02-29 22:40",
+      "sigma_min": 0.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 160,
+      "bjd": 2461874.43895,
+      "utc": "2028-04-12 22:32",
+      "sigma_min": 0.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 161,
+      "bjd": 2461917.43374,
+      "utc": "2028-05-25 22:24",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 162,
+      "bjd": 2461960.42852,
+      "utc": "2028-07-07 22:17",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 163,
+      "bjd": 2462003.42457,
+      "utc": "2028-08-19 22:11",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 164,
+      "bjd": 2462046.4202,
+      "utc": "2028-10-01 22:05",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 165,
+      "bjd": 2462089.41728,
+      "utc": "2028-11-13 22:00",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 166,
+      "bjd": 2462132.41355,
+      "utc": "2028-12-26 21:55",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 167,
+      "bjd": 2462175.41118,
+      "utc": "2029-02-07 21:52",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 168,
+      "bjd": 2462218.40786,
+      "utc": "2029-03-22 21:47",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 169,
+      "bjd": 2462261.40578,
+      "utc": "2029-05-04 21:44",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 170,
+      "bjd": 2462304.40265,
+      "utc": "2029-06-16 21:39",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 171,
+      "bjd": 2462347.40054,
+      "utc": "2029-07-29 21:36",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 172,
+      "bjd": 2462390.39699,
+      "utc": "2029-09-10 21:31",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 173,
+      "bjd": 2462433.39394,
+      "utc": "2029-10-23 21:27",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 174,
+      "bjd": 2462476.38968,
+      "utc": "2029-12-05 21:21",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 175,
+      "bjd": 2462519.38566,
+      "utc": "2030-01-17 21:15",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 176,
+      "bjd": 2462562.38034,
+      "utc": "2030-03-01 21:07",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 177,
+      "bjd": 2462605.37492,
+      "utc": "2030-04-13 20:59",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 178,
+      "bjd": 2462648.36809,
+      "utc": "2030-05-26 20:50",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 179,
+      "bjd": 2462691.36112,
+      "utc": "2030-07-08 20:40",
+      "sigma_min": 0.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 180,
+      "bjd": 2462734.35279,
+      "utc": "2030-08-20 20:28",
+      "sigma_min": 0.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 181,
+      "bjd": 2462777.34443,
+      "utc": "2030-10-02 20:15",
+      "sigma_min": 0.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 182,
+      "bjd": 2462820.33475,
+      "utc": "2030-11-14 20:02",
+      "sigma_min": 0.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 183,
+      "bjd": 2462863.32511,
+      "utc": "2030-12-27 19:48",
+      "sigma_min": 0.8,
+      "tess_sector": null
+     }
+    ],
+    "c": [
+     {
+      "epoch": 40,
+      "bjd": 2458556.27802,
+      "utc": "2019-03-13 18:40",
+      "sigma_min": 23.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 41,
+      "bjd": 2458644.79103,
+      "utc": "2019-06-10 06:59",
+      "sigma_min": 23.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 42,
+      "bjd": 2458733.30885,
+      "utc": "2019-09-06 19:24",
+      "sigma_min": 23.3,
+      "tess_sector": 15
+     },
+     {
+      "epoch": 43,
+      "bjd": 2458821.8266,
+      "utc": "2019-12-04 07:50",
+      "sigma_min": 23.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 44,
+      "bjd": 2458910.33141,
+      "utc": "2020-03-01 19:57",
+      "sigma_min": 24.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 45,
+      "bjd": 2458998.82835,
+      "utc": "2020-05-29 07:52",
+      "sigma_min": 24.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 46,
+      "bjd": 2459087.31902,
+      "utc": "2020-08-25 19:39",
+      "sigma_min": 24.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 47,
+      "bjd": 2459175.80586,
+      "utc": "2020-11-22 07:20",
+      "sigma_min": 25.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 48,
+      "bjd": 2459264.29451,
+      "utc": "2021-02-18 19:04",
+      "sigma_min": 25.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 49,
+      "bjd": 2459352.7838,
+      "utc": "2021-05-18 06:48",
+      "sigma_min": 26.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 50,
+      "bjd": 2459441.27516,
+      "utc": "2021-08-14 18:36",
+      "sigma_min": 26.4,
+      "tess_sector": 41
+     },
+     {
+      "epoch": 51,
+      "bjd": 2459529.77911,
+      "utc": "2021-11-11 06:41",
+      "sigma_min": 26.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 52,
+      "bjd": 2459618.30051,
+      "utc": "2022-02-07 19:12",
+      "sigma_min": 26.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 53,
+      "bjd": 2459706.83272,
+      "utc": "2022-05-07 07:59",
+      "sigma_min": 26.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 54,
+      "bjd": 2459795.37668,
+      "utc": "2022-08-03 21:02",
+      "sigma_min": 27.0,
+      "tess_sector": 54
+     },
+     {
+      "epoch": 55,
+      "bjd": 2459883.9292,
+      "utc": "2022-10-31 10:18",
+      "sigma_min": 27.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 56,
+      "bjd": 2459972.48331,
+      "utc": "2023-01-27 23:35",
+      "sigma_min": 27.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 57,
+      "bjd": 2460061.03558,
+      "utc": "2023-04-26 12:51",
+      "sigma_min": 27.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 58,
+      "bjd": 2460149.57555,
+      "utc": "2023-07-24 01:48",
+      "sigma_min": 27.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 59,
+      "bjd": 2460238.08265,
+      "utc": "2023-10-20 13:59",
+      "sigma_min": 25.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 60,
+      "bjd": 2460326.57708,
+      "utc": "2024-01-17 01:50",
+      "sigma_min": 24.4,
+      "tess_sector": 74
+     },
+     {
+      "epoch": 61,
+      "bjd": 2460415.06328,
+      "utc": "2024-04-14 13:31",
+      "sigma_min": 23.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 62,
+      "bjd": 2460503.5392,
+      "utc": "2024-07-12 00:56",
+      "sigma_min": 21.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 63,
+      "bjd": 2460592.00896,
+      "utc": "2024-10-08 12:12",
+      "sigma_min": 20.9,
+      "tess_sector": null
+     },
+     {
+      "epoch": 64,
+      "bjd": 2460680.47685,
+      "utc": "2025-01-04 23:26",
+      "sigma_min": 20.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 65,
+      "bjd": 2460768.94304,
+      "utc": "2025-04-03 10:37",
+      "sigma_min": 19.6,
+      "tess_sector": null
+     },
+     {
+      "epoch": 66,
+      "bjd": 2460857.41293,
+      "utc": "2025-06-30 21:54",
+      "sigma_min": 19.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 67,
+      "bjd": 2460945.92162,
+      "utc": "2025-09-27 10:07",
+      "sigma_min": 20.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 68,
+      "bjd": 2461034.40926,
+      "utc": "2025-12-24 21:49",
+      "sigma_min": 21.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 69,
+      "bjd": 2461122.90728,
+      "utc": "2026-03-23 09:46",
+      "sigma_min": 23.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 70,
+      "bjd": 2461211.41971,
+      "utc": "2026-06-19 22:04",
+      "sigma_min": 26.1,
+      "tess_sector": null
+     },
+     {
+      "epoch": 71,
+      "bjd": 2461299.94285,
+      "utc": "2026-09-16 10:37",
+      "sigma_min": 28.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 72,
+      "bjd": 2461388.47382,
+      "utc": "2026-12-13 23:22",
+      "sigma_min": 31.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 73,
+      "bjd": 2461477.0097,
+      "utc": "2027-03-12 12:13",
+      "sigma_min": 34.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 74,
+      "bjd": 2461565.54074,
+      "utc": "2027-06-09 00:58",
+      "sigma_min": 36.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 75,
+      "bjd": 2461654.06227,
+      "utc": "2027-09-05 13:29",
+      "sigma_min": 39.3,
+      "tess_sector": 121
+     },
+     {
+      "epoch": 76,
+      "bjd": 2461742.58315,
+      "utc": "2027-12-03 01:59",
+      "sigma_min": 40.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 77,
+      "bjd": 2461831.10218,
+      "utc": "2028-02-29 14:27",
+      "sigma_min": 42.3,
+      "tess_sector": null
+     },
+     {
+      "epoch": 78,
+      "bjd": 2461919.60825,
+      "utc": "2028-05-28 02:35",
+      "sigma_min": 43.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 79,
+      "bjd": 2462008.10611,
+      "utc": "2028-08-24 14:32",
+      "sigma_min": 45.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 80,
+      "bjd": 2462096.5976,
+      "utc": "2028-11-21 02:20",
+      "sigma_min": 46.8,
+      "tess_sector": null
+     },
+     {
+      "epoch": 81,
+      "bjd": 2462185.08481,
+      "utc": "2029-02-17 14:02",
+      "sigma_min": 48.5,
+      "tess_sector": null
+     },
+     {
+      "epoch": 82,
+      "bjd": 2462273.57337,
+      "utc": "2029-05-17 01:45",
+      "sigma_min": 50.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 83,
+      "bjd": 2462362.06189,
+      "utc": "2029-08-13 13:29",
+      "sigma_min": 52.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 84,
+      "bjd": 2462450.55031,
+      "utc": "2029-11-10 01:12",
+      "sigma_min": 53.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 85,
+      "bjd": 2462539.0499,
+      "utc": "2030-02-06 13:11",
+      "sigma_min": 53.7,
+      "tess_sector": null
+     },
+     {
+      "epoch": 86,
+      "bjd": 2462627.56602,
+      "utc": "2030-05-06 01:35",
+      "sigma_min": 54.4,
+      "tess_sector": null
+     },
+     {
+      "epoch": 87,
+      "bjd": 2462716.09305,
+      "utc": "2030-08-02 14:13",
+      "sigma_min": 55.2,
+      "tess_sector": null
+     },
+     {
+      "epoch": 88,
+      "bjd": 2462804.63197,
+      "utc": "2030-10-30 03:10",
+      "sigma_min": 55.9,
+      "tess_sector": null
+     }
+    ]
+   }
+  },
+  "d144_yeh3pA2": {
+   "label": "d at 144 d (Yeh et al. 3pA2)",
+   "data": "Yeh et al. times",
+   "jitter_minutes": 0.0,
+   "chi2": 103.95,
+   "n_times": 56,
+   "laplace_scale_chi2_per_dof": null,
+   "draws_stable": "0/300",
+   "laplace_shrink": null,
+   "draws_median_dchi2": null,
+   "masses_earth": {
+    "b": 9.22,
+    "c": 4.18,
+    "d": 4.25
+   },
+   "period_d_days": 144.031,
+   "ecc": {
+    "b": 0.132,
+    "c": 0.111,
+    "d": 0.147
+   },
+   "calibrated_laplace_sd": {
+    "log10_mass_c_earth": 0.0,
+    "period_ratio": 0.0,
+    "ecc_c": 0.0,
+    "omega_c": 0.0,
+    "mean_anomaly_c": 0.0,
+    "log10_mass_b_earth": 0.0,
+    "ecc_b": 0.0,
+    "omega_b": 0.0,
+    "log10_mass_d_earth": 0.0,
+    "period_ratio_d": 0.0,
+    "ecc_d": 0.0,
+    "omega_d": 0.0,
+    "mean_anomaly_d": 0.0,
+    "period_b_offset": 0.0
+   },
+   "n_neighbours": 0,
+   "theta": {
+    "log10_mass_c_earth": 0.6211762810144815,
+    "period_ratio": 2.058425720458754,
+    "ecc_c": 0.11101804654534991,
+    "omega_c": 2.3955506659807,
+    "mean_anomaly_c": 2.545123588958072,
+    "log10_mass_b_earth": 0.9647309200990777,
+    "ecc_b": 0.13161162462631393,
+    "omega_b": 1.8389847174353708,
+    "log10_mass_d_earth": 0.6283889302428921,
+    "period_ratio_d": 3.350000830920216,
+    "ecc_d": 0.147245393356358,
+    "omega_d": 1.4773496003295696,
+    "mean_anomaly_d": 2.5777935150063906,
+    "period_b_offset": 3.282962054407257e-05
+   },
+   "predicted": {
+    "b": [
+     {
+      "epoch": 82,
+      "bjd": 2458520.96632,
+      "utc": "2019-02-06 11:11",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 83,
+      "bjd": 2458563.95557,
+      "utc": "2019-03-21 10:56",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 84,
+      "bjd": 2458606.94528,
+      "utc": "2019-05-03 10:41",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 85,
+      "bjd": 2458649.93558,
+      "utc": "2019-06-15 10:27",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 86,
+      "bjd": 2458692.92646,
+      "utc": "2019-07-28 10:14",
+      "sigma_min": 0.0,
+      "tess_sector": 14
+     },
+     {
+      "epoch": 87,
+      "bjd": 2458735.91825,
+      "utc": "2019-09-09 10:02",
+      "sigma_min": 0.0,
+      "tess_sector": 15
+     },
+     {
+      "epoch": 88,
+      "bjd": 2458778.91043,
+      "utc": "2019-10-22 09:51",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 89,
+      "bjd": 2458821.90344,
+      "utc": "2019-12-04 09:40",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 90,
+      "bjd": 2458864.89705,
+      "utc": "2020-01-16 09:31",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 91,
+      "bjd": 2458907.89131,
+      "utc": "2020-02-28 09:23",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 92,
+      "bjd": 2458950.88623,
+      "utc": "2020-04-11 09:16",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 93,
+      "bjd": 2458993.88152,
+      "utc": "2020-05-24 09:09",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 94,
+      "bjd": 2459036.87811,
+      "utc": "2020-07-06 09:04",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 95,
+      "bjd": 2459079.87439,
+      "utc": "2020-08-18 08:59",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 96,
+      "bjd": 2459122.87168,
+      "utc": "2020-09-30 08:55",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 97,
+      "bjd": 2459165.86879,
+      "utc": "2020-11-12 08:51",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 98,
+      "bjd": 2459208.86616,
+      "utc": "2020-12-25 08:47",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 99,
+      "bjd": 2459251.86368,
+      "utc": "2021-02-06 08:43",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 100,
+      "bjd": 2459294.86089,
+      "utc": "2021-03-21 08:39",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 101,
+      "bjd": 2459337.85889,
+      "utc": "2021-05-03 08:36",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 102,
+      "bjd": 2459380.85565,
+      "utc": "2021-06-15 08:32",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 103,
+      "bjd": 2459423.85379,
+      "utc": "2021-07-28 08:29",
+      "sigma_min": 0.0,
+      "tess_sector": 41
+     },
+     {
+      "epoch": 104,
+      "bjd": 2459466.85031,
+      "utc": "2021-09-09 08:24",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 105,
+      "bjd": 2459509.84821,
+      "utc": "2021-10-22 08:21",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 106,
+      "bjd": 2459552.84347,
+      "utc": "2021-12-04 08:14",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 107,
+      "bjd": 2459595.8402,
+      "utc": "2022-01-16 08:09",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 108,
+      "bjd": 2459638.83356,
+      "utc": "2022-02-28 08:00",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 109,
+      "bjd": 2459681.82805,
+      "utc": "2022-04-12 07:52",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 110,
+      "bjd": 2459724.81953,
+      "utc": "2022-05-25 07:40",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 111,
+      "bjd": 2459767.81181,
+      "utc": "2022-07-07 07:29",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 112,
+      "bjd": 2459810.80176,
+      "utc": "2022-08-19 07:14",
+      "sigma_min": 0.0,
+      "tess_sector": 55
+     },
+     {
+      "epoch": 113,
+      "bjd": 2459853.79198,
+      "utc": "2022-10-01 07:00",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 114,
+      "bjd": 2459896.7815,
+      "utc": "2022-11-13 06:45",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 115,
+      "bjd": 2459939.7706,
+      "utc": "2022-12-26 06:29",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 116,
+      "bjd": 2459982.75981,
+      "utc": "2023-02-07 06:14",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 117,
+      "bjd": 2460025.74867,
+      "utc": "2023-03-22 05:58",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 118,
+      "bjd": 2460068.738,
+      "utc": "2023-05-04 05:42",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 119,
+      "bjd": 2460111.72729,
+      "utc": "2023-06-16 05:27",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 120,
+      "bjd": 2460154.71744,
+      "utc": "2023-07-29 05:13",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 121,
+      "bjd": 2460197.7082,
+      "utc": "2023-09-10 04:59",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 122,
+      "bjd": 2460240.69962,
+      "utc": "2023-10-23 04:47",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 123,
+      "bjd": 2460283.69184,
+      "utc": "2023-12-05 04:36",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 124,
+      "bjd": 2460326.6851,
+      "utc": "2024-01-17 04:26",
+      "sigma_min": 0.0,
+      "tess_sector": 74
+     },
+     {
+      "epoch": 125,
+      "bjd": 2460369.67889,
+      "utc": "2024-02-29 04:17",
+      "sigma_min": 0.0,
+      "tess_sector": 76
+     },
+     {
+      "epoch": 126,
+      "bjd": 2460412.67336,
+      "utc": "2024-04-12 04:09",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 127,
+      "bjd": 2460455.6685,
+      "utc": "2024-05-25 04:02",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 128,
+      "bjd": 2460498.66382,
+      "utc": "2024-07-07 03:55",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 129,
+      "bjd": 2460541.65992,
+      "utc": "2024-08-19 03:50",
+      "sigma_min": 0.0,
+      "tess_sector": 82
+     },
+     {
+      "epoch": 130,
+      "bjd": 2460584.65603,
+      "utc": "2024-10-01 03:44",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 131,
+      "bjd": 2460627.65326,
+      "utc": "2024-11-13 03:40",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 132,
+      "bjd": 2460670.65013,
+      "utc": "2024-12-26 03:36",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 133,
+      "bjd": 2460713.6477,
+      "utc": "2025-02-07 03:32",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 134,
+      "bjd": 2460756.64554,
+      "utc": "2025-03-22 03:29",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 135,
+      "bjd": 2460799.64302,
+      "utc": "2025-05-04 03:25",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 136,
+      "bjd": 2460842.64121,
+      "utc": "2025-06-16 03:23",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 137,
+      "bjd": 2460885.6382,
+      "utc": "2025-07-29 03:19",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 138,
+      "bjd": 2460928.63639,
+      "utc": "2025-09-10 03:16",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 139,
+      "bjd": 2460971.63246,
+      "utc": "2025-10-23 03:10",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 140,
+      "bjd": 2461014.63025,
+      "utc": "2025-12-05 03:07",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 141,
+      "bjd": 2461057.62558,
+      "utc": "2026-01-17 03:00",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 142,
+      "bjd": 2461100.62228,
+      "utc": "2026-03-01 02:56",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 143,
+      "bjd": 2461143.61598,
+      "utc": "2026-04-13 02:47",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 144,
+      "bjd": 2461186.61095,
+      "utc": "2026-05-26 02:39",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 145,
+      "bjd": 2461229.60275,
+      "utc": "2026-07-08 02:27",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 146,
+      "bjd": 2461272.59521,
+      "utc": "2026-08-20 02:17",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 147,
+      "bjd": 2461315.58534,
+      "utc": "2026-10-02 02:02",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 148,
+      "bjd": 2461358.57561,
+      "utc": "2026-11-14 01:48",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 149,
+      "bjd": 2461401.56461,
+      "utc": "2026-12-27 01:33",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 150,
+      "bjd": 2461444.55358,
+      "utc": "2027-02-08 01:17",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 151,
+      "bjd": 2461487.5428,
+      "utc": "2027-03-23 01:01",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 152,
+      "bjd": 2461530.5316,
+      "utc": "2027-05-05 00:45",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 153,
+      "bjd": 2461573.52117,
+      "utc": "2027-06-17 00:30",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 154,
+      "bjd": 2461616.51074,
+      "utc": "2027-07-30 00:15",
+      "sigma_min": 0.0,
+      "tess_sector": 120
+     },
+     {
+      "epoch": 155,
+      "bjd": 2461659.50101,
+      "utc": "2027-09-11 00:01",
+      "sigma_min": 0.0,
+      "tess_sector": 121
+     },
+     {
+      "epoch": 156,
+      "bjd": 2461702.49159,
+      "utc": "2027-10-23 23:47",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 157,
+      "bjd": 2461745.48295,
+      "utc": "2027-12-05 23:35",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 158,
+      "bjd": 2461788.47497,
+      "utc": "2028-01-17 23:23",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 159,
+      "bjd": 2461831.46759,
+      "utc": "2028-02-29 23:13",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 160,
+      "bjd": 2461874.46111,
+      "utc": "2028-04-12 23:04",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 161,
+      "bjd": 2461917.45559,
+      "utc": "2028-05-25 22:56",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 162,
+      "bjd": 2461960.45067,
+      "utc": "2028-07-07 22:48",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 163,
+      "bjd": 2462003.44625,
+      "utc": "2028-08-19 22:42",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 164,
+      "bjd": 2462046.44263,
+      "utc": "2028-10-01 22:37",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 165,
+      "bjd": 2462089.43888,
+      "utc": "2028-11-13 22:31",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 166,
+      "bjd": 2462132.4359,
+      "utc": "2028-12-26 22:27",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 167,
+      "bjd": 2462175.43273,
+      "utc": "2029-02-07 22:23",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 168,
+      "bjd": 2462218.43023,
+      "utc": "2029-03-22 22:19",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 169,
+      "bjd": 2462261.42757,
+      "utc": "2029-05-04 22:15",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 170,
+      "bjd": 2462304.42503,
+      "utc": "2029-06-16 22:12",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 171,
+      "bjd": 2462347.42338,
+      "utc": "2029-07-29 22:09",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 172,
+      "bjd": 2462390.42059,
+      "utc": "2029-09-10 22:05",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 173,
+      "bjd": 2462433.41916,
+      "utc": "2029-10-23 22:03",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 174,
+      "bjd": 2462476.4157,
+      "utc": "2029-12-05 21:58",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 175,
+      "bjd": 2462519.41374,
+      "utc": "2030-01-17 21:55",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 176,
+      "bjd": 2462562.40896,
+      "utc": "2030-03-01 21:48",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 177,
+      "bjd": 2462605.40579,
+      "utc": "2030-04-13 21:44",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 178,
+      "bjd": 2462648.39963,
+      "utc": "2030-05-26 21:35",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 179,
+      "bjd": 2462691.39446,
+      "utc": "2030-07-08 21:28",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 180,
+      "bjd": 2462734.38647,
+      "utc": "2030-08-20 21:16",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 181,
+      "bjd": 2462777.37943,
+      "utc": "2030-10-02 21:06",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 182,
+      "bjd": 2462820.36989,
+      "utc": "2030-11-14 20:52",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 183,
+      "bjd": 2462863.36067,
+      "utc": "2030-12-27 20:39",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     }
+    ],
+    "c": [
+     {
+      "epoch": 40,
+      "bjd": 2458556.23801,
+      "utc": "2019-03-13 17:42",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 41,
+      "bjd": 2458644.79121,
+      "utc": "2019-06-10 06:59",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 42,
+      "bjd": 2458733.31923,
+      "utc": "2019-09-06 19:39",
+      "sigma_min": 0.0,
+      "tess_sector": 15
+     },
+     {
+      "epoch": 43,
+      "bjd": 2458821.83972,
+      "utc": "2019-12-04 08:09",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 44,
+      "bjd": 2458910.35252,
+      "utc": "2020-03-01 20:27",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 45,
+      "bjd": 2458998.85385,
+      "utc": "2020-05-29 08:29",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 46,
+      "bjd": 2459087.34787,
+      "utc": "2020-08-25 20:20",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 47,
+      "bjd": 2459175.8346,
+      "utc": "2020-11-22 08:01",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 48,
+      "bjd": 2459264.31702,
+      "utc": "2021-02-18 19:36",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 49,
+      "bjd": 2459352.79665,
+      "utc": "2021-05-18 07:07",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 50,
+      "bjd": 2459441.27398,
+      "utc": "2021-08-14 18:34",
+      "sigma_min": 0.0,
+      "tess_sector": 41
+     },
+     {
+      "epoch": 51,
+      "bjd": 2459529.7586,
+      "utc": "2021-11-11 06:12",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 52,
+      "bjd": 2459618.27963,
+      "utc": "2022-02-07 18:42",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 53,
+      "bjd": 2459706.80843,
+      "utc": "2022-05-07 07:24",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 54,
+      "bjd": 2459795.34916,
+      "utc": "2022-08-03 20:22",
+      "sigma_min": 0.0,
+      "tess_sector": 54
+     },
+     {
+      "epoch": 55,
+      "bjd": 2459883.88837,
+      "utc": "2022-10-31 09:19",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 56,
+      "bjd": 2459972.43622,
+      "utc": "2023-01-27 22:28",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 57,
+      "bjd": 2460060.98706,
+      "utc": "2023-04-26 11:41",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 58,
+      "bjd": 2460149.52814,
+      "utc": "2023-07-24 00:40",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 59,
+      "bjd": 2460238.0575,
+      "utc": "2023-10-20 13:22",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 60,
+      "bjd": 2460326.55745,
+      "utc": "2024-01-17 01:22",
+      "sigma_min": 0.0,
+      "tess_sector": 74
+     },
+     {
+      "epoch": 61,
+      "bjd": 2460415.04643,
+      "utc": "2024-04-14 13:06",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 62,
+      "bjd": 2460503.52404,
+      "utc": "2024-07-12 00:34",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 63,
+      "bjd": 2460591.99176,
+      "utc": "2024-10-08 11:48",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 64,
+      "bjd": 2460680.45758,
+      "utc": "2025-01-04 22:58",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 65,
+      "bjd": 2460768.95328,
+      "utc": "2025-04-03 10:52",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 66,
+      "bjd": 2460857.44171,
+      "utc": "2025-06-30 22:36",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 67,
+      "bjd": 2460945.92893,
+      "utc": "2025-09-27 10:17",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 68,
+      "bjd": 2461034.4107,
+      "utc": "2025-12-24 21:51",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 69,
+      "bjd": 2461122.9059,
+      "utc": "2026-03-23 09:44",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 70,
+      "bjd": 2461211.4222,
+      "utc": "2026-06-19 22:07",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 71,
+      "bjd": 2461299.95029,
+      "utc": "2026-09-16 10:48",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 72,
+      "bjd": 2461388.48796,
+      "utc": "2026-12-13 23:42",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 73,
+      "bjd": 2461477.00583,
+      "utc": "2027-03-12 12:08",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 74,
+      "bjd": 2461565.52409,
+      "utc": "2027-06-09 00:34",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 75,
+      "bjd": 2461654.03382,
+      "utc": "2027-09-05 12:48",
+      "sigma_min": 0.0,
+      "tess_sector": 121
+     },
+     {
+      "epoch": 76,
+      "bjd": 2461742.53046,
+      "utc": "2027-12-03 00:43",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 77,
+      "bjd": 2461831.01703,
+      "utc": "2028-02-29 12:24",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 78,
+      "bjd": 2461919.53012,
+      "utc": "2028-05-28 00:43",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 79,
+      "bjd": 2462008.02563,
+      "utc": "2028-08-24 12:36",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 80,
+      "bjd": 2462096.51137,
+      "utc": "2028-11-21 00:16",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 81,
+      "bjd": 2462184.98464,
+      "utc": "2029-02-17 11:37",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 82,
+      "bjd": 2462273.4597,
+      "utc": "2029-05-16 23:01",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 83,
+      "bjd": 2462361.94457,
+      "utc": "2029-08-13 10:40",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 84,
+      "bjd": 2462450.42755,
+      "utc": "2029-11-09 22:15",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 85,
+      "bjd": 2462538.9131,
+      "utc": "2030-02-06 09:54",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 86,
+      "bjd": 2462627.38404,
+      "utc": "2030-05-05 21:13",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 87,
+      "bjd": 2462715.87151,
+      "utc": "2030-08-02 08:54",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     },
+     {
+      "epoch": 88,
+      "bjd": 2462804.37311,
+      "utc": "2030-10-29 20:57",
+      "sigma_min": 0.0,
+      "tess_sector": null
+     }
+    ]
+   },
+   "note": "Table 5 elements, astrocentric -> Jacobi; only c's and d's mean anomalies refit; no spread (not a minimum of chi2 here, and its Laplace covariance is degenerate)"
+  }
+ },
+ "comparisons": [
+  {
+   "pair": "d196 vs d158_tess",
+   "planet": "b",
+   "first_3sigma_epoch": null,
+   "first_3sigma_utc": null,
+   "n_3sigma_to_2030": 0,
+   "tess_sector_transits": [
+    {
+     "sector": 120,
+     "epoch": 154,
+     "utc": "2027-07-29 23:45",
+     "diff_min": 30.3,
+     "sigma_min": 20.3
+    },
+    {
+     "sector": 121,
+     "epoch": 155,
+     "utc": "2027-09-10 23:31",
+     "diff_min": 31.5,
+     "sigma_min": 20.3
+    }
+   ],
+   "max_abs_diff_min_to_2030": 51.4
+  },
+  {
+   "pair": "d196 vs d158_tess",
+   "planet": "c",
+   "first_3sigma_epoch": 72,
+   "first_3sigma_utc": "2026-12-14",
+   "n_3sigma_to_2030": 17,
+   "tess_sector_transits": [
+    {
+     "sector": 121,
+     "epoch": 75,
+     "utc": "2027-09-05 18:33",
+     "diff_min": 281.0,
+     "sigma_min": 54.1
+    }
+   ],
+   "max_abs_diff_min_to_2030": 809.9
+  },
+  {
+   "pair": "d196 vs d158_yeh",
+   "planet": "b",
+   "first_3sigma_epoch": null,
+   "first_3sigma_utc": null,
+   "n_3sigma_to_2030": 0,
+   "tess_sector_transits": [
+    {
+     "sector": 120,
+     "epoch": 154,
+     "utc": "2027-07-29 23:45",
+     "diff_min": 6.7,
+     "sigma_min": 20.1
+    },
+    {
+     "sector": 121,
+     "epoch": 155,
+     "utc": "2027-09-10 23:31",
+     "diff_min": 6.8,
+     "sigma_min": 20.1
+    }
+   ],
+   "max_abs_diff_min_to_2030": 12.7
+  },
+  {
+   "pair": "d196 vs d158_yeh",
+   "planet": "c",
+   "first_3sigma_epoch": 72,
+   "first_3sigma_utc": "2026-12-14",
+   "n_3sigma_to_2030": 17,
+   "tess_sector_transits": [
+    {
+     "sector": 121,
+     "epoch": 75,
+     "utc": "2027-09-05 18:33",
+     "diff_min": 303.4,
+     "sigma_min": 53.2
+    }
+   ],
+   "max_abs_diff_min_to_2030": 394.8
+  },
+  {
+   "pair": "d196 vs d144_yeh3pA2",
+   "planet": "b",
+   "first_3sigma_epoch": null,
+   "first_3sigma_utc": null,
+   "n_3sigma_to_2030": 0,
+   "tess_sector_transits": [
+    {
+     "sector": 120,
+     "epoch": 154,
+     "utc": "2027-07-29 23:45",
+     "diff_min": -30.0,
+     "sigma_min": 20.1
+    },
+    {
+     "sector": 121,
+     "epoch": 155,
+     "utc": "2027-09-10 23:31",
+     "diff_min": -30.2,
+     "sigma_min": 20.1
+    }
+   ],
+   "max_abs_diff_min_to_2030": 40.3
+  },
+  {
+   "pair": "d196 vs d144_yeh3pA2",
+   "planet": "c",
+   "first_3sigma_epoch": 72,
+   "first_3sigma_utc": "2026-12-14",
+   "n_3sigma_to_2030": 17,
+   "tess_sector_transits": [
+    {
+     "sector": 121,
+     "epoch": 75,
+     "utc": "2027-09-05 18:33",
+     "diff_min": 344.4,
+     "sigma_min": 35.8
+    }
+   ],
+   "max_abs_diff_min_to_2030": 640.7
+  },
+  {
+   "pair": "d158_tess vs d158_yeh",
+   "planet": "b",
+   "first_3sigma_epoch": null,
+   "first_3sigma_utc": null,
+   "n_3sigma_to_2030": 0,
+   "tess_sector_transits": [
+    {
+     "sector": 120,
+     "epoch": 154,
+     "utc": "2027-07-29 23:15",
+     "diff_min": -23.6,
+     "sigma_min": 20.2
+    },
+    {
+     "sector": 121,
+     "epoch": 155,
+     "utc": "2027-09-10 22:59",
+     "diff_min": -24.7,
+     "sigma_min": 20.2
+    }
+   ],
+   "max_abs_diff_min_to_2030": 39.1
+  },
+  {
+   "pair": "d158_tess vs d158_yeh",
+   "planet": "c",
+   "first_3sigma_epoch": 83,
+   "first_3sigma_utc": "2029-08-13",
+   "n_3sigma_to_2030": 6,
+   "tess_sector_transits": [
+    {
+     "sector": 121,
+     "epoch": 75,
+     "utc": "2027-09-05 13:52",
+     "diff_min": 22.4,
+     "sigma_min": 59.9
+    }
+   ],
+   "max_abs_diff_min_to_2030": 538.4
+  },
+  {
+   "pair": "d158_tess vs d144_yeh3pA2",
+   "planet": "b",
+   "first_3sigma_epoch": 151,
+   "first_3sigma_utc": "2027-03-23",
+   "n_3sigma_to_2030": 27,
+   "tess_sector_transits": [
+    {
+     "sector": 120,
+     "epoch": 154,
+     "utc": "2027-07-29 23:15",
+     "diff_min": -60.3,
+     "sigma_min": 20.2
+    },
+    {
+     "sector": 121,
+     "epoch": 155,
+     "utc": "2027-09-10 22:59",
+     "diff_min": -61.8,
+     "sigma_min": 20.2
+    }
+   ],
+   "max_abs_diff_min_to_2030": 90.0
+  },
+  {
+   "pair": "d158_tess vs d144_yeh3pA2",
+   "planet": "c",
+   "first_3sigma_epoch": 85,
+   "first_3sigma_utc": "2030-02-06",
+   "n_3sigma_to_2030": 1,
+   "tess_sector_transits": [
+    {
+     "sector": 121,
+     "epoch": 75,
+     "utc": "2027-09-05 13:52",
+     "diff_min": 63.3,
+     "sigma_min": 45.2
+    }
+   ],
+   "max_abs_diff_min_to_2030": 208.4
+  },
+  {
+   "pair": "d158_yeh vs d144_yeh3pA2",
+   "planet": "b",
+   "first_3sigma_epoch": null,
+   "first_3sigma_utc": null,
+   "n_3sigma_to_2030": 0,
+   "tess_sector_transits": [
+    {
+     "sector": 120,
+     "epoch": 154,
+     "utc": "2027-07-29 23:38",
+     "diff_min": -36.8,
+     "sigma_min": 20.0
+    },
+    {
+     "sector": 121,
+     "epoch": 155,
+     "utc": "2027-09-10 23:24",
+     "diff_min": -37.1,
+     "sigma_min": 20.0
+    }
+   ],
+   "max_abs_diff_min_to_2030": 51.2
+  },
+  {
+   "pair": "d158_yeh vs d144_yeh3pA2",
+   "planet": "c",
+   "first_3sigma_epoch": 82,
+   "first_3sigma_utc": "2029-05-17",
+   "n_3sigma_to_2030": 7,
+   "tess_sector_transits": [
+    {
+     "sector": 121,
+     "epoch": 75,
+     "utc": "2027-09-05 13:29",
+     "diff_min": 41.0,
+     "sigma_min": 44.1
+    }
+   ],
+   "max_abs_diff_min_to_2030": 372.8
+  }
+ ],
+ "seconds": 86.3
+}

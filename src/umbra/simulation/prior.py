@@ -40,6 +40,12 @@ D_NAMES: tuple[str, ...] = (
 # can be re-simulated exactly; real data only reveal the mean period.
 DERIVED_NAMES: tuple[str, ...] = ("period_b_offset",)
 DERIVED_BOUNDS: dict[str, tuple[float, float]] = {"period_b_offset": (-0.03, 0.03)}
+# Viewing geometry (design docs/design/tdv.md §3-4): mean impact parameters of
+# the transiting planet and of the companion. They change only the transit
+# durations, never the dynamics, so they are removed by name before the
+# simulator input is built (`system_from_posterior`), never by position.
+GEOMETRY_NAMES: tuple[str, ...] = ("impact_b", "impact_b_c")
+GEOMETRY_BOUNDS: dict[str, tuple[float, float]] = {"impact_b": (0.0, 1.0), "impact_b_c": (0.0, 1.0)}
 THETA_NAMES = CORE_THETA_NAMES  # backwards-compatible default (circular transiting planet)
 CONTEXT_NAMES: tuple[str, ...] = ("period_b_days", "stellar_mass_msun")
 
@@ -169,9 +175,14 @@ def system_from_posterior(
     stellar_mass: float,
     phase_b: float,
 ) -> PlanetarySystem:
-    """Rebuild the simulator input from one posterior draw (incl. derived params)."""
+    """Rebuild the simulator input from one posterior draw (incl. derived params).
+
+    Derived and geometry parameters (`DERIVED_NAMES`, `GEOMETRY_NAMES`) are
+    dropped by name; `to_system` dispatches on the length of what is left.
+    """
     idx = {n: i for i, n in enumerate(names)}
-    sampled = np.array([theta_full[i] for n, i in idx.items() if n not in DERIVED_NAMES])
+    skip = DERIVED_NAMES + GEOMETRY_NAMES
+    sampled = np.array([theta_full[i] for n, i in idx.items() if n not in skip])
     # Models trained before the offset existed: assume osculating == mean period.
     offset = float(theta_full[idx["period_b_offset"]]) if "period_b_offset" in idx else 0.0
     p_osc = period_b_mean * (1.0 + offset)
