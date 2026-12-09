@@ -8,7 +8,7 @@ trained on N-body simulations, proposes companions in seconds. An exact N-body
 χ² refit of each period-ratio family then gives the verdict: **confirmed**,
 **ambiguous** or **poor fit**.
 
-![Kepler-88: inferred system, O − C with the best-fit model, and the verdict](docs/images/ui/result.webp)
+![Kepler-88: inferred system, O − C with the best-fit model, and the verdict](https://raw.githubusercontent.com/victoria-lpt/umbra/main/docs/images/ui/result.webp)
 
 *Kepler-88 from 122 Kepler transit times alone (Holczer et al. 2016). The yellow
 curve is the exact N-body best fit; the right-hand panel cross-checks it against the
@@ -31,7 +31,7 @@ After the best fit, the residuals show no significant periodicity (Lomb–Scargl
 false-alarm probability 0.65). The only rise is towards P ≳ 1000 d, as expected from
 Kepler-88 d (P ≈ 1403 d, found later by radial velocities). Details,
 including why published period *ratios* differ by definition, are in the
-[research log](docs/research-log.md).
+[research log](https://github.com/victoria-lpt/umbra/blob/main/docs/research-log.md).
 
 ## How reliable is it?
 
@@ -45,7 +45,7 @@ including why published period *ratios* differ by definition, are in the
 
 **Open prediction:** for Kepler-396, the three candidate periods for planet d predict
 transits of c hours apart. The times were published on 9 December 2026, before TESS
-observes them in July–September 2027: [Kepler-396 predictions](docs/predictions/kepler396.md).
+observes them in July–September 2027: [Kepler-396 predictions](https://github.com/victoria-lpt/umbra/blob/main/docs/predictions/kepler396.md).
 
 Most real systems come out **ambiguous**. That is the honest answer when the timing
 data allow several companions (e.g. the mass–eccentricity degeneracy near resonance).
@@ -82,7 +82,7 @@ panel moves the view aside instead of covering it.
 
 | Report | Orrery explorer |
 |---|---|
-| ![Network posterior, residual periodogram and forecast](docs/images/ui/report.webp) | ![Move a companion and watch the exact N-body TTVs change](docs/images/ui/explore.webp) |
+| ![Network posterior, residual periodogram and forecast](https://raw.githubusercontent.com/victoria-lpt/umbra/main/docs/images/ui/report.webp) | ![Move a companion and watch the exact N-body TTVs change](https://raw.githubusercontent.com/victoria-lpt/umbra/main/docs/images/ui/explore.webp) |
 | Network posterior with the N-body best fit (×), Lomb–Scargle periodogram of the residuals with false-alarm levels, posterior-predictive O − C | Sliders for the companion's mass, period ratio, e, ω and phase. Transit times are exact N-body (TTVFast); TTV amplitude, nearest resonance and super-period update live |
 
 **Command line.** A model must first be trained for your period range (the default
@@ -99,7 +99,7 @@ timing errors may be underestimated, and `--companion-times` if the companion al
 
 **Your data.** Supply one ECSV per planet with columns `epoch`, `time_bjd_tdb` [d],
 `sigma` [min] and `mission`, plus `stellar_mass_msun` in the metadata
-([example](examples/data/kepler88b.ecsv)). `umbra measure` produces this from light curves.
+([example](https://github.com/victoria-lpt/umbra/blob/main/examples/data/kepler88b.ecsv)). `umbra measure` produces this from light curves.
 
 ## Verdicts
 
@@ -117,14 +117,14 @@ timing errors may be underestimated, and `--companion-times` if the companion al
 - The network does not model additional bodies: multi-planet systems tend to give
   *poor fit*. Exact-likelihood fits can add a non-transiting third planet with the
   optional `prior.third_planet` block (see `configs/kepler396_three_planet.yaml` and
-  [research log §20](docs/research-log.md)).
+  [research log §20](https://github.com/victoria-lpt/umbra/blob/main/docs/research-log.md)).
 - Each model is valid only inside its training prior (transiting period, stellar mass,
   number of transits); the app shows which models cover a given star.
 - Transit mid-times use a trapezoid model; fine for timing, not for depths.
 - For very strong TTVs (hours), the optimiser can miss a solution that fits.
 
-Design notes: [architecture](docs/architecture.md) · full analysis: [research log](docs/research-log.md).
+Design notes: [architecture](https://github.com/victoria-lpt/umbra/blob/main/docs/architecture.md) · full analysis: [research log](https://github.com/victoria-lpt/umbra/blob/main/docs/research-log.md).
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](https://github.com/victoria-lpt/umbra/blob/main/LICENSE).
