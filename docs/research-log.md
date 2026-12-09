@@ -26,6 +26,7 @@ The full record of what was tried, what worked and what did not, in order. Each 
 - [20. Kepler-396: a third planet](#20-kepler-396-a-third-planet)
 - [21. Transit durations: is there enough signal?](#21-transit-durations-is-there-enough-signal)
 - [22. Transit durations in the exact fit: Kepler-88 and Kepler-396](#22-transit-durations-in-the-exact-fit-kepler-88-and-kepler-396)
+- [23. Kepler-396: is the Hill pre-filter too strict?](#23-kepler-396-is-the-hill-pre-filter-too-strict)
 
 ## Real data: Kepler-88
 
@@ -1488,6 +1489,91 @@ check: the timing solution predicts the shape and phase of the TDVs, and the
 amplitude gives an impact parameter that agrees with the light curve. The
 masses stay as they were. For Kepler-396 it adds nothing, as predicted.
 Feeding durations to the network (design PRs 4–6) stays on hold.
+
+### 23. Kepler-396: is the Hill pre-filter too strict?
+
+```bash
+uv run python examples/kepler396_hill_stability.py --workers 4    # ~80 min on 4 cores
+uv run python examples/kepler396_hill_robustness.py --workers 4   # ~20 min on 4 cores
+```
+
+Section 20 found d at ~158 d (or ~196 d) rather than Yeh et al.'s 144 d, but
+Yeh's 3pA2 fails umbra's Hill pre-filter. `is_hill_stable` asks every
+neighbouring pair for a gap (outer pericentre − inner apocentre) of more than
+2√3 mutual Hill radii (Gladman 1993), and 3pA2's c–d gap is 2.8. The filter
+runs before every exact-likelihood evaluation and every training simulation,
+so "~158 d beats 144 d" holds only among systems that pass it. Gladman's
+criterion is sufficient for two-planet Hill stability, not necessary. This
+section tests long-term stability directly.
+
+**Setup.** Each system is the exact initial state `TimingLikelihood` simulates
+(osculating Jacobi elements at t_ref, coplanar), integrated with REBOUND
+WHFast (dt = P_b/20, corrector 11) with MEGNO. MEGNO stays near 2 for regular
+(quasi-periodic) orbits and grows with time for chaotic ones. A run stops if
+two planets come within one mutual Hill radius or one goes beyond 5 AU.
+10⁵ orbits of b is 11.8 kyr.
+
+| Solution | c–d gap [R_H] | Passes filter | MEGNO at 10⁵ P_b | Lyapunov time [P_b] | MEGNO at 10⁶ P_b | max Δa/a (10⁶ P_b) |
+|---|---|---|---|---|---|---|
+| 144 d, Yeh 3pA2 (PR #24 reproduction) | 2.79 | no | **1.94** | – | 7.2 (T_L 1.8 × 10⁵) | 5 × 10⁻⁴ |
+| ~196 d, MCMC best (Holczer + TESS) | 4.21 | yes | **2.01** | 7 × 10⁷ | – | 6 × 10⁻⁴ (10⁵) |
+| ~158 d, profile best (Holczer + TESS) | 6.01 | yes | **23.9** | 4.5 × 10³ | 284 | 2 × 10⁻³ |
+| ~158 d, profile best (Yeh's times) | 4.33 | yes | **111** | 1.5 × 10³ | 1900 | 8.5% (d), Δe_d 0.17 |
+
+All four survive 10⁵ orbits (and the three tested, 10⁶ orbits, ~118 kyr) with
+no close encounter. b's gap to c is 9–10 R_H in every case.
+
+- **3pA2 draws.** 100 element sets from Yeh's Table 5 1σ errors (independent
+  Gaussians, converted and phase-shifted like the nominal fit): all survive
+  10⁵ orbits; 86 have MEGNO < 2.5 (median 2.00, max 9.4); 95 fail the filter
+  (c–d gaps 1.7–3.6 R_H). Largest Δa/a 1.3 × 10⁻³, largest Δe 0.09.
+- **MEGNO map** over P_d 138–150 d × e_d 0–0.3 (30 × 15 cells, 2 × 10⁴ orbits
+  of b each, every other element at 3pA2): 312 of 450 cells are regular
+  (MEGNO < 2.5), 9 go unstable. The filter rejects 246 cells, 109 of them
+  regular, i.e. **35% of the regular region**. It cuts in at e_d ≈ 0.13–0.17,
+  but chaos only starts near e_d ≈ 0.19–0.21 (a little lower near 140 and
+  143 d). 3pA2 (e_d = 0.147) lies in that regular band the filter removes.
+- **Robustness.** IAS15 (adaptive, 2 × 10⁴ orbits) and WHFast at dt = P_b/50
+  (10⁵ orbits) give the same verdicts: 144 d and 196 d regular (MEGNO
+  1.97–2.00), ~158 d (Yeh's times) chaotic in all three (MEGNO 30–44, Lyapunov
+  times 0.7–4.6 × 10³ P_b), ~158 d (Holczer + TESS) chaotic with a Lyapunov
+  time of 0.5–1 × 10⁴ P_b (MEGNO 3.5–3.9 at 2 × 10⁴ orbits, 23.5 at 10⁵). In a
+  chaotic orbit the exact MEGNO value depends on the run, the sign does not.
+- **Mode draws** (20 per mode, PR #24's calibrated Laplace spreads, 3 × 10⁴
+  orbits): ~196 d 20/20 regular; ~158 d (Holczer + TESS) 10/20 regular,
+  median MEGNO 2.5; ~158 d (Yeh's times) 2/20 regular, median 35.
+
+![MEGNO map around d = 144 d with the 2√3 R_H filter boundary, and MEGNO against the c–d gap](images/benchmarks/kepler396_hill_stability.png)
+
+**What this shows.**
+
+- **The filter is the wrong test here, in both directions.** It rejects 3pA2
+  and a third of the regular region around it, yet it accepts the ~158 d best
+  fits, which are strongly chaotic. The c–d gap does not predict MEGNO for
+  these systems (right panel): what matters is the resonance structure
+  (P_c/P_b ≈ 2.06 near 2:1; P_d/P_c ≈ 1.63 at 144 d, 1.78–1.79 at ~158 d,
+  2.2 at 196 d), not the separation.
+- **3pA2 is long-term regular to 10⁵ orbits and survives 10⁶** with a, e
+  bounded (Δa/a < 10⁻³). Its MEGNO creeps to 7 by 10⁶ orbits, i.e. weak chaos
+  on a ~20 kyr Lyapunov time with no sign of diffusion. Yeh et al.'s stability
+  claim holds in umbra's setup.
+- **The ~158 d mode is chaotic.** Its Lyapunov times are ~60–500 yr. Neither
+  fit goes unstable in 118 kyr, so this does not rule it out. But on Yeh's
+  times d's semi-major axis wanders by 8.5% and e_d by 0.17 within 10⁶
+  orbits: that is chaotic diffusion, not bounded chaos, and long-term survival
+  over the star's age is doubtful. On Holczer + TESS times half the mode is
+  regular, so it is not excluded there.
+- **So "158 d beats 144 d" (section 20) may well be a filter artefact.** 144 d
+  was never allowed into any umbra fit, and the stability evidence now leans
+  slightly against 158 d. Section 20's χ² comparison needs a rerun with the
+  filter relaxed before it can be called a result.
+
+**Next (not run yet).** Make the filter opt-in for exact-likelihood fits (for
+example a `hill_factor` with default 2√3 and a "none" option that relies on
+the N-body run's own instability checks), keep the network's training prior
+as it is, and rerun the Yeh-times d-period profile over 135–165 d. The
+question is whether umbra then reaches χ² ≤ 96 at 144 d and whether ~158 d
+still leads. A MEGNO check of the best points belongs in the same comparison.
 
 ## Milestones
 
