@@ -168,7 +168,7 @@ def make_like(data: Data, t_ref: float | None = None) -> tuple[TimingLikelihood,
 
 def _hill(skip: bool) -> None:
     """Switch umbra's Hill pre-filter off (skip=True) or back on, in this process."""
-    nbody.is_hill_stable = (lambda s: True) if skip else _HILL
+    nbody.is_hill_stable = (lambda s, factor=None: True) if skip else _HILL
 
 
 _HILL = nbody.is_hill_stable
