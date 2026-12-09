@@ -1135,6 +1135,49 @@ and unimodal. Median χ² is 36.1 (52 times, 13 parameters, 39 dof).
   The MCMC cannot compare modes, and its evidence is not comparable with the
   nested logZ.
 
+*MCMC around the ~158 d mode.* The same run, started from the 157.5 d point of
+the Kepler + TESS profile (χ² 155.6 without jitter, written to
+`examples/data/kepler396_three_planet_tess_start_158.json`):
+
+```bash
+uv run python examples/mcmc_from_check.py --config configs/kepler396_three_planet_wide.yaml \
+    --transits examples/data/kepler396b_kepler_tess.ecsv \
+    --companion examples/data/kepler396c_kepler_tess.ecsv \
+    --check examples/data/kepler396_three_planet_tess_start_158.json --jitter-minutes 2.75 \
+    --walkers 32 --steps 50000 --workers 16 \
+    --results examples/data/kepler396_three_planet_tess_mcmc_158.json \
+    --plot docs/images/benchmarks/kepler396_three_planet_tess_mcmc_158.png
+```
+
+With the 2.75 min jitter the start has χ² 51.6 and refines to 45.1. It took
+4.3 h. Acceptance is 0.13; the longest autocorrelation time is 1788 steps
+(P_d / P_b and e_d), so the chain is 28τ long, further from the 50τ rule than
+the 196 d run. The chain stays in its mode (P_d ≈ 157.37–157.49 d across all kept
+samples) and the posterior is unimodal.
+
+| | ~158 d mode | ~196 d mode |
+|---|---|---|
+| Best χ² (chain) / refined start | 46.3 / 45.1 | 29.8 / 28.2 |
+| Median χ² | 52.9 | 36.1 |
+| m_b [M⊕] | 22.0 (19.4–24.8) | 5.7 (5.0–6.5) |
+| m_c [M⊕] | 8.4 (7.5–9.2) | 4.4 (3.9–4.9) |
+| m_d [M⊕] | 5.2 (4.5–5.9) | 7.6 (6.8–8.4) |
+| P_d [d] | 157.43 (157.41–157.45) | 195.86 (195.84–195.87) |
+| e_b / e_c / e_d | 0.06 / 0.07 / 0.14 | 0.13 / 0.13 / 0.24 |
+| P_c [d] | 88.475 | 88.488 |
+| Longest τ; chain length | 1788 steps; 28τ | 1272 steps; 39τ |
+
+- **196 d fits better by Δχ² ≈ 17** (16.5 between the chains' best points,
+  16.9 between the refined starts), with the same 13 parameters. That is a
+  likelihood ratio of about e⁸ ≈ 4000 at the best points. It is not an evidence
+  ratio: the MCMC gives none, and the two modes have different widths.
+- **The 158 d mode needs a heavy b:** 22 M⊕ (and c 8.4), against 5.7 / 4.4 at
+  196 d. On Yeh et al.'s times the ~158 d dip also had heavy b (12–18 M⊕). The
+  196 d masses are closer to the Kepler-only valley (2–3 M⊕); the 158 d ones are
+  closer to Xie (2014)'s b, but still far below it.
+- **Both modes are tight**, with errors of 10–13% on the masses. The error bars
+  describe each mode, not which one is right.
+
 *Why not Yeh's 144 d?* From Yeh et al. (2026, arXiv 2611.17667), Tables 1, 3,
 4, B.1 and B.2:
 
@@ -1214,7 +1257,8 @@ uv run python examples/kepler396_period_d_profile.py --workers 16 \
 solution found is a ~7.6 M⊕ planet at 195.9 d (e ≈ 0.24), with b ≈ 5.7 and
 c ≈ 4.4 M⊕. On Yeh et al.'s own times and period window, ~158 d beats their
 144 d by Δχ² ≈ 29. So the timing data favour ~158 d or ~196 d over 144 d, and
-the samplers show how hard this surface is to search.
+the samplers show how hard this surface is to search. With the same Kepler + TESS
+times, MCMC around each mode puts 196 d ahead of 158 d by Δχ² ≈ 17.
 
 **Short d periods (90–125 d).** The Yeh-data profile above had no χ² below
 122.5 d because every start carried e_d ≈ 0.2. `kepler396_period_d_profile.py`
@@ -1317,6 +1361,16 @@ brackets):
   differ by 5.5–7.5 h between ~196 d and the rest. Ground-based or CHEOPS
   timing of any one of them would decide before TESS returns.
 
+**Published predictions (9 December 2026).** The times of b and c from December 2026
+to September 2027 for ~196 d, ~158 d (Holczer + TESS) and 144 d (3pA2) are fixed in
+[docs/predictions/kepler396.md](predictions/kepler396.md), with a CSV and the tag
+`kepler396-predictions-2026-12`. 3pA2 now has a spread
+(`examples/kepler396_prediction_page.py`): the calibrated Laplace method at a full
+refit on Yeh's times (χ² 104 → 84, P_d 143.96 d), plus the refit's shift of the
+predicted times (b 12–15 min, c 7–18 min) in quadrature, since umbra's reproduction of
+3pA2 is not exact. That gives b ±12–15 min and c ±50 min. The UTC times there are
+proper geocentric UTC (the table above lists BJD read as UTC, a few minutes off).
+
 ![Three-planet fit, Kepler times only](images/benchmarks/kepler396_three_planet.png)
 
 ![Profile over d's period, Kepler times only](images/benchmarks/kepler396_period_d_profile.png)
@@ -1328,6 +1382,8 @@ brackets):
 ![Nested sampling, three planets, Kepler + TESS times](images/benchmarks/kepler396_nested_three_planet_tess.png)
 
 ![MCMC around the best three-planet fit, Kepler + TESS times](images/benchmarks/kepler396_three_planet_tess_mcmc.png)
+
+![MCMC around the ~158 d mode, Kepler + TESS times](images/benchmarks/kepler396_three_planet_tess_mcmc_158.png)
 
 ![Profile over d's period, Yeh et al.'s times](images/benchmarks/kepler396_period_d_profile_yeh.png)
 

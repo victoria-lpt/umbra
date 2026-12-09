@@ -1,0 +1,87 @@
+{
+ "method": "calibrated Laplace at a full refit of 3pA2 on Yeh's times (Hill filter off, P_d within 1% of 144 d); centre = 3pA2 as reproduced; sigma = Laplace spread and (refit - 3pA2) in quadrature",
+ "t_ref_bjd": 2454994.507499999,
+ "chi2_3pA2_as_reproduced": 103.95,
+ "chi2_refit": 83.71,
+ "laplace_scale_chi2_per_dof": 1.947,
+ "laplace_shrink": 0.08,
+ "draws_stable": "300/300",
+ "refit_masses_earth": {
+  "b": 5.17,
+  "c": 2.37,
+  "d": 3.52
+ },
+ "refit_period_d_days": 143.964,
+ "predicted": {
+  "b": {
+   "149": {
+    "bjd_3pA2": 2461401.56461,
+    "bjd_refit": 2461401.55433,
+    "sigma_laplace_min": 1.1,
+    "sigma_min": 14.9
+   },
+   "150": {
+    "bjd_3pA2": 2461444.55358,
+    "bjd_refit": 2461444.54348,
+    "sigma_laplace_min": 1.1,
+    "sigma_min": 14.6
+   },
+   "151": {
+    "bjd_3pA2": 2461487.5428,
+    "bjd_refit": 2461487.53305,
+    "sigma_laplace_min": 1.1,
+    "sigma_min": 14.1
+   },
+   "152": {
+    "bjd_3pA2": 2461530.5316,
+    "bjd_refit": 2461530.52229,
+    "sigma_laplace_min": 1.0,
+    "sigma_min": 13.4
+   },
+   "153": {
+    "bjd_3pA2": 2461573.52117,
+    "bjd_refit": 2461573.51225,
+    "sigma_laplace_min": 1.0,
+    "sigma_min": 12.9
+   },
+   "154": {
+    "bjd_3pA2": 2461616.51074,
+    "bjd_refit": 2461616.50238,
+    "sigma_laplace_min": 1.0,
+    "sigma_min": 12.1
+   },
+   "155": {
+    "bjd_3pA2": 2461659.50101,
+    "bjd_refit": 2461659.49289,
+    "sigma_laplace_min": 1.0,
+    "sigma_min": 11.7
+   }
+  },
+  "c": {
+   "72": {
+    "bjd_3pA2": 2461388.48796,
+    "bjd_refit": 2461388.50015,
+    "sigma_laplace_min": 46.7,
+    "sigma_min": 49.9
+   },
+   "73": {
+    "bjd_3pA2": 2461477.00583,
+    "bjd_refit": 2461477.01666,
+    "sigma_laplace_min": 48.1,
+    "sigma_min": 50.5
+   },
+   "74": {
+    "bjd_3pA2": 2461565.52409,
+    "bjd_refit": 2461565.53176,
+    "sigma_laplace_min": 49.2,
+    "sigma_min": 50.4
+   },
+   "75": {
+    "bjd_3pA2": 2461654.03382,
+    "bjd_refit": 2461654.03884,
+    "sigma_laplace_min": 50.2,
+    "sigma_min": 50.7
+   }
+  }
+ }
+}

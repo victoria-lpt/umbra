@@ -1,0 +1,23 @@
+{
+  "source": "examples/data/kepler396_period_d_profile_tess.json, profile point P_d = 157.5 d (chi2 155.6, no jitter)",
+  "three_planet_best": {
+    "period_d_days": 157.5,
+    "chi2_no_jitter": 155.6,
+    "theta": {
+      "log10_mass_c_earth": 0.9827234932149275,
+      "period_ratio": 2.058029456067791,
+      "ecc_c": 0.06275569075039127,
+      "omega_c": 0.43094062409507916,
+      "mean_anomaly_c": 1.4857625740899847,
+      "log10_mass_b_earth": 1.4003771293212182,
+      "ecc_b": 0.04653819194385121,
+      "omega_b": 1.4789978458712516,
+      "log10_mass_d_earth": 0.6437021469784763,
+      "period_ratio_d": 3.6633957158005455,
+      "ecc_d": 0.15376798469896089,
+      "omega_d": 2.7778511369552357,
+      "mean_anomaly_d": 2.9019090707027217,
+      "period_b_offset": 0.00013427807425614446
+    }
+  }
+}
