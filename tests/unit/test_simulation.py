@@ -10,7 +10,15 @@ from umbra.simulation.features import (
     feature_dim,
     pad_batch,
 )
-from umbra.simulation.nbody import ReboundSimulator, UnstableSystemError, is_hill_stable
+from umbra.simulation.nbody import (
+    EARTH_TO_SUN,
+    HILL_FACTOR,
+    ReboundSimulator,
+    TTVFastSimulator,
+    UnstableSystemError,
+    is_hill_stable,
+    make_simulator,
+)
 from umbra.simulation.observe import ObservationModel
 from umbra.simulation.prior import THETA_NAMES, CompanionPrior, to_system
 from umbra.timing.ephemeris import timing_residuals
@@ -56,6 +64,60 @@ class TestNBody:
         assert not is_hill_stable(system)
         with pytest.raises(UnstableSystemError):
             ReboundSimulator().transit_times(system, span_days=100)
+
+
+def _gap_in_hill_radii(system: PlanetarySystem) -> float:
+    """(outer pericentre - inner apocentre) / mutual Hill radius, for a two-planet system."""
+    star = system.star.mass_msun
+    inner, outer = system.planets
+    a1, a2 = (((p.period_days / 365.25) ** 2 * star) ** (1 / 3) for p in (inner, outer))
+    rh = ((inner.mass_earth + outer.mass_earth) * EARTH_TO_SUN / (3 * star)) ** (1 / 3)
+    gap = a2 * (1 - outer.eccentricity) - a1 * (1 + inner.eccentricity)
+    return gap / (rh * (a1 + a2) / 2)
+
+
+class TestHillFactor:
+    """The opt-in relaxed Hill pre-filter (research log section 23)."""
+
+    # Two 5 M_earth planets 2.8 mutual Hill radii apart: below Gladman's 2 sqrt(3).
+    close = _system(5.0, 1.0947)
+
+    def test_default_is_gladman(self) -> None:
+        assert np.isclose(HILL_FACTOR, 2 * np.sqrt(3))
+        assert ReboundSimulator().hill_factor == HILL_FACTOR
+        assert TTVFastSimulator().hill_factor == HILL_FACTOR
+        for backend in ("rebound", "ttvfast"):
+            assert make_simulator(backend).hill_factor == HILL_FACTOR  # type: ignore[attr-defined]
+
+    def test_factor_sets_the_threshold(self) -> None:
+        gap = _gap_in_hill_radii(self.close)
+        assert 2.7 < gap < 2.9
+        assert not is_hill_stable(self.close)
+        assert not is_hill_stable(self.close, gap + 0.05)
+        assert is_hill_stable(self.close, gap - 0.05)
+
+    def test_zero_rejects_only_crossing_orbits(self) -> None:
+        assert is_hill_stable(self.close, 0.0)
+        crossing = _system(5.0, 1.0947, ecc_c=0.2)
+        assert _gap_in_hill_radii(crossing) < 0
+        assert not is_hill_stable(crossing, 0.0)
+
+    def test_none_skips_separation_but_keeps_period_order(self) -> None:
+        assert is_hill_stable(_system(5.0, 1.0947, ecc_c=0.2), None)
+        assert not is_hill_stable(_system(5.0, 0.9), None)
+        assert not is_hill_stable(_system(5.0, 1.0), None)
+
+    @pytest.mark.parametrize("backend", ["rebound", "ttvfast"])
+    def test_simulators_honour_the_factor(self, backend: str) -> None:
+        if backend == "ttvfast":
+            pytest.importorskip("ttvfast")
+        with pytest.raises(UnstableSystemError):
+            make_simulator(backend).transit_times(self.close, span_days=200)
+        for factor in (2.5, 0.0, None):
+            times = make_simulator(backend, hill_factor=factor).transit_times(
+                self.close, span_days=200
+            )
+            assert len(times) == pytest.approx(20, abs=1)
 
 
 class TestObservation:
