@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use umbra, please cite it as below."
+title: "umbra: inference of hidden exoplanets from transit timing variations"
+type: software
+authors:
+  - family-names: Lopatynska
+    given-names: Victoria
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/victoria-lpt/umbra"
+url: "https://pypi.org/project/umbra-ttv/"
+abstract: >-
+  Amortized simulation-based inference of hidden exoplanets from Kepler and TESS
+  transit timing variations, with an exact N-body likelihood check.
+keywords:
+  - exoplanets
+  - transit timing variations
+  - simulation-based inference
+  - N-body

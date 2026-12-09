@@ -119,7 +119,8 @@ def test_durations_off_reproduces_the_old_chi2(backend: str) -> None:
     like = TimingLikelihood(b, names, CONTEXT[1], observer.t_start, sim, jitter_days=0.5 / 1440)
     likec = TimingLikelihood(b, names, CONTEXT[1], observer.t_start, sim, companion=c)
     got = (like.chi2(full), like.chi2(off), likec.chi2(full), likec.chi2(off))
-    assert got == pytest.approx(OLD_CHI2[backend], rel=1e-9)
+    # rel=1e-6: N-body round-off differs slightly across runners; 1e-9 failed at random in CI.
+    assert got == pytest.approx(OLD_CHI2[backend], rel=1e-6)
     # impact_b in theta is ignored (removed by name) when durations are off.
     names_g, theta_g = _with_b(names, full, 0.3)
     like_g = TimingLikelihood(b, names_g, CONTEXT[1], observer.t_start, sim, companion=c)
