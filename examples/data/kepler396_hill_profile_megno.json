@@ -1,0 +1,243 @@
+{
+ "orbits_b": 100000.0,
+ "best": {
+  "yeh_hill0/144 d (140-148)": {
+   "period_d_days": 144.0,
+   "chi2": 85.5,
+   "masses_earth": [
+    5.885,
+    2.737,
+    3.553
+   ],
+   "ecc": [
+    0.1913,
+    0.1383,
+    0.1773
+   ],
+   "fate": "survived",
+   "orbits_b": 100000.0,
+   "megno": 1.975,
+   "lyapunov_time_orbits_b": null,
+   "max_rel_da": [
+    0.000103,
+    0.000589,
+    0.00036
+   ],
+   "max_de": [
+    0.0468,
+    0.101,
+    0.0369
+   ],
+   "min_sampled_separation_rh": 13.34,
+   "seconds": 66.7,
+   "hill_gaps_rh": [
+    7.42,
+    0.0
+   ]
+  },
+  "yeh_hill0/~158 d (155-160)": {
+   "period_d_days": 158.5,
+   "chi2": 66.83,
+   "masses_earth": [
+    12.091,
+    5.022,
+    1.524
+   ],
+   "ecc": [
+    0.1098,
+    0.1046,
+    0.1794
+   ],
+   "fate": "survived",
+   "orbits_b": 100000.0,
+   "megno": 84.218,
+   "lyapunov_time_orbits_b": 1740.0,
+   "max_rel_da": [
+    0.000164,
+    0.00142,
+    0.00631
+   ],
+   "max_de": [
+    0.079,
+    0.0949,
+    0.105
+   ],
+   "min_sampled_separation_rh": 6.04,
+   "seconds": 64.8,
+   "hill_gaps_rh": [
+    9.86,
+    4.49
+   ]
+  },
+  "yeh_hill0_noseed/144 d (140-148)": {
+   "period_d_days": 141.0,
+   "chi2": 96.83,
+   "masses_earth": [
+    7.218,
+    4.501,
+    1.006
+   ],
+   "ecc": [
+    0.0874,
+    0.0493,
+    0.1723
+   ],
+   "fate": "survived",
+   "orbits_b": 100000.0,
+   "megno": 2.135,
+   "lyapunov_time_orbits_b": 1530000.0,
+   "max_rel_da": [
+    0.000113,
+    0.000363,
+    0.00113
+   ],
+   "max_de": [
+    0.0767,
+    0.0577,
+    0.0475
+   ],
+   "min_sampled_separation_rh": 8.86,
+   "seconds": 63.5,
+   "hill_gaps_rh": [
+    14.88,
+    3.75
+   ]
+  },
+  "yeh_hill0_noseed/~158 d (155-160)": {
+   "period_d_days": 158.5,
+   "chi2": 66.83,
+   "masses_earth": [
+    12.091,
+    5.022,
+    1.524
+   ],
+   "ecc": [
+    0.1098,
+    0.1046,
+    0.1794
+   ],
+   "fate": "survived",
+   "orbits_b": 100000.0,
+   "megno": 84.211,
+   "lyapunov_time_orbits_b": 1740.0,
+   "max_rel_da": [
+    0.000164,
+    0.00142,
+    0.00631
+   ],
+   "max_de": [
+    0.079,
+    0.0949,
+    0.105
+   ],
+   "min_sampled_separation_rh": 6.04,
+   "seconds": 65.8,
+   "hill_gaps_rh": [
+    9.86,
+    4.49
+   ]
+  },
+  "tess_hill0/144 d (140-148)": {
+   "period_d_days": 144.0,
+   "chi2": 49.97,
+   "masses_earth": [
+    5.684,
+    2.535,
+    3.958
+   ],
+   "ecc": [
+    0.1894,
+    0.1467,
+    0.1712
+   ],
+   "fate": "survived",
+   "orbits_b": 100000.0,
+   "megno": 1.795,
+   "lyapunov_time_orbits_b": null,
+   "max_rel_da": [
+    0.000111,
+    0.000646,
+    0.000313
+   ],
+   "max_de": [
+    0.0418,
+    0.0921,
+    0.0371
+   ],
+   "min_sampled_separation_rh": 10.39,
+   "seconds": 64.1,
+   "hill_gaps_rh": [
+    6.86,
+    0.0
+   ]
+  },
+  "tess_hill0/~158 d (155-160)": {
+   "period_d_days": 157.5,
+   "chi2": 47.76,
+   "masses_earth": [
+    28.001,
+    10.387,
+    4.932
+   ],
+   "ecc": [
+    0.0452,
+    0.0612,
+    0.1536
+   ],
+   "fate": "survived",
+   "orbits_b": 100000.0,
+   "megno": 29.233,
+   "lyapunov_time_orbits_b": 3250.0,
+   "max_rel_da": [
+    0.000243,
+    0.000915,
+    0.00188
+   ],
+   "max_de": [
+    0.055,
+    0.0605,
+    0.127
+   ],
+   "min_sampled_separation_rh": 8.55,
+   "seconds": 65.9,
+   "hill_gaps_rh": [
+    10.16,
+    5.62
+   ]
+  },
+  "tess_hill0/~196 d (190-200)": {
+   "period_d_days": 196.0,
+   "chi2": 51.36,
+   "masses_earth": [
+    1.324,
+    2.675,
+    4.791
+   ],
+   "ecc": [
+    0.2041,
+    0.1941,
+    0.2731
+   ],
+   "fate": "survived",
+   "orbits_b": 100000.0,
+   "megno": 3.761,
+   "lyapunov_time_orbits_b": 47400.0,
+   "max_rel_da": [
+    0.000195,
+    0.000339,
+    0.000269
+   ],
+   "max_de": [
+    0.325,
+    0.157,
+    0.118
+   ],
+   "min_sampled_separation_rh": 15.06,
+   "seconds": 64.9,
+   "hill_gaps_rh": [
+    4.56,
+    1.47
+   ]
+  }
+ }
+}

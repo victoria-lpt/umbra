@@ -1568,12 +1568,83 @@ no close encounter. b's gap to c is 9–10 R_H in every case.
   slightly against 158 d. Section 20's χ² comparison needs a rerun with the
   filter relaxed before it can be called a result.
 
-**Next (not run yet).** Make the filter opt-in for exact-likelihood fits (for
-example a `hill_factor` with default 2√3 and a "none" option that relies on
-the N-body run's own instability checks), keep the network's training prior
-as it is, and rerun the Yeh-times d-period profile over 135–165 d. The
-question is whether umbra then reaches χ² ≤ 96 at 144 d and whether ~158 d
-still leads. A MEGNO check of the best points belongs in the same comparison.
+**Relaxed filter: the d-period profile rerun.** The filter is now a setting.
+`is_hill_stable(system, factor)`, both simulators and `make_simulator` take a
+`hill_factor`: the default stays 2√3 (Gladman), so the network's training prior
+and every existing run are unchanged; `0` rejects only crossing orbits, and
+`None` drops the separation test and leaves stability to the N-body run (period
+order is always checked). `kepler396_period_d_profile.py` gained
+`--hill-factor` and `--extra-seeds`, and `kepler396_yeh_seed.py` carries 3pA2
+from Yeh's epoch back to the config's t_ref (IAS15) as a start (χ² 103.9 on
+Yeh's times, unchanged by the conversion).
+
+    uv run python examples/kepler396_yeh_seed.py
+    uv run python examples/kepler396_period_d_profile.py \
+        --config configs/kepler396_three_planet_yeh.yaml \
+        --transits examples/data/kepler396b_yeh2026.ecsv \
+        --companion examples/data/kepler396c_yeh2026.ecsv \
+        --search examples/data/kepler396_three_planet_yeh.json \
+        --extra-seeds examples/data/kepler396_yeh_3pa2_seed.json "Yeh et al. times" \
+        --hill-factor 0 --periods $(seq 135 0.5 165) --workers 16 \
+        --results examples/data/kepler396_period_d_profile_yeh_hill0.json \
+        --plot docs/images/benchmarks/kepler396_period_d_profile_yeh_hill0.png
+    uv run python examples/kepler396_hill_profile_megno.py --workers 12
+
+Three profiles, all with `--hill-factor 0` and 16 workers (~20–24 min each):
+Yeh's times with and without the 3pA2 start (135–165 d in 0.5 d steps), and
+Holczer + TESS times with 2.75 min jitter and the 3pA2 start (the same grid
+plus 190–200 d in 1 d steps). MEGNO is for 10⁵ orbits of b, as above.
+
+| Data, profile | χ² at 144 d | Best near ~158 d | Best overall | MEGNO 144 d / ~158 d |
+|---|---|---|---|---|
+| Yeh's times, default filter (section 20) | 173.3 | 66.8 (158.5 d) | 66.8 (158.5 d) | – |
+| Yeh's times, factor 0, no extra start | 171.8 | 66.8 (158.5 d) | 66.8 (158.5 d) | 2.1 (141 d, χ² 96.8) / 84 |
+| Yeh's times, factor 0, 3pA2 start | **85.5** | 66.8 (158.5 d) | 66.8 (158.5 d) | **2.0** / 84 |
+| Holczer + TESS, 2.75 min jitter, factor 0, 3pA2 start | **50.0** | 43.9 (161 d) | 43.9 (161 d) | **1.8** / 5.8 (161 d), 29 (157.5 d) |
+
+For reference, Yeh et al. quote χ² 96.0 for 3pA2 (56 times), and the ~196 d
+MCMC mode reaches 28.2 on Holczer + TESS with the same jitter (section 21).
+
+![d-period profile on Yeh's times with the relaxed filter and the 3pA2 start](images/benchmarks/kepler396_period_d_profile_yeh_hill0.png)
+
+![d-period profile on Holczer + TESS times with the relaxed filter](images/benchmarks/kepler396_period_d_profile_tess_hill0.png)
+
+**What the rerun shows.**
+
+- **umbra now reaches Yeh's 144 d fit, and beats it:** χ² 85.5 against their
+  96.0 on the same 56 times, with MEGNO 2.0 (regular). Its c–d orbits nearly
+  touch (gap < 0.01 R_H, e_c 0.14, e_d 0.18), so it passes only with the filter
+  off, yet it is regular for 10⁵ orbits: the separation is again not the test.
+- **But only from Yeh's start.** Without it the relaxed profile is unchanged
+  at 144 d (171.8). The filter was one barrier; the other is that umbra's
+  search never puts a start in that basin. The profile is a local fit from a
+  handful of starts, so its points are upper bounds and the curve is jagged
+  (neighbouring 0.5 d points differ by up to ~90).
+- **~158 d still leads, narrowly.** On Yeh's times 158.5 d beats 144 d by
+  Δχ² 18.7 (was 106); on Holczer + TESS 161 d beats 144 d by Δχ² 6.0. With
+  14 parameters, Δχ² 6 is no preference and 19 is a mild one. And the ~158 d
+  fits are chaotic (MEGNO 84 on Yeh's times; 29 at 157.5 d on Holczer + TESS),
+  while 144 d is regular. The new 161 d point on Holczer + TESS is milder
+  (MEGNO 5.8, gaps 11.2 / 3.9 R_H; on Yeh's times 161 d gives χ² 67.7, MEGNO 11).
+- **Why the 190–200 d points miss the ~196 d mode (best 51.4 at 196 d, not
+  28.2).** Not jitter (both use 2.75 min) and not the filter (the mode passes
+  it at 4.2 R_H): it is the grid. The MCMC posterior has P_d = 195.857
+  (195.837–195.874) d, 0.04 d wide. Holding P_d at 196.00 d and refining from
+  the MCMC best point itself reaches only χ² 56.6 (55.8 from the search seed);
+  at 195.85 d the same refinement gives 28.3. A 1 d grid steps over the mode, so
+  the profile at 190–200 d is an upper bound and ~196 d (28.2) remains the best
+  fit overall on Holczer + TESS. The other modes may be just as narrow, which
+  is also why the profiles are jagged.
+- **Net.** With the filter relaxed, 144 d is back in play: it fits as well as
+  Yeh found (better on their times), it is regular, and its χ² deficit against
+  ~158 d shrinks to 6–19 while ~158 d is chaotic. On Holczer + TESS the ranking
+  is ~196 d (28.2), then 161 d / 144 d (44–50). Section 20's "158 d beats 144 d"
+  was mostly the filter.
+
+**What would settle it.** An MCMC (or nested sampling) started at the 144 d
+fit with the filter off, to compare its best χ² and evidence with the ~158 d
+and ~196 d modes; and c's TESS transit in sector 121 (section 22), which splits
+~196 d from the shorter periods.
 
 ## Milestones
 
