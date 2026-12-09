@@ -35,8 +35,14 @@ from scipy.optimize import least_squares
 
 from umbra.domain import FloatArray, LinearEphemeris, PlanetarySystem, TransitTimes
 from umbra.inference.predict import phase_at
-from umbra.simulation.nbody import TransitTimeSimulator, UnstableSystemError
-from umbra.simulation.prior import DERIVED_NAMES, system_from_posterior
+from umbra.simulation.duration import NonTransitingError, transit_duration_variations
+from umbra.simulation.nbody import TransitStates, TransitTimeSimulator, UnstableSystemError
+from umbra.simulation.prior import (
+    DERIVED_NAMES,
+    GEOMETRY_BOUNDS,
+    GEOMETRY_NAMES,
+    system_from_posterior,
+)
 from umbra.timing.ephemeris import fit_linear_ephemeris
 
 ANGLE_NAMES = ("omega_c", "mean_anomaly_c", "omega_b", "omega_d", "mean_anomaly_d")
@@ -60,12 +66,100 @@ def linear_marginal_chi2(epochs: NDArray[np.int64], resid: FloatArray, sigma: Fl
     return float(np.sum(linear_marginal_residuals(epochs, resid, sigma) ** 2))
 
 
+def with_geometry(
+    names: Sequence[str],
+    low: FloatArray,
+    high: FloatArray,
+    geometry: Sequence[str] = ("impact_b",),
+    bounds: dict[str, tuple[float, float]] | None = None,
+) -> tuple[tuple[str, ...], FloatArray, FloatArray]:
+    """Append geometry parameters (`impact_b`, `impact_b_c`) to names and bounds.
+
+    They are ordinary bounded parameters for `refine`, MCMC and nested
+    sampling. `bounds` overrides `GEOMETRY_BOUNDS`, e.g. to keep b̄ where the
+    chord duration model is accurate (b̄ ≲ 0.75, design §2).
+    """
+    box = {**GEOMETRY_BOUNDS, **(bounds or {})}
+    extra = [g for g in geometry if g not in names]
+    for g in extra:
+        if g not in GEOMETRY_NAMES:
+            raise ValueError(f"unknown geometry parameter {g!r}")
+    lo = np.concatenate([np.asarray(low, float), [box[g][0] for g in extra]])
+    hi = np.concatenate([np.asarray(high, float), [box[g][1] for g in extra]])
+    return (*names, *extra), lo, hi
+
+
+@dataclass(frozen=True, slots=True)
+class Chi2Parts:
+    """chi2 split by data type: transit times (b and companion) and TDVs."""
+
+    time: float
+    tdv_b: float
+    tdv_c: float
+    n_time: int
+    n_tdv_b: int
+    n_tdv_c: int
+
+    @property
+    def tdv(self) -> float:
+        return self.tdv_b + self.tdv_c
+
+    @property
+    def n_tdv(self) -> int:
+        return self.n_tdv_b + self.n_tdv_c
+
+    @property
+    def total(self) -> float:
+        return self.time + self.tdv
+
+
+def tdv_residuals(
+    tdv: FloatArray,
+    sigma: FloatArray,
+    r: FloatArray,
+    v_sky: FloatArray,
+    impact_b: float,
+    radius_ratio: float,
+) -> FloatArray:
+    """(tdv_obs - tdv_model - c) / sigma with the best weighted constant c removed.
+
+    The model is the Holczer-style template stretch (`simulation.duration`),
+    referenced to the weighted mean like the data's template; c absorbs what
+    is left of the unknown template reference. Raises UnstableSystemError if
+    some transit would not happen at this impact parameter.
+    """
+    w = 1.0 / sigma**2
+    try:
+        model = transit_duration_variations(r, v_sky, impact_b, radius_ratio, weights=w)
+    except NonTransitingError as err:
+        raise UnstableSystemError(str(err)) from err
+    d = tdv - model
+    out: FloatArray = (d - np.sum(w * d) / np.sum(w)) / sigma
+    return out
+
+
+def _finite_tdv(transits: TransitTimes | None) -> NDArray[np.bool_]:
+    if transits is None:
+        return np.zeros(0, dtype=bool)
+    if transits.tdv is None:
+        return np.zeros(len(transits), dtype=bool)
+    return np.asarray(np.isfinite(transits.tdv), dtype=bool)
+
+
 class TimingLikelihood:
-    """chi2(theta) of measured transit times under the N-body model.
+    """chi2(theta) of measured transit times (and optionally durations) under the N-body model.
 
     t_ref must be the time origin the model was trained with (the first
     observation window start), because the companion's mean anomaly in theta
     is defined there.
+
+    With `durations=True` the transit duration variations (TDVs) of b, and of
+    the companion in a joint fit, are fitted too (design docs/design/tdv.md
+    §4). theta must then carry `impact_b` (and `impact_b_c` if the companion
+    has TDVs), the mean impact parameters; the radius ratios are fixed. The
+    TDV residuals come after all timing residuals, so `refine`, `chi2_many`,
+    MCMC and nested sampling see one longer residual vector. With the
+    default `durations=False` everything is exactly as before.
     """
 
     def __init__(
@@ -78,6 +172,10 @@ class TimingLikelihood:
         match_iterations: int = 3,
         jitter_days: float = 0.0,
         companion: TransitTimes | None = None,
+        durations: bool = False,
+        tdv_jitter: float = 0.0,
+        radius_ratio: float = 0.0,
+        radius_ratio_c: float = 0.0,
     ) -> None:
         self.match_iterations = match_iterations
         self.jitter_days = jitter_days
@@ -98,29 +196,96 @@ class TimingLikelihood:
             last = float(np.max(companion.times_bjd)) + self.companion_ephemeris.period_days
             self.span = max(self.span, last - t_ref)
 
+        # Durations (TDVs): which transits have one, and the fixed geometry.
+        self.durations = durations
+        self.tdv_jitter = float(tdv_jitter)
+        self.radius_ratio = float(radius_ratio)
+        self.radius_ratio_c = float(radius_ratio_c)
+        self.tdv_mask_b = _finite_tdv(transits) if durations else np.zeros(len(transits), bool)
+        self.tdv_mask_c = (
+            _finite_tdv(companion)
+            if durations
+            else np.zeros(0 if companion is None else len(companion), bool)
+        )
+        if durations:
+            if not (self.tdv_mask_b.any() or self.tdv_mask_c.any()):
+                raise ValueError("durations=True but no transit has a finite TDV")
+            if not hasattr(simulator, "transit_states"):
+                raise TypeError(f"{type(simulator).__name__} cannot report transit states")
+            for name, mask in (("impact_b", self.tdv_mask_b), ("impact_b_c", self.tdv_mask_c)):
+                if mask.any() and name not in self.names:
+                    raise ValueError(f"durations=True needs {name!r} in names")
+
+    # -- sizes and errors ---------------------------------------------------
+
+    @property
+    def n_time(self) -> int:
+        """Number of timing residuals (b's transits plus the companion's)."""
+        return len(self.transits) + (0 if self.companion is None else len(self.companion))
+
+    @property
+    def n_tdv_b(self) -> int:
+        return int(self.tdv_mask_b.sum())
+
+    @property
+    def n_tdv_c(self) -> int:
+        return int(self.tdv_mask_c.sum())
+
+    @property
+    def tdv_slice(self) -> slice:
+        """Where the TDV residuals sit in `residuals()` (b's first, then the companion's)."""
+        return slice(self.n_time, self.n_time + self.n_tdv_b + self.n_tdv_c)
+
     @property
     def sigma(self) -> FloatArray:
         """Per-transit errors with the jitter added in quadrature (days)."""
         out: FloatArray = np.sqrt(self.transits.sigma_days**2 + self.jitter_days**2)
         return out
 
+    def _quoted_sigma_tdv(self) -> FloatArray:
+        parts = []
+        if self.n_tdv_b:
+            assert self.transits.sigma_tdv is not None
+            parts.append(self.transits.sigma_tdv[self.tdv_mask_b])
+        if self.n_tdv_c:
+            assert self.companion is not None and self.companion.sigma_tdv is not None
+            parts.append(self.companion.sigma_tdv[self.tdv_mask_c])
+        return np.concatenate(parts) if parts else np.zeros(0)
+
+    @property
+    def sigma_tdv(self) -> FloatArray:
+        """TDV errors of the fitted TDVs, with `tdv_jitter` in quadrature (fractional)."""
+        out: FloatArray = np.sqrt(self._quoted_sigma_tdv() ** 2 + self.tdv_jitter**2)
+        return out
+
     @property
     def quoted_sigma_all(self) -> FloatArray:
-        """Quoted errors of every fitted transit (b, then the companion if given)."""
+        """Quoted errors of every fitted transit time (b, then the companion if given).
+
+        Timing only: these are the errors the timing jitter is fitted against.
+        """
         if self.companion is None:
             return self.transits.sigma_days
         return np.concatenate([self.transits.sigma_days, self.companion.sigma_days])
 
     @property
     def sigma_all(self) -> FloatArray:
-        """`quoted_sigma_all` with the jitter added in quadrature."""
-        out: FloatArray = np.sqrt(self.quoted_sigma_all**2 + self.jitter_days**2)
-        return out
+        """Errors of every residual: times with the jitter, then TDVs with the TDV jitter."""
+        times: FloatArray = np.sqrt(self.quoted_sigma_all**2 + self.jitter_days**2)
+        if not self.durations:
+            return times
+        return np.concatenate([times, self.sigma_tdv])
 
     def with_jitter(self, jitter_days: float) -> TimingLikelihood:
-        """The same likelihood with every error bar inflated by `jitter_days` in quadrature."""
+        """The same likelihood with every timing error inflated by `jitter_days` in quadrature."""
         other = copy.copy(self)
         other.jitter_days = float(jitter_days)
+        return other
+
+    def with_tdv_jitter(self, tdv_jitter: float) -> TimingLikelihood:
+        """The same likelihood with every TDV error inflated by `tdv_jitter` in quadrature."""
+        other = copy.copy(self)
+        other.tdv_jitter = float(tdv_jitter)
         return other
 
     def neg2_log_like(self, theta: FloatArray) -> float:
@@ -131,6 +296,8 @@ class TimingLikelihood:
         """
         return self.chi2(theta) + float(np.sum(np.log(self.sigma_all**2)))
 
+    # -- model --------------------------------------------------------------
+
     def _system(self, theta: FloatArray, phase_b: float, scale: float) -> PlanetarySystem:
         system = system_from_posterior(
             theta, self.names, self.ephemeris.period_days, self.stellar_mass, phase_b
@@ -138,18 +305,40 @@ class TimingLikelihood:
         planets = tuple(replace(p, period_days=p.period_days * scale) for p in system.planets)
         return replace(system, planets=planets)
 
+    def _at_epochs(
+        self, sim_times: FloatArray, eph: LinearEphemeris, observed: TransitTimes
+    ) -> NDArray[np.int64]:
+        """Index into the simulated transits for each observed epoch (-1 where none)."""
+        sim_epochs = np.rint((sim_times - eph.t0_bjd) / eph.period_days).astype(np.int64)
+        pos = {int(e): i for i, e in enumerate(sim_epochs)}
+        return np.array([pos.get(int(e), -1) for e in observed.epochs], dtype=np.int64)
+
     def _times_at(
         self, system: PlanetarySystem, planet: int, eph: LinearEphemeris, observed: TransitTimes
     ) -> FloatArray:
         """Simulated times of one planet at its observed epochs (NaN where none was found)."""
         sim = self.simulator.transit_times(system, self.span, planet=planet) + self.t_ref
-        sim_epochs = np.rint((sim - eph.t0_bjd) / eph.period_days).astype(np.int64)
-        out = np.full(len(observed), np.nan)
-        pos = {int(e): i for i, e in enumerate(sim_epochs)}
-        for k, e in enumerate(observed.epochs):
-            if int(e) in pos:
-                out[k] = sim[pos[int(e)]]
-        return out
+        idx = self._at_epochs(sim, eph, observed)
+        return np.where(idx >= 0, sim[idx], np.nan)
+
+    def _states_at(
+        self, system: PlanetarySystem, planet: int, eph: LinearEphemeris, observed: TransitTimes
+    ) -> TransitStates:
+        """Times, r and sky speed of one planet at its observed epochs (NaN where none).
+
+        One N-body run gives both the times and the states. For TTVFast the
+        states need a small tilt that moves the times by ~0.01 s (PR 2), far
+        below any timing error.
+        """
+        states = self.simulator.transit_states(system, self.span, planet=planet)  # type: ignore[attr-defined]
+        sim = states.times + self.t_ref
+        idx = self._at_epochs(sim, eph, observed)
+        ok = idx >= 0
+        return TransitStates(
+            times=np.where(ok, sim[idx], np.nan),
+            r=np.where(ok, states.r[idx], np.nan),
+            v_sky=np.where(ok, states.v_sky[idx], np.nan),
+        )
 
     def _simulate(self, theta: FloatArray, phase_b: float, scale: float) -> FloatArray:
         """Simulated times of b at the observed epochs (NaN where none was found)."""
@@ -193,12 +382,64 @@ class TimingLikelihood:
             raise UnstableSystemError("simulated transits do not align with the data")
         return model
 
+    def _value(self, theta: FloatArray, name: str) -> float:
+        return float(theta[self.names.index(name)])
+
+    def _residuals_with_durations(self, theta: FloatArray) -> FloatArray:
+        system = self.matched_system(theta)
+        t = self.transits
+        sb = self._states_at(system, 0, self.ephemeris, t)
+        if np.any(np.isnan(sb.times)):
+            raise UnstableSystemError("simulated transits do not align with the data")
+        parts = [linear_marginal_residuals(t.epochs, t.times_bjd - sb.times, self.sigma)]
+        sc = None
+        c = self.companion
+        if c is not None and self.companion_ephemeris is not None:
+            sc = self._states_at(system, 1, self.companion_ephemeris, c)
+            if np.any(np.isnan(sc.times)):
+                raise UnstableSystemError("simulated companion transits do not align with the data")
+            sigma_c = np.sqrt(c.sigma_days**2 + self.jitter_days**2)
+            parts.append((c.times_bjd - sc.times) / sigma_c)
+        if self.n_tdv_b:
+            assert t.tdv is not None and t.sigma_tdv is not None
+            m = self.tdv_mask_b
+            sig = np.sqrt(t.sigma_tdv[m] ** 2 + self.tdv_jitter**2)
+            parts.append(
+                tdv_residuals(
+                    t.tdv[m],
+                    sig,
+                    sb.r[m],
+                    sb.v_sky[m],
+                    self._value(theta, "impact_b"),
+                    self.radius_ratio,
+                )
+            )
+        if self.n_tdv_c:
+            assert c is not None and c.tdv is not None and c.sigma_tdv is not None
+            assert sc is not None
+            m = self.tdv_mask_c
+            sig = np.sqrt(c.sigma_tdv[m] ** 2 + self.tdv_jitter**2)
+            parts.append(
+                tdv_residuals(
+                    c.tdv[m],
+                    sig,
+                    sc.r[m],
+                    sc.v_sky[m],
+                    self._value(theta, "impact_b_c"),
+                    self.radius_ratio_c,
+                )
+            )
+        return np.concatenate(parts)
+
     def residuals(self, theta: FloatArray) -> FloatArray:
-        """(t_obs - t_model) / sigma: b's after removing a linear ephemeris, then
-        the companion's (if given) as they are.
+        """(data - model) / sigma: b's times after removing a linear ephemeris, the
+        companion's times (if given) as they are, then (with `durations=True`)
+        b's and the companion's TDVs, each after removing a weighted constant.
 
         Raises UnstableSystemError if the system is unstable or misaligned.
         """
+        if self.durations:
+            return self._residuals_with_durations(theta)
         t = self.transits
         resid = t.times_bjd - self.model_times(theta)
         rb = linear_marginal_residuals(t.epochs, resid, self.sigma)
@@ -217,6 +458,24 @@ class TimingLikelihood:
             return float(np.sum(self.residuals(theta) ** 2))
         except UnstableSystemError:
             return float("inf")
+
+    def chi2_parts(self, theta: FloatArray) -> Chi2Parts:
+        """chi2 of the times and of b's and the companion's TDVs, separately (inf if unstable)."""
+        nb, nc = self.n_tdv_b, self.n_tdv_c
+        try:
+            r2 = self.residuals(theta) ** 2
+        except UnstableSystemError:
+            inf = float("inf")
+            return Chi2Parts(inf, inf if nb else 0.0, inf if nc else 0.0, self.n_time, nb, nc)
+        n = self.n_time
+        return Chi2Parts(
+            time=float(np.sum(r2[:n])),
+            tdv_b=float(np.sum(r2[n : n + nb])),
+            tdv_c=float(np.sum(r2[n + nb : n + nb + nc])),
+            n_time=n,
+            n_tdv_b=nb,
+            n_tdv_c=nc,
+        )
 
 
 def _chi2_chunk(args: tuple[TimingLikelihood, FloatArray]) -> FloatArray:
