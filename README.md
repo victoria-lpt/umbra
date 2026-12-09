@@ -43,6 +43,10 @@ including why published period *ratios* differ by definition, are in the
 | Kepler-396, Kepler-51 | **Poor fit**, correctly: two-planet models cannot explain them (a third planet fits Kepler-396, research log §20) |
 | TESS-only timing | Too noisy so far |
 
+**Open prediction:** for Kepler-396, the three candidate periods for planet d predict
+transits of c hours apart. The times were published on 9 December 2026, before TESS
+observes them in July–September 2027: [Kepler-396 predictions](docs/predictions/kepler396.md).
+
 Most real systems come out **ambiguous**. That is the honest answer when the timing
 data allow several companions (e.g. the mass–eccentricity degeneracy near resonance).
 
