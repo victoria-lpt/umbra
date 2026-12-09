@@ -80,6 +80,18 @@ def _profile_point(ratio: float) -> tuple[float, float, list[float]]:
         s[i_ratio] = ratio
         s[c["i_mean_d"]] = (lam - om) % TWO_PI
         starts.append(s)
+    if c["max_ecc_d"] is not None:
+        # Short P_d: seeds carry e_d ~ 0.2, which makes d's orbit cross c's and
+        # fail the Hill check; cap e_d so the starts are near-circular.
+        for s in starts:
+            s[c["i_ecc_d"]] = min(s[c["i_ecc_d"]], c["max_ecc_d"])
+    if c["max_ecc_c"] is not None:
+        # Below ~125 d even a circular d crosses c's orbit when e_c ~ 0.13, so
+        # add copies of the starts with c's eccentricity capped too.
+        extra = [s.copy() for s in starts]
+        for s in extra:
+            s[c["i_ecc_c"]] = min(s[c["i_ecc_c"]], c["max_ecc_c"])
+        starts += extra
     starts = [np.clip(s, low + 1e-9, high - 1e-9) for s in starts]
     chi2s = [_LIKE.chi2(s) for s in starts]
     out_chi2, out_th = np.inf, starts[0]
@@ -113,6 +125,18 @@ def main() -> None:
     ap.add_argument("--n-refine-starts", type=int, default=3)
     ap.add_argument("--n-refine", type=int, default=2)
     ap.add_argument("--max-evals", type=int, default=300)
+    ap.add_argument(
+        "--max-ecc-d",
+        type=float,
+        default=None,
+        help="cap d's eccentricity in the starts (refits may raise it); for short P_d",
+    )
+    ap.add_argument(
+        "--max-ecc-c",
+        type=float,
+        default=None,
+        help="also try every start with c's eccentricity capped at this value",
+    )
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument(
         "--results", type=Path, default=Path("examples/data/kepler396_period_d_profile.json")
@@ -156,6 +180,10 @@ def main() -> None:
         "i_ratio": idx["period_ratio_d"],
         "i_omega_d": idx["omega_d"],
         "i_mean_d": idx["mean_anomaly_d"],
+        "i_ecc_d": idx["ecc_d"],
+        "max_ecc_d": args.max_ecc_d,
+        "i_ecc_c": idx["ecc_c"],
+        "max_ecc_c": args.max_ecc_c,
         "phases": args.phases,
         "n_refine_starts": args.n_refine_starts,
         "n_refine": args.n_refine,
@@ -192,6 +220,8 @@ def main() -> None:
     results = {
         "target": f"Kepler-396, d's period profile ({args.label})",
         "jitter_minutes": args.jitter_minutes,
+        "max_ecc_d_start": args.max_ecc_d,
+        "max_ecc_c_start": args.max_ecc_c,
         "n_times": len(like.sigma_all),
         "best": {k: v for k, v in best.items() if k != "theta"},
         "at_yeh_144d": {k: v for k, v in near_yeh.items() if k != "theta"},
@@ -211,7 +241,8 @@ def main() -> None:
     p = np.array([r["period_d_days"] for r in finite])
     fig, (ax, axm) = plt.subplots(2, 1, figsize=(10, 7), sharex=True)
     ax.plot(p, [r["chi2"] for r in finite], "o-", color="#3b4fd8", ms=3)
-    ax.axvline(YEH_PERIOD_D, color="#d83b3b", ls="--", label="Yeh et al. 2026: 144 d")
+    if p.min() <= YEH_PERIOD_D <= p.max():
+        ax.axvline(YEH_PERIOD_D, color="#d83b3b", ls="--", label="Yeh et al. 2026: 144 d")
     p_c = p_b * float(np.median([s[idx["period_ratio"]] for s in seeds]))
     for k, lab in ((1.5, "3:2 with c"), (5 / 3, "5:3 with c"), (2.0, "2:1 with c")):
         if p.min() <= k * p_c <= p.max():
