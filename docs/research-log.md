@@ -1049,8 +1049,7 @@ Kepler-only solutions.
 - **What this means:** TESS rules out two planets and the low Kepler-only
   masses, but d's period and the masses of b and c are still not pinned
   down. Several d periods fit similarly well, with b from ~6 to ~25 M⊕. Yeh's
-  144 d is not reproduced here; different TESS times or errors may explain it.
-  A posterior (nested sampling, 13 parameters) is the next step.
+  144 d is not reproduced here (see "Why not Yeh's 144 d?" below).
 
 **Data fix: b's epoch 19 dropped.** Holczer et al. flag this transit as
 overlapping a transit of c (`Over = 1`, `Out = 56`), and its 0.7 min error is
@@ -1060,6 +1059,111 @@ above (sections 14, 19 and 20). It is now removed from `kepler396b.ecsv` and
 Kepler + TESS fit (149 → 139). The numbers above are not rerun; the
 13-parameter nested sampling uses the cleaned data.
 
+**Posterior, Kepler + TESS (52 times, 2.75 min jitter, wide prior).** The
+jitter gives χ² ≈ dof at the best fit after dropping epoch 19.
+
+*Nested sampling misses the best fit.*
+
+```bash
+uv run python examples/nested_joint.py --config configs/kepler396_three_planet_wide.yaml \
+    --transits examples/data/kepler396b_kepler_tess.ecsv \
+    --companion examples/data/kepler396c_kepler_tess.ecsv \
+    --start examples/data/kepler396_three_planet_tess.json --jitter-minutes 2.75 \
+    --nlive 500 --dlogz 0.5 --workers 16 \
+    --results examples/data/kepler396_nested_three_planet_tess.json \
+    --plot docs/images/benchmarks/kepler396_nested_three_planet_tess.png
+```
+
+dynesty (500 live points, rslice) took 5.1 h on 16 cores: 28k iterations,
+2.6 M likelihood calls, logZ −107.2 ± 0.3, information 51 nats. It converged
+to a single, tight solution:
+
+| | Nested posterior (median, 68%) | Best three-planet fit |
+|---|---|---|
+| m_b / m_c / m_d [M⊕] | 3.25 (2.95–3.58) / 2.05 (1.86–2.24) / 0.38 (0.34–0.44) | 6.1 / 4.1 / 6.2 |
+| P_d, e_d | 194.2 d (194.1–194.3), 0.33 | 196 d, 0.28 |
+| e_b / e_c | 0.18 / 0.06 | 0.13 / 0.12 |
+| Best χ² | 101.9 | 39.3 (28.2 after refining) |
+
+- **This is not the posterior.** The best fit from the search has χ² 39.3 at
+  the same jitter, and refining it reaches 28.2. That is Δχ² ≈ 74 better than
+  anything the sampler found, a likelihood ratio of about e³⁷; had the sampler
+  found that region, it would dominate.
+- **d sits on the mass floor** (0.32 M⊕, the prior's lower edge). The solution
+  the sampler found barely uses d: it is close to a two-planet fit.
+- **Why:** the good region is very narrow in 13 dimensions, and 500 live points
+  never landed in it. This matches the jagged d-period profile: many narrow
+  minima separated by poor fits.
+
+*MCMC around the best fit.*
+
+```bash
+uv run python examples/mcmc_from_check.py --config configs/kepler396_three_planet_wide.yaml \
+    --transits examples/data/kepler396b_kepler_tess.ecsv \
+    --companion examples/data/kepler396c_kepler_tess.ecsv \
+    --check examples/data/kepler396_three_planet_tess.json --jitter-minutes 2.75 \
+    --walkers 32 --steps 50000 --workers 16 \
+    --results examples/data/kepler396_three_planet_tess_mcmc.json \
+    --plot docs/images/benchmarks/kepler396_three_planet_tess_mcmc.png
+```
+
+`mcmc_from_check.py` now takes a three-planet search file as its start. emcee
+(32 walkers, 50k steps, DE + snooker moves) maps the region around the refined
+best fit (χ² 28.2). It took 6.7 h on 16 cores. Acceptance is 0.10 and the
+longest autocorrelation time is 1272 steps, so the chain is 39τ long: a little
+short of the 50τ rule, but the second half (1248 thinned samples) is stationary
+and unimodal. Median χ² is 36.1 (52 times, 13 parameters, 39 dof).
+
+| Parameter | Median | 68% |
+|---|---|---|
+| m_b [M⊕] | 5.7 | 5.0–6.5 |
+| m_c [M⊕] | 4.4 | 3.9–4.9 |
+| m_d [M⊕] | 7.6 | 6.8–8.4 |
+| P_d [d] | 195.86 | 195.84–195.87 |
+| e_b / e_c / e_d | 0.13 / 0.13 / 0.24 | ±0.01 each |
+| P_c [d] | 88.488 | 88.486–88.490 |
+
+- **In this mode everything is tight:** masses to ~13%, P_d to 0.02 d. b and c
+  are about twice the Kepler-only valley (2–3 M⊕) and far below Xie (2014),
+  75 / 18 M⊕.
+- **Against Yeh et al. (3pA2: 9.2 / 4.2 / 4.3 M⊕, P_d 144 d):** c agrees; b is
+  lower and d heavier; d's period is different.
+- **Caveat:** this maps one mode. The narrow error bars hold only if it is the
+  right one. The nested run missed it, and the profile has other dips (157.5 d).
+  The MCMC cannot compare modes, and its evidence is not comparable with the
+  nested logZ.
+
+*Why not Yeh's 144 d?* From Yeh et al. (2026, arXiv 2611.17667), Tables 1, 3,
+4, B.1 and B.2:
+
+| | Yeh et al. | umbra (this section) |
+|---|---|---|
+| Kepler times | Thompson et al. 2018 (DR25); b 32, c 15 | Holczer et al. 2016; b 30, c 13 |
+| TESS times | 9 (Jontof-Hutter et al. 2022 + their sectors 54, 74, 76) | the same 9 values |
+| Errors | as quoted, no jitter (3pA2: χ² 96 for 56 times) | quoted + 2.75 min jitter |
+| P_d prior (exterior) | U(90, 180) d | P_d / P_b 2.1–6.5 (~90–280 d) |
+| d's inclination | free (3pA1) or fixed to c's (3pA2) | coplanar |
+| Stellar mass | 0.946 M⊙ | 0.85 M⊙ |
+| Search | Nelder–Mead ×100 from narrow boxes (e.g. m_d 5.58–5.77 M⊕), then emcee with d's mean anomaly ~ N(MA_NM, 1°) | grid over P_d / P_b, phase and mass, refined; profile over P_d |
+
+- **The TESS times are not the difference:** they are the same nine numbers.
+- **Their search stops at 180 d and is local.** Our 196 d solution is outside
+  their window, and their starts sit in narrow boxes around Jontof-Hutter et
+  al.'s values. Inside 90–180 d our profile prefers 157.5 d (χ² 156) to 144 d
+  (χ² 409).
+- **Different Kepler times:** DR25 against Holczer, and four more Kepler times
+  on their side (b epochs 3 and 19, c epochs 7 and 12). On a surface this
+  jagged, that can move the best d period.
+- **Stellar mass:** theirs is 11% higher, which scales all masses up by about
+  as much. It does not move P_d.
+- **Next:** rerun the search and the d-period profile on their published times,
+  with their stellar mass and their 90–180 d window.
+
+**What this means:** with Kepler + TESS times and a coplanar d, the best
+solution found is a ~7.6 M⊕ planet at 195.9 d (e ≈ 0.24), with b ≈ 5.7 and
+c ≈ 4.4 M⊕. The timing data alone do not yet rule out a ~157 d solution, and
+the samplers show how hard this surface is to search.
+
 ![Three-planet fit, Kepler times only](images/benchmarks/kepler396_three_planet.png)
 
 ![Profile over d's period, Kepler times only](images/benchmarks/kepler396_period_d_profile.png)
@@ -1067,6 +1171,10 @@ Kepler + TESS fit (149 → 139). The numbers above are not rerun; the
 ![Three-planet fit, Kepler + TESS times](images/benchmarks/kepler396_three_planet_tess.png)
 
 ![Profile over d's period, Kepler + TESS times](images/benchmarks/kepler396_period_d_profile_tess.png)
+
+![Nested sampling, three planets, Kepler + TESS times](images/benchmarks/kepler396_nested_three_planet_tess.png)
+
+![MCMC around the best three-planet fit, Kepler + TESS times](images/benchmarks/kepler396_three_planet_tess_mcmc.png)
 
 ### 21. Transit durations: is there enough signal?
 
