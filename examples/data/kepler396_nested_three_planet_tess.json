@@ -1,0 +1,118 @@
+{
+  "target": "Kepler-396 (joint b + c)",
+  "config": "configs/kepler396_three_planet_wide.yaml",
+  "jitter_minutes": 2.75,
+  "start_chi2": 39.285,
+  "prior": {
+    "period_ratio": [
+      2.055,
+      2.062
+    ],
+    "lambda_c": [
+      1.92491,
+      2.22491
+    ],
+    "other": "uniform over config bounds; omega_c uniform, mean_anomaly_c = lambda_c - omega_c"
+  },
+  "nlive": 500,
+  "dlogz": 0.5,
+  "logz": -107.222,
+  "logz_err": 0.328,
+  "information_nats": 50.617,
+  "iterations": 27956,
+  "likelihood_evals": 2609328,
+  "best_chi2": 101.868,
+  "best_theta": {
+    "log10_mass_c_earth": 0.3135783584496038,
+    "period_ratio": 2.058349722882534,
+    "ecc_c": 0.06643561104972705,
+    "omega_c": 1.0980703468937354,
+    "mean_anomaly_c": 0.8865998855401416,
+    "log10_mass_b_earth": 0.5203997963086995,
+    "ecc_b": 0.17721564066856757,
+    "omega_b": 1.528777884904469,
+    "log10_mass_d_earth": -0.44182706581261966,
+    "period_ratio_d": 4.517206670438201,
+    "ecc_d": 0.32927151470592414,
+    "omega_d": 3.198309231858979,
+    "mean_anomaly_d": 1.1823275948498668
+  },
+  "posterior_samples": 28456,
+  "median_16_84_2p5_97p5": {
+    "mass_b_earth": [
+      3.25253,
+      2.9515,
+      3.57764,
+      2.5776,
+      3.82609
+    ],
+    "mass_c_earth": [
+      2.05459,
+      1.85825,
+      2.23978,
+      1.67251,
+      2.42627
+    ],
+    "ecc_b": [
+      0.1757,
+      0.15904,
+      0.19298,
+      0.14582,
+      0.21591
+    ],
+    "ecc_c": [
+      0.05605,
+      0.04714,
+      0.07056,
+      0.04297,
+      0.09172
+    ],
+    "period_ratio": [
+      2.05838,
+      2.05834,
+      2.0584,
+      2.0583,
+      2.05842
+    ],
+    "period_c_days": [
+      88.49729,
+      88.49593,
+      88.49817,
+      88.49508,
+      88.49908
+    ],
+    "mass_d_earth": [
+      0.38085,
+      0.3414,
+      0.43676,
+      0.32264,
+      0.50154
+    ],
+    "ecc_d": [
+      0.3299,
+      0.31979,
+      0.33683,
+      0.29935,
+      0.34072
+    ],
+    "period_d_days": [
+      194.19546,
+      194.13787,
+      194.27049,
+      194.07709,
+      194.45486
+    ]
+  },
+  "modes": {
+    "final_bound_ellipsoids": 3,
+    "log10_mass_b_peaks": 1,
+    "log10_mass_c_peaks": 1,
+    "ecc_b_peaks": 2,
+    "period_ratio_d_peaks": 2
+  },
+  "published_xie2014": {
+    "mass_b_earth": 75.5,
+    "mass_c_earth": 17.9
+  },
+  "seconds": 18522.3
+}
