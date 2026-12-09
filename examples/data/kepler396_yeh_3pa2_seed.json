@@ -1,0 +1,47 @@
+{
+ "source": "Yeh et al. 2026 model 3pA2 as reproduced in PR #24 (c, d mean anomalies refit)",
+ "t_ref_from": 2454994.5075,
+ "seeds": {
+  "Yeh et al. times": {
+   "t_ref": 2454953.5,
+   "chi2": 103.95,
+   "theta": {
+    "log10_mass_b_earth": 0.9647309200990777,
+    "ecc_b": 0.13148004817938966,
+    "omega_b": 1.8387184169131974,
+    "log10_mass_c_earth": 0.6211762810144815,
+    "period_ratio": 2.058298803959382,
+    "ecc_c": 0.11112270515728709,
+    "omega_c": 2.3956695883939503,
+    "mean_anomaly_c": 5.916639239688969,
+    "log10_mass_d_earth": 0.6283889302428921,
+    "period_ratio_d": 3.349985925602396,
+    "ecc_d": 0.14734102360138027,
+    "omega_d": 1.477329813727689,
+    "mean_anomaly_d": 0.7887444833486539,
+    "period_b_offset": 5.044792632324935e-05
+   }
+  },
+  "Holczer + TESS times": {
+   "t_ref": 2454953.5,
+   "chi2": 1993.46,
+   "theta": {
+    "log10_mass_b_earth": 0.9647309200990777,
+    "ecc_b": 0.13148004817938966,
+    "omega_b": 1.8387184169131974,
+    "log10_mass_c_earth": 0.6211762810144815,
+    "period_ratio": 2.058298803959382,
+    "ecc_c": 0.11112270515728709,
+    "omega_c": 2.3956695883939503,
+    "mean_anomaly_c": 5.916639239688969,
+    "log10_mass_d_earth": 0.6283889302428921,
+    "period_ratio_d": 3.349985925602396,
+    "ecc_d": 0.14734102360138027,
+    "omega_d": 1.477329813727689,
+    "mean_anomaly_d": 0.7887444833486539,
+    "period_b_offset": 5.042003469690748e-05
+   }
+  }
+ },
+ "chi2_at_yeh_epoch": 103.95
+}

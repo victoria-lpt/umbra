@@ -24,6 +24,18 @@ Kepler + TESS times, d's period up to ~280 d:
         --results examples/data/kepler396_period_d_profile_tess.json \\
         --plot docs/images/benchmarks/kepler396_period_d_profile_tess.png
 
+Relaxed Hill pre-filter, seeded with Yeh et al.'s 3pA2 (research log section 23):
+    uv run python examples/kepler396_yeh_seed.py
+    uv run python examples/kepler396_period_d_profile.py --workers 16 \\
+        --config configs/kepler396_three_planet_yeh.yaml \\
+        --transits examples/data/kepler396b_yeh2026.ecsv \\
+        --companion examples/data/kepler396c_yeh2026.ecsv \\
+        --search examples/data/kepler396_three_planet_yeh.json \\
+        --extra-seeds examples/data/kepler396_yeh_3pa2_seed.json "Yeh et al. times" \\
+        --hill-factor 0 --periods $(seq 135 0.5 165) --label "Yeh et al. 2026 times" \\
+        --results examples/data/kepler396_period_d_profile_yeh_hill0.json \\
+        --plot docs/images/benchmarks/kepler396_period_d_profile_yeh_hill0.png
+
 Smoke test:
     uv run python examples/kepler396_period_d_profile.py --periods 144 151 \\
         --n-refine-starts 1 --max-evals 15 --results /tmp/pd.json --plot /tmp/pd.png
@@ -44,7 +56,7 @@ from astropy.table import Table
 from umbra.config import load_config
 from umbra.data.store import load_transit_times
 from umbra.inference.likelihood import TimingLikelihood, refine
-from umbra.simulation.nbody import make_simulator
+from umbra.simulation.nbody import HILL_FACTOR, make_simulator
 from umbra.simulation.observe import ObservationModel
 from umbra.simulation.prior import CompanionPrior
 
@@ -137,6 +149,19 @@ def main() -> None:
         default=None,
         help="also try every start with c's eccentricity capped at this value",
     )
+    ap.add_argument(
+        "--hill-factor",
+        default=str(HILL_FACTOR),
+        help="gap required by the Hill pre-filter, in mutual Hill radii (default 2 sqrt(3); "
+        "0: only crossing orbits are rejected; 'none': no pre-filter, the N-body run decides)",
+    )
+    ap.add_argument(
+        "--extra-seeds",
+        nargs=2,
+        metavar=("FILE", "KEY"),
+        default=None,
+        help="add the start in FILE's seeds[KEY]['theta'] (kepler396_yeh_seed.py)",
+    )
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument(
         "--results", type=Path, default=Path("examples/data/kepler396_period_d_profile.json")
@@ -147,6 +172,7 @@ def main() -> None:
         default=Path("docs/images/benchmarks/kepler396_period_d_profile.png"),
     )
     args = ap.parse_args()
+    hill_factor = None if args.hill_factor.lower() == "none" else float(args.hill_factor)
     t0 = time.perf_counter()
 
     cfg = load_config(args.config)
@@ -157,13 +183,19 @@ def main() -> None:
         names,
         float(Table.read(args.transits, format="ascii.ecsv").meta["stellar_mass_msun"]),
         ObservationModel(cfg.observation).t_start,
-        make_simulator("ttvfast"),
+        make_simulator("ttvfast", hill_factor=hill_factor),
         jitter_days=args.jitter_minutes / MIN,
         companion=load_transit_times(args.companion),
     )
     p_b = like.ephemeris.period_days
     search = json.loads(args.search.read_text())
     seeds = [[r["theta"][n] for n in names] for r in search["three_planet_top10"]]
+    if args.extra_seeds is not None:
+        path, key = args.extra_seeds
+        extra = json.loads(Path(path).read_text())["seeds"][key]
+        if abs(extra["t_ref"] - like.t_ref) > 1e-6:
+            raise SystemExit(f"{path}: seed is for t_ref {extra['t_ref']}, not {like.t_ref}")
+        seeds.append([extra["theta"][n] for n in names])
     periods = (
         sorted({round(p, 2) for p in args.periods})
         if args.periods is not None
@@ -220,6 +252,8 @@ def main() -> None:
     results = {
         "target": f"Kepler-396, d's period profile ({args.label})",
         "jitter_minutes": args.jitter_minutes,
+        "hill_factor": hill_factor,
+        "extra_seeds": args.extra_seeds,
         "max_ecc_d_start": args.max_ecc_d,
         "max_ecc_c_start": args.max_ecc_c,
         "n_times": len(like.sigma_all),

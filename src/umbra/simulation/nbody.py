@@ -59,24 +59,37 @@ def _check_count(n_found: int, span_days: float, period_days: float) -> None:
         )
 
 
-def is_hill_stable(system: PlanetarySystem) -> bool:
+HILL_FACTOR: float = float(2 * np.sqrt(3))
+"""Default separation, in mutual Hill radii, that `is_hill_stable` requires (Gladman 1993)."""
+
+
+def is_hill_stable(system: PlanetarySystem, factor: float | None = HILL_FACTOR) -> bool:
     """Cheap pre-filter: Gladman (1993) Hill criterion for each neighbouring pair.
 
     Planets must be listed in order of increasing period (b, c, then d).
     Uses apocentre/pericentre distances to be conservative for eccentric
     orbits. Not a guarantee of long-term stability; the integrator still checks.
+
+    `factor` is the gap (outer pericentre - inner apocentre) required, in
+    mutual Hill radii. The default 2 sqrt(3) is Gladman's two-planet
+    criterion: sufficient for Hill stability, not necessary, so near-resonant
+    pairs can be long-term stable below it (research log section 23). 0 only
+    rejects crossing orbits; None skips the separation test (period order is
+    always checked) and leaves stability to the N-body run.
     """
     star = system.star.mass_msun
     planets = system.planets
     if any(o.period_days <= i.period_days for i, o in itertools.pairwise(planets)):
         return False
+    if factor is None:
+        return True
     a = [((p.period_days / 365.25) ** 2 * star) ** (1 / 3) for p in planets]
     m = [p.mass_earth * EARTH_TO_SUN for p in planets]
     for k in range(len(planets) - 1):
         inner_apo = a[k] * (1 + planets[k].eccentricity)
         outer_peri = a[k + 1] * (1 - planets[k + 1].eccentricity)
         mutual_hill = ((m[k] + m[k + 1]) / (3 * star)) ** (1 / 3) * (a[k] + a[k + 1]) / 2
-        if (outer_peri - inner_apo) <= 2 * np.sqrt(3) * mutual_hill:
+        if (outer_peri - inner_apo) <= factor * mutual_hill:
             return False
     return True
 
@@ -89,9 +102,15 @@ class ReboundSimulator:
     on y(t) to ~1e-7 day (~0.01 s), far below any real timing error.
     """
 
-    def __init__(self, steps_per_orbit: int = 20, tol_days: float = 1e-7) -> None:
+    def __init__(
+        self,
+        steps_per_orbit: int = 20,
+        tol_days: float = 1e-7,
+        hill_factor: float | None = HILL_FACTOR,
+    ) -> None:
         self.steps_per_orbit = steps_per_orbit
         self.tol_days = tol_days
+        self.hill_factor = hill_factor  # see is_hill_stable; relax only for exact-likelihood fits
 
     def _build(self, system: PlanetarySystem) -> rebound.Simulation:
         sim = rebound.Simulation()
@@ -123,7 +142,7 @@ class ReboundSimulator:
         condition do not change, so neither do the times. The impact parameter
         then scales with r, which is why r is reported.
         """
-        if not is_hill_stable(system):
+        if not is_hill_stable(system, self.hill_factor):
             raise UnstableSystemError("fails Hill stability criterion")
 
         sim = self._build(system)
@@ -180,9 +199,15 @@ class TTVFastSimulator:
     rotation, maps one onto the other.
     """
 
-    def __init__(self, steps_per_orbit: int = 120, tilt_rad: float = 1e-3) -> None:
+    def __init__(
+        self,
+        steps_per_orbit: int = 120,
+        tilt_rad: float = 1e-3,
+        hill_factor: float | None = HILL_FACTOR,
+    ) -> None:
         self.steps_per_orbit = steps_per_orbit
         self.tilt_rad = tilt_rad
+        self.hill_factor = hill_factor  # see is_hill_stable; relax only for exact-likelihood fits
 
     def _run(
         self, system: PlanetarySystem, span_days: float, planet: int, tilt: float
@@ -190,7 +215,7 @@ class TTVFastSimulator:
         """One TTVFast run; the initial state is tilted by `tilt` rad about the sky y axis."""
         from ttvfast._ttvfast import _ttvfast  # deferred: optional dependency ([fast] extra)
 
-        if not is_hill_stable(system):
+        if not is_hill_stable(system, self.hill_factor):
             raise UnstableSystemError("fails Hill stability criterion")
         sim = ReboundSimulator()._build(system)
         star = sim.particles[0]
@@ -236,9 +261,14 @@ class TTVFastSimulator:
         return TransitStates(st.times, st.r / np.sin(self.tilt_rad), st.v_sky)
 
 
-def make_simulator(backend: str) -> TransitStateSimulator:
+def make_simulator(backend: str, hill_factor: float | None = HILL_FACTOR) -> TransitStateSimulator:
+    """A simulator by name.
+
+    `hill_factor` (see `is_hill_stable`) may be relaxed for exact-likelihood
+    fits only; training data and the network's prior keep the default.
+    """
     if backend == "rebound":
-        return ReboundSimulator()
+        return ReboundSimulator(hill_factor=hill_factor)
     if backend == "ttvfast":
-        return TTVFastSimulator()
+        return TTVFastSimulator(hill_factor=hill_factor)
     raise ValueError(f"unknown simulator backend '{backend}'")
