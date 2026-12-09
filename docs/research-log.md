@@ -1316,6 +1316,16 @@ brackets):
   differ by 5.5–7.5 h between ~196 d and the rest. Ground-based or CHEOPS
   timing of any one of them would decide before TESS returns.
 
+**Published predictions (9 December 2026).** The times of b and c from December 2026
+to September 2027 for ~196 d, ~158 d (Holczer + TESS) and 144 d (3pA2) are fixed in
+[docs/predictions/kepler396.md](predictions/kepler396.md), with a CSV and the tag
+`kepler396-predictions-2026-12`. 3pA2 now has a spread
+(`examples/kepler396_prediction_page.py`): the calibrated Laplace method at a full
+refit on Yeh's times (χ² 104 → 84, P_d 143.96 d), plus the refit's shift of the
+predicted times (b 12–15 min, c 7–18 min) in quadrature, since umbra's reproduction of
+3pA2 is not exact. That gives b ±12–15 min and c ±50 min. The UTC times there are
+proper geocentric UTC (the table above lists BJD read as UTC, a few minutes off).
+
 ![Three-planet fit, Kepler times only](images/benchmarks/kepler396_three_planet.png)
 
 ![Profile over d's period, Kepler times only](images/benchmarks/kepler396_period_d_profile.png)
