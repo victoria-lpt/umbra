@@ -49,6 +49,13 @@ def test_build_writes_a_self_contained_site(tmp_path: Path) -> None:
     assert (out / "download/kepler396/check.json").is_file()
     assert json.loads((out / "api/simulate.json").read_text())["oc_min"]
 
+    # strangers aren't pointed at missing models or CLI-only scripts
+    demo = (out / "static/static-demo.js").read_text()
+    assert "window.UMBRA_DEMO" in demo and "Demo: precomputed examples only" in demo
+    assert "pypi.org/project/umbra-ttv" in demo and "zenodo.25021272" in demo
+    app = (out / "static/app.js").read_text()
+    assert "DEMO() ? " in app.split("no trained models in models/")[0].rsplit("\n", 1)[1]
+
 
 def test_build_refuses_to_write_into_the_repo() -> None:
     build = _build_module()

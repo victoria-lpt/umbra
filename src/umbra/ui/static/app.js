@@ -118,8 +118,15 @@ function rgb(hex) { const h = hex.replace("#", ""); return [0, 2, 4].map((i) => 
 function mix(hex, to, f) { const a = rgb(hex), b = rgb(to); return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * f)).join(",")})`; }
 function rgba(hex, a) { return `rgba(${rgb(hex).join(",")},${a})`; }
 
+// The canvas fills the stage: the whole window on wide screens; on phones the stage is a
+// block between the header and the result card, and the page scrolls.
+const stage = $("#stage");
+const PHONE = matchMedia("(max-width: 760px)");
+const phone = () => PHONE.matches;
 function resize() {
-  W = innerWidth; H = innerHeight;
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h || (w === W && h === H && starLayer)) return;
+  W = w; H = h;
   cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px";
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   buildStarfield();
@@ -154,15 +161,21 @@ function buildStarfield() {
   }
 }
 addEventListener("resize", resize);
+if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
 resize();
+// pointer position in stage coordinates (the stage is not at the page origin on phones)
+const at = (e) => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
 
 // Left edge of the scene: the rail, plus any open panel (the scene slides aside, never hidden).
 let leftCur = 64;
-const leftTarget = () => (mode === "explore" ? 404 : document.body.classList.contains("shifted") ? 484 : 64);
+const leftTarget = () => (phone() ? 0 : mode === "explore" ? 404 : document.body.classList.contains("shifted") ? 484 : 64);
 const LEFT = () => leftCur;
 const narrow = () => W < 1350;
-const TL = () => ({ x0: LEFT() + 72, x1: W - 32, y0: H - 150, y1: H - 40 });
-function panelW() { return mode === "explore" || (narrow() && document.body.classList.contains("shifted")) ? 0 : W > 1100 ? 380 : 320; }
+// The timing strip sits under its heading, which can wrap to two lines on narrow screens.
+let tlH = 192, tlHead = 28;
+function measureStrip() { const tl = $("#timeline"); if (tl.offsetHeight) { tlH = tl.offsetHeight; tlHead = tl.querySelector(".tl-head").offsetHeight; } }
+const TL = () => ({ x0: LEFT() + (phone() ? 56 : 72), x1: W - (phone() ? 16 : 32), y0: Math.max(H - 150, H - tlH + tlHead + 14), y1: H - (phone() ? 30 : 40) });
+function panelW() { return phone() || mode === "explore" || (narrow() && document.body.classList.contains("shifted")) ? 0 : W > 1100 ? 380 : 320; }
 
 // Called by render(): start reveal animations when something new appears.
 function noteScene() {
@@ -199,7 +212,8 @@ function draw(ts) {
   }
   const S = scene;
   const left = LEFT(), right = W - panelW() - 32;
-  const top = 112, bottom = H - 212;
+  measureStrip();
+  const top = phone() ? 30 : 112, bottom = H - tlH - 20;
   const cxm = left + (right - left) / 2, cym = (top + bottom) / 2;
   const hasTarget = !!ST.target || mode === "explore";
   if (!hasTarget) { setLabel("#lb"); setLabel("#lc"); setLabel("#le"); requestAnimationFrame(draw); return; }
@@ -251,7 +265,7 @@ function draw(ts) {
       cx.fillText(`${fmt(S.sys.planets[i].P, 2)} d`, x, y - 6); cx.textAlign = "start";
     }
   });
-  drawScaleBar(left + 36, bottom - 56, scale);
+  drawScaleBar(left + (phone() ? 16 : 36), bottom - (phone() ? 4 : 56), scale);
 
   // planets with fading trails along their orbits, lit from the star
   const bodies = S.sys.planets.map((p, i) => {
@@ -370,12 +384,17 @@ function epochAt(S, t) {
   return S.epochs[k] + ((t - S.tRel[k]) / (S.tRel[j] - S.tRel[k])) * (S.epochs[j] - S.epochs[k]);
 }
 
+let placed = {};  // label boxes drawn this frame, to keep the planet labels apart
 function setLabel(id, x, y, text, color, alpha = 1) {
   const el = $(id);
-  if (x == null) { el.style.opacity = 0; return; }
+  if (x == null) { el.style.opacity = 0; delete placed[id]; return; }
   if (el.textContent !== text) el.textContent = text;
   const w = el.offsetWidth, limit = W - panelW() - 40;
   if (x + w > limit) x = Math.max(LEFT() + 8, x - w - 24);  // flip to the left near the edge
+  for (const [k, b] of Object.entries(placed)) {             // nudge down past an overlapping label
+    if (k !== id && x < b[0] + b[2] && x + w > b[0] && Math.abs(y - b[1]) < 14) y = b[1] + (y >= b[1] ? 14 : -14);
+  }
+  placed[id] = [x, y, w];
   el.style.opacity = alpha; el.style.transform = `translate(${x}px, ${y}px)`;
   if (color) el.style.color = color;
 }
@@ -423,7 +442,7 @@ function drawTimeline(S, k) {
   const yrs = S.years, ok = (i) => isFinite(yrs[i]);
   const iA = S.epochs.findIndex((e) => e >= G.e0), iB = S.n - 1 - [...S.epochs].reverse().findIndex((e) => e <= G.e1);
   if (iA >= 0 && iB > iA && ok(iA) && ok(iB)) {
-    const y0 = yrs[iA], y1 = yrs[iB], ystep = niceStep((y1 - y0) / 6 || 0.1, 1) || 1;
+    const y0 = yrs[iA], y1 = yrs[iB], ystep = niceStep((y1 - y0) / Math.max(2, Math.min(6, (T.x1 - T.x0) / 80)) || 0.1, 1) || 1;
     const perYear = (S.epochs[iB] - S.epochs[iA]) / (y1 - y0 || 1);
     for (let y = Math.ceil(y0 / ystep) * ystep; y <= y1 + 1e-9; y += ystep) {
       const x = X(S.epochs[iA] + (y - y0) * perYear);
@@ -488,7 +507,7 @@ function niceStep(raw, unit) {
 }
 
 // --- strip interaction: scrub, hover, zoom, keys
-const inStrip = (e) => scene && e.clientY > TL().y0 - 24 && e.clientY < TL().y1 + 24 && e.clientX > TL().x0 - 10 && e.clientX < TL().x1 + 10;
+const inStrip = (e) => { if (!scene) return false; const p = at(e), T = TL(); return p.y > T.y0 - 24 && p.y < T.y1 + 24 && p.x > T.x0 - 10 && p.x < T.x1 + 10; };
 cv.addEventListener("pointerdown", (e) => { if (inStrip(e)) { drag = true; seek(e); } });
 addEventListener("pointermove", (e) => { if (drag) seek(e); hover(e); });
 addEventListener("pointerup", () => { drag = false; });
@@ -496,10 +515,10 @@ cv.addEventListener("dblclick", (e) => { if (inStrip(e)) zoom = null; });
 cv.addEventListener("wheel", (e) => {
   if (!inStrip(e)) return;
   e.preventDefault();
-  const S = scene, G = stripGeom(S), at = G.Xinv(e.clientX);
+  const S = scene, G = stripGeom(S), ex = G.Xinv(at(e).x);
   const full = [S.epochs[0], S.epochs[S.n - 1]];
   const f = Math.exp(e.deltaY * 0.0015);
-  let a = at - (at - G.e0) * f, b = at + (G.e1 - at) * f;
+  let a = ex - (ex - G.e0) * f, b = ex + (G.e1 - ex) * f;
   if (b - a < 8) return;
   if (a < full[0]) { b += full[0] - a; a = full[0]; }
   if (b > full[1]) { a -= b - full[1]; b = full[1]; }
@@ -513,7 +532,7 @@ function nearestInView(S, x) {
 function hover(e) {
   const tip = $("#tip");
   if (!scene || drag || !inStrip(e)) { hoverI = -1; tip.hidden = true; return; }
-  const S = scene, i = nearestInView(S, e.clientX);
+  const S = scene, i = nearestInView(S, at(e).x);
   hoverI = i;
   if (i < 0) { tip.hidden = true; return; }
   const cur = S.curves, rows = [[`Transit ${S.epochs[i]}`, mode === "explore" ? `${fmt(S.years[i], 2)} yr` : fmt(S.years[i], 3)]];
@@ -523,7 +542,7 @@ function hover(e) {
   tip.innerHTML = rows.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join("");
   tip.hidden = false;
   const G = stripGeom(S), x = G.X(S.epochs[i]);
-  tip.style.transform = `translate(${Math.min(x + 14, W - 230)}px, ${TL().y0 - 96}px)`;
+  tip.style.transform = `translate(${Math.max(8, Math.min(x + 14, W - 230))}px, ${TL().y0 - 96}px)`;
 }
 function stepTransit(d) {
   const S = scene; if (!S) return;
@@ -534,7 +553,7 @@ function stepTransit(d) {
 }
 function seek(e) {
   const S = scene, G = stripGeom(S);
-  const ep = G.Xinv(Math.min(G.T.x1, Math.max(G.T.x0, e.clientX)));
+  const ep = G.Xinv(Math.min(G.T.x1, Math.max(G.T.x0, at(e).x)));
   let best = 0;
   S.epochs.forEach((x, i) => { if (isFinite(S.tRel[i]) && Math.abs(x - ep) < Math.abs(S.epochs[best] - ep)) best = i; });
   seekTo = S.tRel[best];
@@ -575,6 +594,21 @@ function knownNear(periodDays) {
   return best;
 }
 
+// Plain-language explanations for the few technical words on screen (hover, focus or tap).
+const TERMS = {
+  chi2: "χ² (chi-squared): how far the model's transit times are from the measured ones, in units of their error bars, squared and summed. A good fit has χ² close to the expected value (roughly one per transit).",
+  osc: "Osculating: the orbit at one reference moment. The planets keep tugging on each other, so this period differs slightly from the long-run average that catalogues list.",
+  ratio: "The hidden planet's orbital period divided by the visible planet's. Near simple ratios like 2:1 or 3:2 the tugs add up, so the timing shifts grow.",
+  fams: "Hidden planets at different period ratios (near 2:1, 3:2, …) can produce similar timing patterns. Each of these families is refitted with an exact N-body simulation; Δχ² shows how much worse each one fits than the best.",
+  net: "The neural network's quick first estimate (68% range), before the exact physics check. The final error bars are narrower.",
+  oc: "O − C: observed minus calculated. How early (−) or late (+) each transit came compared with a perfectly regular orbit.",
+};
+const term = (text, key) => `<span class="term" tabindex="0" data-tip="${esc(TERMS[key])}">${text}</span>`;
+// The static demo (deploy/hf-space) sets window.UMBRA_DEMO: precomputed examples, no server.
+const DEMO = () => window.UMBRA_DEMO || null;
+const demoFoot = () => (DEMO() ? `<div class="note demo-foot">Demo: a precomputed analysis. <button class="linkish" data-demo-examples>See the other example</button> · to analyse any star, install the full version (<code>pip install "umbra-ttv[all]"</code>).</div>` : "");
+const mcmcNote = () => (DEMO() ? "The full version can also run MCMC for proper error bars." : "For proper error bars, run MCMC from the report (<code>examples/mcmc_from_check.py</code>).");
+
 // --------------------------------------------------------------- panels
 function render() {
   scene = buildScene();
@@ -585,6 +619,7 @@ function render() {
   $("#empty").hidden = !!tg || exploring;
   for (const id of ["#timeline", "#actions", "#hint"]) $(id).hidden = !scene;
   $("#result").hidden = !tg || exploring;
+  document.body.classList.toggle("no-target", !tg && !exploring);
   $("#report-btn").hidden = exploring || !tr;
   $$('.actions [data-drawer="star"]').forEach((b) => { b.hidden = exploring; });
 
@@ -608,7 +643,7 @@ function render() {
   if (!exploring && tr) leg.push(`<span><i style="background:${C.vis};height:6px;width:6px;border-radius:50%"></i>measured</span>`);
   if (!exploring && ST.fit) leg.push(`<span><i style="background:${C.model}"></i>best-fit model</span>`);
   if (exploring) leg.push(`<span><i style="background:${C.hid}"></i>simulated</span>`);
-  if (!exploring && ST.fit) leg.unshift(`<span class="seg"><button data-view="oc" class="${tlView === "oc" ? "on" : ""}">O − C</button><button data-view="resid" class="${tlView === "resid" ? "on" : ""}">Residuals</button></span>`);
+  if (!exploring && ST.fit) leg.unshift(`<span class="seg"><button data-view="oc" class="${tlView === "oc" ? "on" : ""}" title="${esc(TERMS.oc)}">O − C</button><button data-view="resid" class="${tlView === "resid" ? "on" : ""}" title="Data minus the best-fit model, in units of each transit's error bar (σ)">Residuals</button></span>`);
   if (!ST.fit && tlView === "resid") tlView = "oc";
     if (!exploring && ST.previous && ST.fit) leg.push(`<label title="The result before this one, for comparison"><input type="checkbox" id="show-prev" ${$("#show-prev") && !$("#show-prev").checked ? "" : "checked"} style="accent-color:${C.model}"> previous (${esc(ST.previous.label)})</label>`);
   if (!exploring && ST.published) leg.push(`<label><input type="checkbox" id="show-pub" ${$("#show-pub") && $("#show-pub").checked ? "checked" : ""} style="accent-color:${C.pub}"> published</label>`);
@@ -678,7 +713,7 @@ function resultPanel() {
   const xp = ck.extra_planet;
   if (xp && xp.level !== "none") notes.push(`<div class="banner ${xp.level}" role="status"><b>${xp.level === "likely" ? "This system may have another planet that umbra does not model; the companion estimate below may be wrong." : "Another planet is possible; treat the companion estimate below with caution."}</b><span>${esc(xp.reason || xp.note)}</span></div>`);
   if (ck.verdict === "poor fit") notes.push(`<div class="note">Best attempt below, for reference only: don't quote it as a detection.${ck.jitter ? "" : " Try the jitter option in step 3."}</div>`);
-  if (ck.verdict === "confirmed") notes.push(`<div class="note">Best-fit values from the exact N-body fit${ST.posterior ? "; the 68% ranges are the network's first guess (wider than the final error bars)" : ""}. For proper error bars, run MCMC from the report (<code>examples/mcmc_from_check.py</code>).</div>`);
+  if (ck.verdict === "confirmed") notes.push(`<div class="note">Best-fit values from the exact N-body fit${ST.posterior ? "; the 68% ranges are the network's first guess (wider than the final error bars)" : ""}. ${mcmcNote()}</div>`);
   // bars: how much worse each family fits than the best (Δχ²); the best fills the bar
   const bestChi = Math.min(...ck.families.map((f) => f.chi2 ?? Infinity));
   const dmax = Math.max(1, ...ck.families.map((f) => (f.chi2 != null ? f.chi2 - bestChi : 0)));
@@ -689,20 +724,20 @@ function resultPanel() {
     return `<div class="fam ${f.status}" title="χ² = ${f.chi2 != null ? fmt(f.chi2, 1) : "–"}"><span>${esc(f.name)}</span><span class="bar"><i style="width:${Math.max(2, w)}%"></i></span><span>${lab}</span></div>`;
   }).join("");
   const pr = ST.posterior;
-  const rng = (k, d, unit) => (pr ? `<small>network 68%: ${fmt(pr[k][0], d)}–${fmt(pr[k][2], d)}${unit}</small>` : "");
+  const rng = (k, d, unit) => (pr ? `<small title="${esc(TERMS.net)}">network 68%: ${fmt(pr[k][0], d)}–${fmt(pr[k][2], d)}${unit}</small>` : "");
   return `<div class="badge" style="--c:${verdictC}">${badge}</div>
     <div class="big">${big}</div>${notes.join("")}
     <div class="kv">
       <span>Mass</span><span class="h">${fmt(c.mass_earth, 0)} M⊕${rng("mass_earth", 0, " M⊕")}</span>
-      <span>Period${c.osculating ? " (osculating)" : ""}</span><span class="h">${fmt(c.period_days, 2)} d${rng("period_days", 2, " d")}</span>
-      <span>Period ratio</span><span>${fmt(c.ratio, 3)}</span>
+      <span>Period${c.osculating ? ` (${term("osculating", "osc")})` : ""}</span><span class="h">${fmt(c.period_days, 2)} d${rng("period_days", 2, " d")}</span>
+      <span>${term("Period ratio", "ratio")}</span><span>${fmt(c.ratio, 3)}</span>
       <span>Eccentricity</span><span>${fmt(c.ecc, 3)}${rng("ecc", 2, "")}</span>
-      <span>χ² / expected</span><span>${fmt(c.chi2, 0)} / ${ck.dof}</span>
+      <span>${term("χ²", "chi2")} / expected</span><span>${fmt(c.chi2, 0)} / ${ck.dof}</span>
       ${ck.jitter ? `<span>Extra timing error</span><span>${fmt(ck.families.find((f) => f.status === "best").jitter_min, 1)} min</span>` : ""}
       ${ST.previous && ST.previous.companion ? `<span>Previous run (${esc(ST.previous.label)})</span><span>${esc(ST.previous.verdict)} · ${fmt(ST.previous.companion.mass_earth, 0)} M⊕ · ${fmt(ST.previous.companion.period_days, 2)} d</span>` : ""}
       ${known ? `<span>Known: ${esc(known.pl_name)}</span><span class="p">${fmt(+known.pl_bmasse, 0)} M⊕ · ${fmt(+known.pl_orbper, 2)} d</span>` : ""}
     </div>
-    <div class="fams"><div class="eyebrow" style="margin-bottom:8px">Period-ratio families · Δχ² vs best</div>${fams}</div>`;
+    <div class="fams"><div class="eyebrow" style="margin-bottom:8px">${term("Period-ratio families", "fams")} · Δχ² vs best</div>${fams}</div>${demoFoot()}`;
 }
 
 // Both planets transit: the physics check fitted their transit times together.
@@ -720,25 +755,25 @@ function jointPanel(tg, ck) {
   const xp = ck.extra_planet;
   if (xp && xp.level !== "none") notes.push(`<div class="banner ${xp.level}" role="status"><b>${xp.level === "likely" ? "This system may have another planet that umbra does not model; the masses below may be wrong." : "Another planet is possible; treat the masses below with caution."}</b><span>${esc(xp.reason || xp.note)}</span></div>`);
   else if (!ck.fits) notes.push(`<div class="note">Something the two-planet model lacks: another planet, or error bars that are too small.${ck.jitter ? "" : " Try the jitter option in step 3."} Best attempt below, for reference only.</div>`);
-  if (ck.fits) notes.push(`<div class="note">Best-fit values from the exact N-body fit of both planets. For proper error bars, run MCMC from the report.</div>`);
+  if (ck.fits) notes.push(`<div class="note">Best-fit values from the exact N-body fit of both planets. ${mcmcNote().replace(" (<code>examples/mcmc_from_check.py</code>)", "")}</div>`);
   const chi = (x, n) => `${fmt(x, 0)} / ${n}`;
   return `<div class="badge" style="--c:${ck.fits ? C.good : C.bad}">${badge}</div>
     <div class="big">${big}</div>${notes.join("")}
     <div class="kv">
       <span>Companion mass</span><span class="h">${fmt(c.mass_earth, 1)} M⊕</span>
-      <span>Companion period${c.osculating ? " (osculating)" : ""}</span><span class="h">${fmt(c.period_days, 2)} d</span>
-      <span>Period ratio</span><span>${fmt(c.ratio, 3)}</span>
+      <span>Companion period${c.osculating ? ` (${term("osculating", "osc")})` : ""}</span><span class="h">${fmt(c.period_days, 2)} d</span>
+      <span>${term("Period ratio", "ratio")}</span><span>${fmt(c.ratio, 3)}</span>
       <span>Companion eccentricity</span><span>${fmt(c.ecc, 3)}</span>
       <span>${bName} mass</span><span class="v">${fmt(ck.planet_b.mass_earth, 1)} M⊕</span>
       <span>χ² ${bName} / transits</span><span>${chi(ck.chi2_b, ck.n_b)}</span>
       <span>χ² companion / transits</span><span>${chi(ck.chi2_c, ck.n_c)}</span>
-      <span>χ² total / expected</span><span>${chi(ck.chi2, ck.dof)}</span>
+      <span>${term("χ²", "chi2")} total / expected</span><span>${chi(ck.chi2, ck.dof)}</span>
       ${ck.jitter ? `<span>Extra timing error</span><span>${fmt(ck.jitter_min, 1)} min</span>` : ""}
       ${ST.previous && ST.previous.companion ? `<span>Previous run (${esc(ST.previous.label)})</span><span>${esc(ST.previous.verdict)} · ${fmt(ST.previous.companion.mass_earth, 0)} M⊕ · ${fmt(ST.previous.companion.period_days, 2)} d</span>` : ""}
       ${known ? `<span>Known: ${esc(known.pl_name)}</span><span class="p">${known.pl_bmasse ? fmt(+known.pl_bmasse, 0) + " M⊕ · " : ""}${fmt(+known.pl_orbper, 2)} d</span>` : ""}
     </div>
     ${ST.fit && ST.fit.companion ? `<div class="fams"><div class="eyebrow">${known ? cName : "Companion"}'s transits · O − C</div><div class="plot mini" id="p-cmini"></div>
-    <p class="mini-cap">Dots: measured (1σ bars); line: the joint best fit. The timeline below shows ${bName}.</p></div>` : ""}`;
+    <p class="mini-cap">Dots: measured (1σ bars); line: the joint best fit. The timeline below shows ${bName}.</p></div>` : ""}${demoFoot()}`;
 }
 
 // The companion's O−C with the joint fit's model, in the result panel.
@@ -781,6 +816,7 @@ function setHTML(el, html) {
 
 function bindPanelButtons() {
   $$("[data-drawer]").forEach((b) => { b.onclick = () => openDrawer(b.dataset.drawer); });
+  $$("[data-demo-examples]").forEach((b) => { b.onclick = () => DEMO() && DEMO().examples(); });
   const sp = $("#show-pub"); if (sp) sp.onchange = () => {};
 }
 
@@ -847,7 +883,7 @@ async function loadModels() {
   modelsFor = ST.transits ? ST.transits.n + "|" + ST.transits.period : "";
   const keep = $("#f-model").value;
   const label = (m) => `${m.recommended ? "★ " : ""}${m.name}${m.suits === false ? " — doesn't cover this star" : ""}${!m.passed ? " — not calibrated" : ""}`;
-  $("#f-model").innerHTML = models.length ? models.map((m) => `<option value="${esc(m.path)}" ${m.suits === false ? 'class="dim"' : ""}>${esc(label(m))}</option>`).join("") : `<option value="">no trained models in models/</option>`;
+  $("#f-model").innerHTML = models.length ? models.map((m) => `<option value="${esc(m.path)}" ${m.suits === false ? 'class="dim"' : ""}>${esc(label(m))}</option>`).join("") : `<option value="">${DEMO() ? "searches need the full version (not this demo)" : "no trained models in models/"}</option>`;
   const rec = models.find((m) => m.recommended);
   $("#f-model").value = models.some((m) => m.path === keep) && keep ? keep : rec ? rec.path : models.length ? models[0].path : "";
   gate();
@@ -855,7 +891,7 @@ async function loadModels() {
 function gate() {
   const m = models.find((x) => x.path === $("#f-model").value);
   const g = $("#gate");
-  if (!m) { g.className = "gate fail"; g.innerHTML = "No trained models. See Models (bottom of the left rail)."; $("#override-row").hidden = true; return; }
+  if (!m) { g.className = "gate fail"; g.innerHTML = DEMO() ? "This demo shows precomputed examples only. Install the full version to search other stars." : "No trained models. See Models (bottom of the left rail)."; $("#override-row").hidden = true; return; }
   const r = m.ranges || {};
   const lines = [];
   if (m.recommended) lines.push(`<span class="pass">★ Recommended for this star</span>`);
@@ -1099,7 +1135,7 @@ $("#reset-k88").onclick = () => { SLIDERS.forEach((s) => { if (s.length > 1) { $
 async function showModels() {
   if (!models.length) models = await api("/api/models").catch(() => []);
   const el = $("#model-cards");
-  if (!models.length) { el.innerHTML = `<div class="card"><h3>No trained models yet</h3><p class="cap">Train one from the terminal with the commands below. Models live in <code>models/</code>.</p></div>`; return; }
+  if (!models.length) { el.innerHTML = DEMO() ? `<div class="card"><h3>Model cards aren't included in this demo</h3><p class="cap">In the full version this page shows each trained model's training record and calibration. Training runs from the terminal with the commands below.</p></div>` : `<div class="card"><h3>No trained models yet</h3><p class="cap">Train one from the terminal with the commands below. Models live in <code>models/</code>.</p></div>`; return; }
   el.innerHTML = models.map((m, i) => {
     const r = m.record || {}, tr = r.training || {}, d = r.data || {}, g = r.git || {}, cal = r.calibration;
     const rounds = r.rounds ? `<table class="tbl" style="margin-top:12px"><tr><th>Round</th><th>Kept / simulated</th><th>Acceptance</th><th>Training systems</th><th>Epochs</th><th>Minutes</th><th>P ratio 16/50/84%</th></tr>` +

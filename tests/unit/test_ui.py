@@ -43,6 +43,24 @@ def test_index_and_empty_state(client: TestClient) -> None:
     assert client.get("/api/state").json() == {"busy": False, "run": {}}
 
 
+def test_page_works_on_phones(client: TestClient) -> None:
+    """The canvas lives in a stage that stacks under the header on narrow screens."""
+    html = client.get("/").text
+    css = client.get("/static/app.css").text
+    js = client.get("/static/app.js").text
+    assert 'id="stage"' in html and html.index('id="stage"') < html.index('id="result"')
+    assert "@media (max-width: 760px)" in css
+    assert 'matchMedia("(max-width: 760px)")' in js  # the canvas uses the same breakpoint
+    assert "getBoundingClientRect" in js  # pointer positions relative to the stage
+
+
+def test_jargon_is_explained(client: TestClient) -> None:
+    js = client.get("/static/app.js").text
+    for key in ("chi2", "osc", "ratio", "fams", "oc"):
+        assert f"{key}:" in js.split("const TERMS = {", 1)[1].split("};", 1)[0]
+    assert "zenodo.25021272" in client.get("/").text
+
+
 def test_transits_need_a_star_first(client: TestClient) -> None:
     r = client.post("/api/transits", json={"path": str(EXAMPLE)})
     assert r.status_code == 400

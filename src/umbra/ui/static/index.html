@@ -8,7 +8,6 @@
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
-<canvas id="sky"></canvas>
 
 <nav class="rail" aria-label="Steps">
   <div class="logo" title="TTV Companion Finder" data-go="#/"></div>
@@ -27,22 +26,31 @@
   <div class="sub" id="sub"></div>
 </header>
 
-<aside class="result" id="result"></aside>
-
 <div class="empty" id="empty" hidden>
   <div class="eyebrow">TTV Companion Finder</div>
   <div class="big">Find planets you can't see from the timing of the ones you can.</div>
-  <p>A transiting planet should cross its star like clockwork. When an unseen planet tugs on it, the transits come early or late. This app measures that pattern and works out the hidden planet behind it.</p>
+  <p>A transiting planet should cross its star like clockwork. When an unseen planet tugs on it, the transits come early or late. This app measures that pattern (the <i>O − C</i>: observed minus calculated transit time) and works out the hidden planet behind it.</p>
   <div class="cta" style="justify-content:center">
     <button class="btn solid" id="example">Load the Kepler-88 example</button>
     <button class="btn" data-drawer="star">Choose a star</button>
   </div>
   <div class="recent" id="recent"></div>
+  <div class="links">Open source · <a href="https://github.com/victoria-lpt/umbra" target="_blank" rel="noopener">GitHub</a> · <a href="https://pypi.org/project/umbra-ttv/" target="_blank" rel="noopener">PyPI</a> · <a href="https://doi.org/10.5281/zenodo.25021272" target="_blank" rel="noopener">Kepler-396 predictions</a></div>
 </div>
 
-<div class="tip" id="tip" hidden></div>
-<div class="label" id="lb"></div><div class="label" id="lc"></div><div class="label" id="le">to Earth ↓</div>
-<div class="hint" id="hint"></div>
+<!-- the orrery and the timing strip share one canvas -->
+<div class="stage" id="stage">
+  <canvas id="sky"></canvas>
+  <div class="tip" id="tip" hidden></div>
+  <div class="label" id="lb"></div><div class="label" id="lc"></div><div class="label" id="le">to Earth ↓</div>
+  <div class="hint" id="hint"></div>
+  <section class="timeline" id="timeline">
+    <div class="tl-head">
+      <div class="eyebrow" id="tl-title">Transit timing</div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </section>
+</div>
 <div class="actions" id="actions">
   <span class="seg" id="speed"><button data-speed="0.5">½×</button><button data-speed="1" class="on">1×</button><button data-speed="4">4×</button></span>
   <button class="btn" id="play">❚❚ Pause</button>
@@ -50,12 +58,7 @@
   <button class="btn primary" data-drawer="star">Run on another star</button>
 </div>
 
-<section class="timeline" id="timeline">
-  <div class="tl-head">
-    <div class="eyebrow" id="tl-title">Transit timing</div>
-    <div class="legend" id="legend"></div>
-  </div>
-</section>
+<aside class="result" id="result"></aside>
 
 <!-- step drawers -->
 <section class="drawer" id="d-star">
