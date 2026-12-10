@@ -102,11 +102,12 @@
     box = document.createElement("div");
     box.className = "demo-box"; box.hidden = true;
     box.innerHTML = `<div><b>Precomputed examples</b> (open instantly)</div>
-      <div class="demo-ex">${ex.map((r) => `<button type="button" data-ex="${esc(r.id)}">${esc(r.planet)} · ${esc(r.verdict)}<small>${r.mass_earth ? Number(r.mass_earth).toFixed(0) + " M⊕ · " + Number(r.period_days).toFixed(1) + " d" : ""}</small></button>`).join("")}</div>
+      <div class="demo-ex">${ex.map((r) => `<button type="button" data-ex="${esc(r.id)}">${esc(r.planet)}${r.kind === "joint" ? " + c" : ""} · ${esc(r.verdict)}<small>${r.mass_earth ? Number(r.mass_earth).toFixed(0) + " M⊕ · " + Number(r.period_days).toFixed(1) + " d" : ""}</small></button>`).join("")}</div>
       <div style="margin-top:12px"><b>This is a static demo</b></div>
       <ul>
         <li>It shows finished analyses: the network posterior, the exact N-body physics check, the timing fit and the report.</li>
-        <li>The models look for <b>one</b> hidden companion (two-planet model). A poor or ambiguous fit can mean another planet.</li>
+        <li>The models look for <b>one</b> companion (two-planet model). A poor or ambiguous fit can mean another planet.</li>
+        <li>In Kepler-396 both planets transit, so their Kepler + TESS times are fitted together. The fit shows that another planet is likely.</li>
         <li>Looking up other stars, uploading transit times, new searches, forecasts and the orrery explorer need the installed app.</li>
       </ul>
       <div>Run it yourself: <code>pip install "umbra-ttv[all]"</code>, then <code>umbra ui</code> · <a href="https://github.com/victoria-lpt/umbra" target="_blank" rel="noopener">github.com/victoria-lpt/umbra</a></div>`;

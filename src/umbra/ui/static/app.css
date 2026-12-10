@@ -217,4 +217,8 @@ body.shifted .top, body.shifted .timeline, body.shifted .hint { left: 516px; }
 .rec:hover { border-color: var(--line2); background: rgba(255,255,255,0.04); }
 .rec span:nth-child(2) { font-family: var(--mono); font-size: 12px; color: var(--muted); text-align: right; }
 .rec .when { grid-column: 1 / -1; font-size: 11px; color: var(--muted); font-family: var(--mono); }
-.v-confirmed { color: var(--good); } .v-ambiguous { color: var(--warn); } .v-poorfit { color: var(--bad); }
+.v-confirmed, .v-fits { color: var(--good); } .v-ambiguous { color: var(--warn); } .v-poorfit { color: var(--bad); }
+.sub-step { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); }
+.joint-note { color: var(--text); }
+.mini { height: 170px; margin: 4px -6px 0; }
+.mini-cap { font-size: 11.5px; color: var(--muted); line-height: 1.45; margin: 6px 0 0; }

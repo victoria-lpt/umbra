@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-09T20:02:10",
+  "when": "2026-12-10T10:36:20",
   "planet": "KOI-142 b",
   "koi": "142.01",
   "source": "examples/data/kepler88b.ecsv",
@@ -18,8 +18,12 @@
   "cfg_path": "configs/kepler88.yaml",
   "m_star": 0.99,
   "n": 5000,
+  "kind": "families",
+  "companion_source": null,
+  "jitter": false,
   "verdict": "confirmed",
   "best": "2:1",
+  "extra_planet": "none",
   "mass_earth": 211.58457805446722,
   "period_days": 22.266580909601256
 }

@@ -79,5 +79,9 @@
       }
     }
   ],
-  "residual_fap": 0.6498854124302353
+  "residual_fap": 0.6498854124302353,
+  "extra_planet": "none",
+  "extra_planet_fap": 0.8774197755708536,
+  "extra_jitter_minutes": 0.0,
+  "ttv_snr": 1396.98
 }

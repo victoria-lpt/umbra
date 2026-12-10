@@ -223,3 +223,148 @@ def posterior_summary(
         "ecc": samples[:, names.index("ecc_c")],
     }
     return {k: [float(q) for q in np.percentile(v, [16, 50, 84])] for k, v in cols.items()}
+
+
+# --- joint fit (both planets transit) -----------------------------------------
+
+
+def joint_best_fit(
+    tt: TransitTimes, companion: TransitTimes, fit: Any, stellar_mass: float, cfg: Any
+) -> dict[str, Any] | None:
+    """Re-simulate a joint fit: b's model O−C (as `best_fit`) plus the companion's.
+
+    The companion's O−C is against its own linear ephemeris; its model curve is given
+    at every simulated transit over the data's span, so gaps (Kepler to TESS) show
+    the model between the measurements.
+    """
+    from umbra.inference.likelihood import TimingLikelihood
+    from umbra.simulation.nbody import UnstableSystemError, make_simulator
+    from umbra.simulation.observe import ObservationModel
+
+    like = TimingLikelihood(
+        tt,
+        tuple(fit.names),
+        stellar_mass,
+        ObservationModel(cfg.observation).t_start,
+        make_simulator(cfg.simulation.backend),
+        companion=companion,
+    )
+    theta = np.asarray(fit.theta, dtype=float)
+    try:
+        times = like.model_times(theta)
+        system = like.matched_system(theta)
+        chi2 = float(like.with_jitter(fit.jitter_minutes / 1440.0).chi2(theta))
+        sim_c = like.simulator.transit_times(system, like.span, planet=1) + like.t_ref
+    except UnstableSystemError:
+        return None
+    eph = like.ephemeris
+    lin = eph.t0_bjd + tt.epochs * eph.period_days
+    eph_c = fit_linear_ephemeris(companion)
+    lin_c = eph_c.t0_bjd + companion.epochs * eph_c.period_days
+    ep_sim = np.rint((sim_c - eph_c.t0_bjd) / eph_c.period_days).astype(int)
+    keep = (ep_sim >= np.min(companion.epochs)) & (ep_sim <= np.max(companion.epochs))
+    t_sim, ep_sim = sim_c[keep], ep_sim[keep]
+    at_obs = {int(e): t for e, t in zip(ep_sim, t_sim, strict=True)}
+    model_obs = np.array([at_obs.get(int(e), np.nan) for e in companion.epochs])
+    sig_c = np.sqrt(companion.sigma_days**2 + (fit.jitter_minutes / 1440.0) ** 2) * 1440
+
+    def year(t: FloatArray) -> list[float]:
+        return [float(y) for y in 2000.0 + (t - 2451544.5) / 365.25]
+
+    return {
+        "oc_min": ((times - lin) * 1440).tolist(),
+        "resid_min": ((tt.times_bjd - times) * 1440).tolist(),
+        "t_rel": (times - like.t_ref).tolist(),
+        "chi2": chi2,
+        "reported_chi2": float(fit.chi2),
+        "mismatch": abs(chi2 - fit.chi2) > 0.05 * fit.chi2 + 2,
+        "system": system_payload(system),
+        "companion": {
+            "epochs": companion.epochs.tolist(),
+            "year": year(companion.times_bjd),
+            "oc_min": ((companion.times_bjd - lin_c) * 1440).tolist(),
+            "sigma_min": (companion.sigma_days * 1440).tolist(),
+            "model_oc_min": ((model_obs - lin_c) * 1440).tolist(),
+            "resid_sigma": ((companion.times_bjd - model_obs) * 1440 / sig_c).tolist(),
+            "curve_year": year(t_sim),
+            "curve_oc_min": ((t_sim - (eph_c.t0_bjd + ep_sim * eph_c.period_days)) * 1440).tolist(),
+            "period": eph_c.period_days,
+        },
+    }
+
+
+def joint_explain(fit: Any) -> str:
+    what = "residuals' false-alarm probability" if fit.jitter_minutes > 0 else "p-value"
+    if fit.fits:
+        return f"The two-planet model fits both planets' transit times ({what} {fit.p_value:.2g})."
+    return (
+        "The two-planet model cannot fit both planets' transit times within their error bars "
+        f"({what} {fit.p_value:.2g})."
+    )
+
+
+def joint_payload(fit: Any, period_b: float, jitter: bool = False) -> dict[str, Any]:
+    """The joint fit in the shape of `check_payload` (no period-ratio families)."""
+    from umbra.inference.check import extra_planet_note, extra_planet_reason
+
+    th = {n: float(v) for n, v in zip(fit.names, fit.theta, strict=True)}
+    ratio = th["period_ratio"]
+    verdict = "fits" if fit.fits else "poor fit"
+    return {
+        "kind": "joint",
+        "verdict": verdict,
+        "fits": bool(fit.fits),
+        "explain": joint_explain(fit),
+        "n_transits": fit.n_b,
+        "n_b": fit.n_b,
+        "n_c": fit.n_c,
+        "dof": fit.dof,
+        "chi2": fit.chi2,
+        "chi2_b": fit.chi2_b,
+        "chi2_c": fit.chi2_c,
+        "p_value": fit.p_value,
+        "jitter": jitter or fit.jitter_minutes > 0,
+        "jitter_min": fit.jitter_minutes,
+        "extra_planet": {
+            "level": fit.extra_planet.value,
+            "fap": fit.extra_planet_fap,
+            "note": extra_planet_note(fit.extra_planet, fit.extra_planet_fap),
+            "reason": extra_planet_reason(fit.extra_planet, fit.extra_planet_fap),
+        },
+        "families": [],
+        "latex": joint_latex(fit),
+        "companion": {
+            "mass_earth": 10 ** th["log10_mass_c_earth"],
+            "period_days": ratio * period_b,
+            "ratio": ratio,
+            "ecc": th["ecc_c"],
+            "chi2": fit.chi2,
+            "super_period": super_period(period_b, ratio),
+        },
+        "planet_b": {"mass_earth": 10 ** th["log10_mass_b_earth"], "ecc": th["ecc_b"]},
+    }
+
+
+def joint_latex(fit: Any) -> str:
+    return "\n".join(
+        [
+            r"\begin{tabular}{lrr}",
+            r"\hline",
+            r"Planet & Transits & $\chi^2$ \\",
+            r"\hline",
+            f"b & {fit.n_b} & {fit.chi2_b:.1f} \\\\",
+            f"c & {fit.n_c} & {fit.chi2_c:.1f} \\\\",
+            f"total ({fit.dof} dof) & {fit.n_b + fit.n_c} & {fit.chi2:.1f} \\\\",
+            r"\hline",
+            r"\end{tabular}",
+        ]
+    )
+
+
+def result_payload(res: Any, period_b: float, jitter: bool = False) -> dict[str, Any]:
+    """`check_payload` for a family check, `joint_payload` for a joint fit."""
+    from umbra.inference.check import JointFit
+
+    if isinstance(res, JointFit):
+        return joint_payload(res, period_b, jitter)
+    return check_payload(res, period_b)

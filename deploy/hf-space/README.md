@@ -21,16 +21,20 @@ it, the transits come early or late. umbra reads that timing pattern with a neur
 posterior (amortized simulation-based inference) and then checks the answer with an exact
 N-body fit.
 
-This demo shows two **precomputed analyses** in the real web UI: Kepler-88 (a confirmed
-hidden planet) and Kepler-396 with Kepler + TESS transit times. Open them from **Demo** in
+This demo shows two **precomputed analyses** in the real web UI. Open them from **Demo** in
 the left rail or from "Recent analyses".
+
+- **Kepler-88:** one hidden planet that explains every transit of Kepler-88 b.
+- **Kepler-396:** both planets transit, so umbra fits the Kepler + TESS times of b and c
+  together. Planet c's TESS transits come hours later than the two-planet model allows, so the
+  page warns that **another planet is likely**. Fitting b's times alone would miss this.
 
 ## What this demo can't do
 
 It is a static page; nothing is computed here.
 
-- **Two-planet model.** The models look for one hidden companion. A poor or ambiguous fit
-  can mean another planet; three-planet fits are outside the demo.
+- **Two-planet model.** The models look for one companion. A poor or ambiguous fit, or the
+  "another planet" warning, can mean a third planet; three-planet fits are outside the demo.
 - Looking up other stars, uploading transit times, new searches, forecasts and moving the
   planets in the orrery explorer need the installed app.
 
