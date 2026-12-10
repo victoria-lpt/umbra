@@ -10,6 +10,13 @@
   let current = null;  // id of the example on screen
   let firstSim = null; // the explorer's starting query, answered from api/simulate.json
   try { current = sessionStorage.getItem(KEY); } catch (e) { /* storage blocked */ }
+  // app.js reads this to word things for the demo and to offer the examples
+  window.UMBRA_DEMO = { examples: () => { if (box) box.hidden = false; } };
+  const BLURB = {
+    kepler88: ["Kepler-88", "The textbook case: one hidden planet explains transits that swing by ±10 hours."],
+    kepler396: ["Kepler-396", "Both planets transit and are fitted together; the fit says another planet is likely."],
+  };
+  const LINKS = `<a href="https://github.com/victoria-lpt/umbra" target="_blank" rel="noopener">GitHub</a> · <a href="https://pypi.org/project/umbra-ttv/" target="_blank" rel="noopener">PyPI</a> · <a href="https://doi.org/10.5281/zenodo.25021272" target="_blank" rel="noopener">Kepler-396 predictions (Zenodo)</a>`;
 
   const fetch0 = window.fetch.bind(window);
   const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -70,6 +77,18 @@
     border: 1px solid var(--warn, #ddb06a); border-radius: 8px; text-transform: uppercase; }
   .demo-pill:hover { background: #ddb06a1a; }
   .rail .demo-pill { position: static; margin-bottom: 4px; }
+  @media (max-width: 760px) {
+    .rail .demo-pill { width: auto; padding: 6px 8px; margin: 0 4px 0 0; }
+    .demo-box { left: 8px; right: 8px; bottom: 8px; width: auto; max-height: calc(100% - 68px); padding: 14px 16px; }
+  }
+  .demo-notice { margin: 0 auto 16px; max-width: 420px; font-size: 13px; line-height: 1.5; color: var(--warn, #ddb06a);
+    border: 1px solid #ddb06a55; border-radius: 8px; padding: 8px 12px; }
+  .demo-start { display: grid; gap: 8px; text-align: left; }
+  .demo-start button { display: block; width: 100%; text-align: left; background: rgba(141,182,214,.08); color: var(--text, #e3e6ec);
+    border: 1px solid rgba(141,182,214,.45); border-radius: 10px; padding: 10px 14px; cursor: pointer; font-size: 14px; }
+  .demo-start button:hover { background: rgba(141,182,214,.16); }
+  .demo-start small { display: block; margin-top: 2px; color: var(--muted, #7f889a); font-size: 12.5px; line-height: 1.4; }
+  .empty .recent { display: none; }
   .demo-box { position: fixed; left: 76px; bottom: 24px; z-index: 50; width: min(520px, calc(100% - 92px));
     max-height: calc(100% - 48px); overflow: auto;
     font: 13px/1.5 var(--sans, system-ui); color: var(--text, #e3e6ec); background: #0b0e16; border: 1px solid var(--line2, #283043);
@@ -83,12 +102,14 @@
 
   async function openExample(id, btn) {
     btn.disabled = true;
+    const small = btn.querySelector("small"), was = small ? small.textContent : "";
     try {
       ST = await post("/api/history/restore", { id }); // app.js globals
       render(); closeDrawers(); setPlaying(true); loadModels().catch(() => {});
       box.hidden = true;
-    } catch (e) { btn.querySelector("small").textContent = e.message; }
+    } catch (e) { if (small) small.textContent = e.message; }
     btn.disabled = false;
+    if (small && was && small.textContent !== was) setTimeout(() => { small.textContent = was; }, 4000);
   }
 
   let box = null;
@@ -110,13 +131,41 @@
         <li>In Kepler-396 both planets transit, so their Kepler + TESS times are fitted together. The fit shows that another planet is likely.</li>
         <li>Looking up other stars, uploading transit times, new searches, forecasts and the orrery explorer need the installed app.</li>
       </ul>
-      <div>Run it yourself: <code>pip install "umbra-ttv[all]"</code>, then <code>umbra ui</code> · <a href="https://github.com/victoria-lpt/umbra" target="_blank" rel="noopener">github.com/victoria-lpt/umbra</a></div>`;
+      <div>Run it yourself: <code>pip install "umbra-ttv[all]"</code>, then <code>umbra ui</code></div>
+      <div style="margin-top:6px">${LINKS}</div>`;
     pill.onclick = () => { box.hidden = !box.hidden; };
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") box.hidden = true; });
     box.querySelectorAll("[data-ex]").forEach((b) => { b.onclick = () => openExample(b.dataset.ex, b); });
+    startScreen(ex);
+    // "Run on another star" and "Choose a star" can't work here: offer the examples instead
+    const another = document.querySelector('.actions [data-drawer="star"]');
+    if (another) another.textContent = "Try another example";
+    document.addEventListener("click", (e) => {
+      if (e.target.closest('.actions [data-drawer="star"], .empty [data-drawer="star"]')) {
+        e.stopPropagation(); e.preventDefault(); box.hidden = false;
+      }
+    }, true);
     const spacer = document.querySelector(".rail .sp");
     if (spacer) spacer.after(pill); else document.body.append(pill);
     document.body.append(box);
+  }
+  // first screen: say it's a demo and put the two examples one tap away
+  function startScreen(ex) {
+    const empty = document.getElementById("empty"), cta = empty && empty.querySelector(".cta");
+    if (!cta) return;
+    const notice = document.createElement("div");
+    notice.className = "demo-notice";
+    notice.textContent = "Demo: precomputed examples only. Analysing other stars needs the full version (free, open source).";
+    cta.before(notice);
+    cta.className = "demo-start";
+    cta.removeAttribute("style");
+    cta.innerHTML = ex.map((r) => {
+      const [name, text] = BLURB[r.id] || [r.planet, r.verdict];
+      return `<button type="button" data-ex="${esc(r.id)}"><b>Open the ${esc(name)} example</b><small>${esc(text)}</small></button>`;
+    }).join("");
+    cta.querySelectorAll("[data-ex]").forEach((b) => { b.onclick = () => openExample(b.dataset.ex, b); });
+    const links = empty.querySelector(".links");
+    if (links) links.innerHTML = "Open source · " + LINKS;
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build); else build();
 })();
