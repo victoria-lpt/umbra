@@ -1,6 +1,6 @@
 # TTV Companion Finder research log
 
-The full record of what was tried, what worked and what did not, in order. Each section has the commands to reproduce it. The [README](../README.md) has the short version.
+The full record of what was tried, what worked and what did not, in order. Each section has the commands to reproduce it. The [README](https://github.com/victoria-lpt/umbra#readme) has the short version.
 
 ## Contents
 

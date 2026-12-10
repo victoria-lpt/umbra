@@ -1,0 +1,74 @@
+site_name: TTV Companion Finder
+site_url: https://victoria-lpt.github.io/umbra/
+site_description: >-
+  Find hidden, non-transiting exoplanets from transit timing variations (TTVs)
+  with simulation-based inference and an exact N-body check.
+site_author: Victoria Lopatynska
+repo_url: https://github.com/victoria-lpt/umbra
+repo_name: victoria-lpt/umbra
+edit_uri: edit/main/docs/
+copyright: MIT licensed · Python package <code>umbra-ttv</code>
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: deep purple
+      toggle: {icon: material/weather-night, name: Dark mode}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: deep purple
+      toggle: {icon: material/weather-sunny, name: Light mode}
+  icon:
+    repo: fontawesome/brands/github
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - toc.follow
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - footnotes
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Tutorials:
+      - Web app tour: tutorials/web-app.md
+      - Recover Kepler-88 c: tutorials/kepler88.md
+  - How-to guides:
+      - Analyse your own planet: how-to/analyse-your-planet.md
+      - Train a model for your systems: how-to/train-a-model.md
+  - Reference:
+      - Command line: reference/cli.md
+      - File formats: reference/file-formats.md
+      - Verdicts and warnings: reference/verdicts.md
+  - Explanation:
+      - How it works: explanation/how-it-works.md
+      - Architecture: architecture.md
+      - Transit durations (design): design/tdv.md
+  - Validation:
+      - Validation and limitations: validation.md
+      - Kepler-396 predictions: predictions/kepler396.md
+      - Research log: research-log.md
+  - About:
+      - Citing: about/citing.md
+      - Contributing: about/contributing.md
+      - Changelog: about/changelog.md
