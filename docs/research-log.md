@@ -27,6 +27,7 @@ The full record of what was tried, what worked and what did not, in order. Each 
 - [21. Transit durations: is there enough signal?](#21-transit-durations-is-there-enough-signal)
 - [22. Transit durations in the exact fit: Kepler-88 and Kepler-396](#22-transit-durations-in-the-exact-fit-kepler-88-and-kepler-396)
 - [23. Kepler-396: is the Hill pre-filter too strict?](#23-kepler-396-is-the-hill-pre-filter-too-strict)
+- [24. Warning: "another planet is likely"](#24-warning-another-planet-is-likely)
 
 ## Real data: Kepler-88
 
@@ -1702,6 +1703,149 @@ fit with the filter off, to compare its best χ² and evidence with the ~158 d
 and ~196 d modes; and c's TESS transit in sector 121 (section 22), which splits
 ~196 d from the shorter periods.
 
+### 24. Warning: "another planet is likely"
+
+```bash
+uv run python examples/extra_planet_calibration.py sims --models models \
+    --results examples/data/catalog/extra_planet_sims.json      # ~2 h on 16 cores
+uv run python examples/extra_planet_calibration.py real --models models --n 5000 \
+    --results examples/data/extra_planet_real.json               # ~25 min
+uv run python examples/extra_planet_calibration.py summary \
+    --results examples/data/catalog/extra_planet_sims.json
+```
+
+umbra's network and its exact check fit **two** planets. Kepler-396 (sections 20
+and 23) needs three: with Kepler + TESS times, two planets give χ² 2470 and
+three give 149. A public demo must not hand out a confident companion for such a
+system, so the physics check now says when another planet is likely. This is a
+warning only; the network stays two-planet.
+
+**The test.** After the best two-planet fit (with the quoted errors, so the
+jitter option does not change it), umbra asks whether what is left has
+*structure in time* that larger error bars cannot remove:
+
+1. Inflate every error bar by one extra error s, chosen so that the *median*
+   transit fits (median z² = median of χ²₁). Unlike the maximum-likelihood
+   jitter, a few badly missed transits (the signal being tested for) cannot
+   inflate s and hide themselves.
+2. Two tests on z = residual / √(σ² + s²):
+   - the strongest periodic signal (Lomb–Scargle false-alarm probability, as in
+     section 13);
+   - clustering in time: consecutive transits are grouped into about 8 chunks
+     (a gap of more than 10 periods, such as Kepler to TESS, always starts a new
+     chunk), and Σ (Σ z)² / n over the chunks is χ² with one degree of freedom
+     per chunk for white noise. A slow drift, or a block of TESS transits that
+     the Kepler fit cannot predict, adds up within a chunk instead of averaging
+     out.
+3. The two false-alarm probabilities are combined (1 − (1 − min)²); with a
+   companion's own transit times (joint fit) both planets are tested and
+   combined the same way.
+
+The level is **likely** below 1e-6, **possible** below 1e-3, otherwise none.
+It is saved in the report (`extra_planet`, `extra_planet_fap`; older reports
+load as "none"), printed by `umbra infer` as a `WARNING:` line, added to the
+verdict sentence, and shown in the UI as a banner above the result.
+
+The first version used the maximum-likelihood jitter and the periodogram only.
+On Kepler-396 (Kepler + TESS, both planets) it gave only 8e-5: c's four TESS
+transits are 2–5 h late (z up to 23), and one shared jitter grows until they
+look ordinary. Hence the median-based jitter and the clustering test.
+
+**Calibration on simulations.** The section 18 catalog, rerun with the same
+templates, seeds and injections (two planets, so every warning is a false
+alarm), plus 84 three-planet injections: c from the band's prior, and a planet
+d exterior to it (P_d / P_c 1.3–3, 0.3–100 M⊕, e < 0.2) that the check never
+models. "S/N" is the strength of the TTV signal; for the three-planet set,
+"S/N of d" is the strength of the difference d makes to b's times.
+
+| Two planets (false alarms) | Systems | Likely | Possible | Old "poor fit" sentence |
+|---|---|---|---|---|
+| S/N < 3 | 88 | 0 | 0 | 0 |
+| S/N 3–10 | 28 | 0 | 0 | 0 |
+| S/N 10–30 | 20 | 0 | 0 | 1 |
+| S/N > 30 | 32 | 4 | 3 | 13 |
+| **All** | **168** | **4** | **3** | **14** |
+
+| Three planets (detections) | Systems | Likely | Possible |
+|---|---|---|---|
+| S/N of d < 3 | 69 | 2 | 0 |
+| S/N of d 3–10 | 8 | 1 | 0 |
+| S/N of d 10–30 | 4 | 0 | 2 |
+| S/N of d > 30 | 3 | 1 | 0 |
+
+- **No false alarms below S/N 30** (0 of 136; at 95% confidence the rate is
+  below 2.2%). Under pure white noise the test is also quiet: a unit test
+  draws 200 noise sets with error bars quoted 3× too small: none is "likely" and one is "possible".
+- **Every false alarm is a failed search.** All 7 are strong signals (S/N 36–
+  2000) where the fit missed the true two-planet orbit (section 18): verdict
+  "poor fit", χ² from 2.6× to 13,000× the expected value, wrong family in 4 of
+  7. The companion estimate was wrong in each, so "the estimate may be wrong"
+  holds; only "another planet" is the wrong cause. Above S/N 30 the note now
+  adds that the search may have missed the right two-planet orbit.
+- **The old wording was twice as trigger-happy.** Without jitter, the "poor
+  fit" sentence already said "another planet is likely"; it fired on 14 of
+  168 two-planet systems. It now says so only when the warning fires, and
+  otherwise points to the error bars.
+- **It catches a third planet only when d's pull is strong.** Most injected d's
+  barely move b (median S/N of d 0.1), and a refitted c absorbs much of what is
+  left. Of the 15 with S/N of d ≥ 3, the warning catches 4. The warning is
+  conservative by design: it is meant to stop confident wrong answers, not to
+  find planets.
+
+**Real systems** (`examples/data/extra_planet_real.json`; network draws, then
+the check as `umbra infer` runs it):
+
+| System | Planets known | Verdict (no jitter / jitter) | χ² / dof | Extra-planet FAP | Warning |
+|---|---|---|---|---|---|
+| Kepler-88 b | 3 (c causes the TTVs; d is far out) | confirmed / confirmed | 100 / 114 | 0.88 | none |
+| Kepler-396 b, Kepler | 2 + proposed d | ambiguous / poor fit | 48 / 22 | 6e-4 | possible |
+| Kepler-396 b, Kepler + TESS | 2 + proposed d | ambiguous / ambiguous | 54 / 27 | 0.04 | none |
+| Kepler-396 b + c, Kepler | 2 + proposed d | poor fit / fits | 628 / 35 | 5e-3 | none |
+| **Kepler-396 b + c, Kepler + TESS** | 2 + proposed d | poor fit / poor fit | 2171 / 44 | < 1e-12 | **likely** |
+| Kepler-51 b | 4 | poor fit / ambiguous | 69 / 22 | 0.92 | none |
+| KOI-142.01 (Kepler-88 b, catalog model) | 3 | confirmed / confirmed | 154 / 113 | 0.71 | none |
+| KOI-806.03 (Kepler-30 b) | 3 | confirmed / confirmed | 61 / 38 | 0.80 | none |
+| KOI-377.01 (Kepler-9 b) | 3 | poor fit / ambiguous | 440 / 62 | 1.1e-3 | none (just above) |
+| KOI-520.01 (Kepler-176 c) | 4 | ambiguous / ambiguous | 123 / 94 | 0.74 | none |
+| KOI-1215.01 (Kepler-277 b) | 2 | poor fit / ambiguous | 339 / 72 | 0.50 | none |
+| KOI-152.02 (Kepler-79 c) | 4 | ambiguous / ambiguous | 62 / 43 | 0.05 | none |
+| KOI-884.02 (Kepler-247 d) | 3 | poor fit / confirmed | 722 / 57 | 0.69 | none |
+| **KOI-157.01 (Kepler-11 c)** | 6 | poor fit / **confirmed** | 928 / 91 | 4e-4 | **possible** |
+| KOI-250.01 (Kepler-26 b) | 4 | poor fit / confirmed | 323 / 99 | 0.16 | none |
+| **KOI-1576.02 (Kepler-307 c)** | 2 | poor fit / poor fit | 491 / 94 | 5e-5 | **possible** |
+
+(The warning uses the fit with the quoted errors, so it is the same with and
+without the jitter option.)
+
+- **Kepler-88 does not warn** (0.88, and 0.71 with the catalog model), nor do
+  the clean confirmations (Kepler-30 b).
+- **Kepler-396 with both planets' Kepler + TESS times warns "likely"**, in both
+  modes. The test is driven by c's TESS transits, 2.4–5.4 h later than the
+  two-planet fit predicts.
+- **Planet b's times alone do not show the third planet.** Kepler-396 b with
+  Kepler + TESS times gets no warning (0.04): b's TESS transits sit within about
+  1σ of the two-planet prediction (section 20), and its Kepler residuals are
+  close to white once the error bars are inflated a little. With Kepler times
+  only it reaches "possible". The evidence for d is in c's times, so a b-only
+  analysis (the web UI and the demo's Kepler-396 example) cannot raise it.
+- **Kepler-396 b + c with Kepler times only** gets no warning (5e-3) although
+  section 20 found a third planet strongly favoured (ΔBIC −403). Those
+  residuals are large (c needs ~5 min of extra error) but not ordered in time;
+  only the TESS times turn them into a drift.
+- **The warning catches one "confirmed" that should not be trusted:**
+  Kepler-11 c, a six-planet system, is "confirmed" with jitter but gets
+  "possible". Kepler-307 c gets "possible" too, matching section 16's residual
+  pattern.
+- **Most multi-planet systems stay quiet** (Kepler-51, Kepler-26, Kepler-79,
+  Kepler-176): their two-planet residuals look like noise after a little extra
+  error. For them the existing verdicts already do the job (ambiguous, or poor
+  fit pointing to the error bars).
+
+**Cost.** The test reuses the best fit: one 1-D root find and two
+periodogram-sized sums, milliseconds per system. The quick three-planet
+ΔBIC search suggested in the plan was not needed for Kepler-396 and would cost
+minutes to hours (section 20), so it was left out.
+
 ## Milestones
 
 
@@ -1756,3 +1900,6 @@ and ~196 d modes; and c's TESS transit in sector 121 (section 22), which splits
   reproduce uninterrupted runs exactly.
 - ✅ **Transit-duration sizing** (section 21): Kepler-88 b's TDVs match the timing
   solution; Kepler-396's are far too small, so the network does not get durations for now.
+- ✅ **"Another planet is likely" warning** (section 24): no false alarms on 136 simulated
+  two-planet systems below S/N 30; Kepler-396 with Kepler + TESS times of both planets
+  warns, Kepler-88 does not.

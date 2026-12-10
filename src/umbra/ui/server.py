@@ -113,6 +113,7 @@ def _save_history() -> None:
         "n": S.get("n"),
         "verdict": res.verdict.value,
         "best": res.best,
+        "extra_planet": res.extra_planet.value,
         "mass_earth": c.get("mass_earth"),
         "period_days": c.get("period_days"),
     }
