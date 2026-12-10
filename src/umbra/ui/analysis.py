@@ -129,7 +129,12 @@ def super_period(p_b: float, ratio: float) -> float:
 
 
 def check_payload(res: Any, period_b: float) -> dict[str, Any]:
-    from umbra.inference.check import best_family, explain
+    from umbra.inference.check import (
+        best_family,
+        explain,
+        extra_planet_note,
+        extra_planet_reason,
+    )
 
     best = best_family(res)
     idx = {n: i for i, n in enumerate(res.names)}
@@ -143,6 +148,12 @@ def check_payload(res: Any, period_b: float) -> dict[str, Any]:
         "delta_chi2": res.delta_chi2,
         "jitter": res.jitter,
         "residual_fap": res.residual_fap,
+        "extra_planet": {
+            "level": res.extra_planet.value,
+            "fap": res.extra_planet_fap,
+            "note": extra_planet_note(res.extra_planet, res.extra_planet_fap, res.ttv_snr),
+            "reason": extra_planet_reason(res.extra_planet, res.extra_planet_fap, res.ttv_snr),
+        },
         "families": [
             {
                 "name": f.name,

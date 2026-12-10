@@ -109,13 +109,24 @@ timing errors may be underestimated, and `--companion-times` if the companion al
 | **ambiguous** | Several families fit comparably | The timing data alone cannot decide |
 | **poor fit** | Even the best two-planet fit misses the data | Likely a third body, or underestimated errors (try `--jitter`) |
 
+**Another planet?** Every verdict also comes with a warning level: *likely*, *possible*
+or none. After the best two-planet fit, umbra inflates the error bars until a typical
+transit fits, then asks whether what is left is still ordered in time (a periodic
+pattern, or a block of transits that drift away). Optimistic error bars leave white
+noise; a planet the model lacks leaves structure. On 136 simulated two-planet systems
+with S/N < 30 it never fired; it warns on Kepler-396 with both planets' Kepler + TESS
+times and stays quiet on Kepler-88. It is conservative: it flags only planets whose pull
+is clearly visible in the residuals, and for very strong signals it can also mean the
+search missed the right two-planet orbit
+([research log §24](https://github.com/victoria-lpt/umbra/blob/main/docs/research-log.md#24-warning-another-planet-is-likely)).
+
 ## Assumptions
 
 - Two planets, coplanar and edge-on. The transiting planet's mass (and, in some
   configs, eccentricity) are fitted nuisance parameters; its phase and mean period are
   matched to the data.
 - The network does not model additional bodies: multi-planet systems tend to give
-  *poor fit*. Exact-likelihood fits can add a non-transiting third planet with the
+  *poor fit*, and the extra-planet warning flags those whose residuals show it. Exact-likelihood fits can add a non-transiting third planet with the
   optional `prior.third_planet` block (see `configs/kepler396_three_planet.yaml` and
   [research log §20](https://github.com/victoria-lpt/umbra/blob/main/docs/research-log.md)).
 - Each model is valid only inside its training prior (transiting period, stellar mass,

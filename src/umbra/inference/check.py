@@ -40,6 +40,7 @@ from enum import StrEnum
 from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 from scipy.stats import chi2 as chi2_dist
 
 from umbra.config import ExperimentConfig
@@ -49,6 +50,7 @@ from umbra.inference.likelihood import (
     TimingLikelihood,
     chi2_many,
     fit_jitter,
+    linear_marginal_chi2,
     mode_of,
     refine,
     residual_fap,
@@ -58,12 +60,124 @@ from umbra.simulation.observe import ObservationModel
 from umbra.simulation.prior import DERIVED_NAMES, CompanionPrior, PriorBounds
 
 FAMILIES: tuple[str, ...] = (*RESONANCES, "other")
+IntArray = NDArray[np.intp]
 
 
 class Verdict(StrEnum):
     CONFIRMED = "confirmed"
     AMBIGUOUS = "ambiguous"
     POOR_FIT = "poor fit"
+
+
+class ExtraPlanet(StrEnum):
+    """Does the best two-planet fit leave a signal that another planet would explain?"""
+
+    NONE = "none"
+    POSSIBLE = "possible"
+    LIKELY = "likely"
+
+
+# Thresholds on the false-alarm probability of the periodic signal left after the
+# best two-planet fit, with the error bars inflated as much as the data ask for
+# (`unmodelled_signal`). Calibrated on simulated two-planet systems, where every
+# warning is a false alarm (docs/research-log.md section 24).
+EXTRA_FAP_LIKELY = 1e-6
+EXTRA_FAP_POSSIBLE = 1e-3
+# Above this TTV signal-to-noise the search can miss the right two-planet orbit
+# (section 18), which the test cannot tell from another planet.
+STRONG_SIGNAL_SNR = 30.0
+SEGMENT_GAP_PERIODS = 10.0  # a gap this long (in periods) separates observing campaigns
+
+
+def time_chunks(times: FloatArray, period: float, n_chunks: int = 8) -> list[IntArray]:
+    """Indices of consecutive transits, grouped into about `n_chunks` chunks.
+
+    A gap of more than `SEGMENT_GAP_PERIODS` periods (e.g. Kepler to TESS) always
+    starts a new chunk; a short leftover at the end of a segment joins the chunk
+    before it.
+    """
+    order = np.argsort(times)
+    size = max(3, int(np.ceil(len(times) / n_chunks)))
+    breaks = np.flatnonzero(np.diff(times[order]) > SEGMENT_GAP_PERIODS * period) + 1
+    chunks: list[IntArray] = []
+    for seg in np.split(order, breaks):
+        parts = [seg[i : i + size] for i in range(0, len(seg), size)]
+        if len(parts) > 1 and len(parts[-1]) < (size + 1) // 2:
+            last = parts.pop()
+            parts[-1] = np.concatenate([parts[-1], last])
+        chunks += parts
+    return chunks
+
+
+def clustered_fap(times: FloatArray, z: FloatArray, period: float) -> float:
+    """Chance that white noise gives residuals / sigma this clustered in time.
+
+    Sums z over chunks of consecutive transits (`time_chunks`): for white noise
+    each chunk's sum^2 / size is chi2 with one degree of freedom. A slow drift or
+    a block of late transits (e.g. TESS times a two-planet fit to Kepler cannot
+    predict) adds up within a chunk instead of averaging out.
+    """
+    chunks = time_chunks(times, period)
+    stat = sum(float(np.sum(z[c])) ** 2 / len(c) for c in chunks)
+    return float(chi2_dist.sf(stat, len(chunks)))
+
+
+def robust_jitter(resid_days: FloatArray, sigma_days: FloatArray) -> float:
+    """Extra error [d] that makes the *median* transit fit: median(z^2) = median of chi2(1).
+
+    Unlike the maximum-likelihood jitter, a handful of badly missed transits
+    (the very signal being tested for) cannot inflate it.
+    """
+    target = float(chi2_dist.median(1))
+    r2, s2 = resid_days**2, sigma_days**2
+
+    def excess(s: float) -> float:
+        return float(np.median(r2 / (s2 + s * s))) - target
+
+    if excess(0.0) <= 0:
+        return 0.0
+    lo, hi = 0.0, float(np.sqrt(np.max(r2))) + 1e-12
+    for _ in range(60):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if excess(mid) > 0 else (lo, mid)
+    return 0.5 * (lo + hi)
+
+
+def unmodelled_signal(
+    times: FloatArray, resid_days: FloatArray, sigma_days: FloatArray, period: float
+) -> tuple[float, float]:
+    """Extra error [d] the residuals ask for, and the false-alarm probability of the
+    structure left once every error bar is inflated by it.
+
+    The inflation is `robust_jitter`, set by the typical transit. Inflating the
+    errors removes white excess (optimistic error bars) but not structure in
+    time, so a small probability points to something the two-planet model
+    misses, such as another planet. Two tests, combined: the strongest periodic
+    signal (Lomb-Scargle) and clustering of residuals in time (`clustered_fap`).
+    """
+    s = robust_jitter(resid_days, sigma_days)
+    z = resid_days / np.sqrt(sigma_days**2 + s**2)
+    return s, combined_fap(residual_fap(times, z, period), clustered_fap(times, z, period))
+
+
+def judge_extra_planet(
+    fap: float | None,
+    likely: float = EXTRA_FAP_LIKELY,
+    possible: float = EXTRA_FAP_POSSIBLE,
+) -> ExtraPlanet:
+    """Warning level from `unmodelled_signal`'s false-alarm probability (pure function)."""
+    if fap is None or not np.isfinite(fap):
+        return ExtraPlanet.NONE
+    if fap < likely:
+        return ExtraPlanet.LIKELY
+    if fap < possible:
+        return ExtraPlanet.POSSIBLE
+    return ExtraPlanet.NONE
+
+
+def combined_fap(*faps: float) -> float:
+    """Chance that at least one of several independent tests is this extreme by chance."""
+    return float(1.0 - (1.0 - min(faps)) ** len(faps))
 
 
 class FamilyStatus(StrEnum):
@@ -97,6 +211,10 @@ class CheckResult:
     names: tuple[str, ...] = field(default=())
     jitter: bool = False
     residual_fap: float | None = None  # periodic signal left in the best fit's residuals
+    extra_planet: ExtraPlanet = ExtraPlanet.NONE  # "another planet is likely" warning
+    extra_planet_fap: float | None = None  # see `unmodelled_signal`
+    extra_jitter_minutes: float = 0.0  # error inflation used for that test
+    ttv_snr: float | None = None  # sqrt(chi2) of the data against a straight-line ephemeris
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> CheckResult:
@@ -132,6 +250,10 @@ class CheckResult:
             names=names,
             jitter=bool(d.get("jitter", False)),
             residual_fap=d.get("residual_fap"),
+            extra_planet=ExtraPlanet(d.get("extra_planet", "none")),
+            extra_planet_fap=d.get("extra_planet_fap"),
+            extra_jitter_minutes=float(d.get("extra_jitter_minutes", 0.0)),
+            ttv_snr=d.get("ttv_snr"),
         )
 
     def to_dict(self) -> dict[str, object]:
@@ -167,6 +289,12 @@ class CheckResult:
             out["residual_fap"] = float(self.residual_fap)
         if self.jitter:
             out["jitter"] = True
+        if self.extra_planet_fap is not None:  # absent from reports made before the test
+            out["extra_planet"] = self.extra_planet.value
+            out["extra_planet_fap"] = float(self.extra_planet_fap)
+            out["extra_jitter_minutes"] = round(self.extra_jitter_minutes, 3)
+        if self.ttv_snr is not None:
+            out["ttv_snr"] = round(self.ttv_snr, 2)
         return out
 
 
@@ -282,6 +410,17 @@ def check_families(
     fap = residual_fap(
         like.transits.times_bjd, top_like.residuals(top_theta), like.ephemeris.period_days
     )
+    # The extra-planet test always uses the best fit with the quoted errors, so
+    # the warning does not depend on the jitter option.
+    plain_theta = best_fit[min(best_fit, key=lambda f: best_fit[f][1])][0]
+    assert plain_theta is not None
+    n_b = len(like.transits)
+    ex_s, ex_fap = unmodelled_signal(
+        like.transits.times_bjd,
+        (like.residuals(plain_theta) * like.sigma_all)[:n_b],
+        like.quoted_sigma_all[:n_b],
+        like.ephemeris.period_days,
+    )
     verdict, best, status, p, dof = judge(
         scores,
         len(like.transits),
@@ -320,6 +459,10 @@ def check_families(
         names=names,
         jitter=jitter,
         residual_fap=fap,
+        extra_planet=judge_extra_planet(ex_fap),
+        extra_planet_fap=ex_fap,
+        extra_jitter_minutes=ex_s * 1440.0,
+        ttv_snr=ttv_snr(like.transits),
     )
 
 
@@ -362,8 +505,68 @@ def best_family(res: CheckResult) -> FamilyFit:
     return next(f for f in res.families if f.status is FamilyStatus.BEST)
 
 
+def _fap_text(fap: float | None) -> str:
+    if fap is None:
+        return ""
+    shown = "< 1e-12" if fap < 1e-12 else f"{fap:.1g}"
+    return f" (false-alarm probability {shown})"
+
+
+def extra_planet_reason(
+    level: ExtraPlanet, fap: float | None = None, snr: float | None = None
+) -> str:
+    """Why the warning fired ("" when it did not).
+
+    With a very strong signal (`snr` > `STRONG_SIGNAL_SNR`) the pattern can also
+    mean that the search missed the right two-planet orbit, and the text says so.
+    """
+    if level is ExtraPlanet.LIKELY:
+        reason = (
+            "The best two-planet fit leaves a pattern in time that larger error bars "
+            f"cannot explain{_fap_text(fap)}."
+        )
+    elif level is ExtraPlanet.POSSIBLE:
+        reason = f"The best two-planet fit leaves a weak pattern in time{_fap_text(fap)}."
+    else:
+        return ""
+    if snr is not None and snr > STRONG_SIGNAL_SNR:
+        reason += (
+            f" With a signal this strong (S/N {snr:.0f}) the search may also have missed "
+            "the right two-planet orbit."
+        )
+    return reason
+
+
+def ttv_snr(transits: TransitTimes) -> float:
+    """Strength of the timing signal: sqrt(chi2) after removing a straight-line ephemeris."""
+    t = transits
+    return float(
+        np.sqrt(linear_marginal_chi2(t.epochs, t.times_bjd - t.times_bjd[0], t.sigma_days))
+    )
+
+
+def extra_planet_note(
+    level: ExtraPlanet, fap: float | None = None, snr: float | None = None
+) -> str:
+    """Plain-language warning for `ExtraPlanet` ("" when there is nothing to say)."""
+    reason = extra_planet_reason(level, fap, snr)
+    if level is ExtraPlanet.LIKELY:
+        return (
+            f"Another planet is likely. {reason} This system may have a planet that "
+            "umbra does not model, so the companion estimate may be wrong."
+        )
+    if level is ExtraPlanet.POSSIBLE:
+        return f"Another planet is possible. {reason} Treat the companion estimate with caution."
+    return ""
+
+
 def explain(res: CheckResult) -> str:
-    """One plain-language sentence for the verdict."""
+    """Plain-language summary: the verdict, then the extra-planet warning if any."""
+    note = extra_planet_note(res.extra_planet, res.extra_planet_fap, res.ttv_snr)
+    return explain_verdict(res) + (f" {note}" if note else "")
+
+
+def explain_verdict(res: CheckResult) -> str:
     extra = ""
     if res.jitter:
         j = best_family(res).jitter_minutes
@@ -382,6 +585,12 @@ def explain(res: CheckResult) -> str:
             "poor fit: even with inflated error bars the residuals keep a periodic "
             "pattern, so something the simulator does not model (e.g. another planet) "
             "is likely."
+        )
+    if res.extra_planet is ExtraPlanet.NONE and res.extra_planet_fap is not None:
+        return (
+            "poor fit: no family matches the data within the error bars, but what is left "
+            "looks like noise, so the error bars are probably too small (try the jitter "
+            "option)."
         )
     return (
         "poor fit: no family matches the data within the error bars. Something the "
@@ -408,9 +617,13 @@ class JointFit:
     p_value: float  # chi2 p-value, or the residuals' false-alarm probability with jitter
     fits: bool
     jitter_minutes: float = 0.0
+    extra_planet: ExtraPlanet = ExtraPlanet.NONE  # see CheckResult
+    extra_planet_fap: float | None = None  # both planets' tests combined
 
     def to_dict(self) -> dict[str, object]:
         return {
+            "extra_planet": self.extra_planet.value,
+            "extra_planet_fap": self.extra_planet_fap,
             "fits": self.fits,
             "chi2": round(self.chi2, 2),
             "chi2_b": round(self.chi2_b, 2),
@@ -490,6 +703,7 @@ def joint_fit(
     theta, chi2 = min(fits, key=lambda r: r[1])
     jit = 0.0
     fit_like = like
+    plain_theta = theta  # the extra-planet test uses the fit with the quoted errors
     if jitter:
         theta, jit, _ = _jitter_fit(like, theta, bounds)
         fit_like = like.with_jitter(jit)
@@ -505,6 +719,18 @@ def joint_fit(
         )
     else:
         p = float(chi2_dist.sf(chi2, dof))
+    r_days = like.residuals(plain_theta) * like.sigma_all
+    sig = like.quoted_sigma_all
+    _, fap_b = unmodelled_signal(
+        like.transits.times_bjd, r_days[:n_b], sig[:n_b], like.ephemeris.period_days
+    )
+    _, fap_c = unmodelled_signal(
+        like.companion.times_bjd,
+        r_days[n_b : n_b + n_c],
+        sig[n_b:],
+        like.companion_ephemeris.period_days,
+    )
+    ex_fap = combined_fap(fap_b, fap_c)
     return JointFit(
         theta=theta,
         names=names,
@@ -517,6 +743,8 @@ def joint_fit(
         p_value=p,
         fits=p >= p_min,
         jitter_minutes=jit * 1440.0,
+        extra_planet=judge_extra_planet(ex_fap),
+        extra_planet_fap=ex_fap,
     )
 
 

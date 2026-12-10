@@ -15,6 +15,7 @@ from umbra.config import default_config_path, load_config
 if TYPE_CHECKING:
     from umbra.config import ExperimentConfig
     from umbra.domain import FloatArray, TransitTimes
+    from umbra.inference.check import ExtraPlanet
 
 app = typer.Typer(help="Infer hidden exoplanets from transit timing variations.")
 DEFAULT_CONFIG = default_config_path()
@@ -378,7 +379,7 @@ def _physics_check(
     """Refit each family of network draws exactly and print the verdict."""
     import os
 
-    from umbra.inference.check import best_family, explain, physics_check
+    from umbra.inference.check import best_family, explain_verdict, physics_check
 
     typer.echo("physics check (exact N-body fit of each period-ratio family)...")
     res = physics_check(
@@ -416,11 +417,20 @@ def _physics_check(
             f"periodic signal left in the residuals: false-alarm probability "
             f"{res.residual_fap:.2g} (< 0.001 means a pattern the model misses)"
         )
-    typer.echo(f"VERDICT: {explain(res)}")
+    typer.echo(f"VERDICT: {explain_verdict(res)}")
+    _echo_extra_planet(res.extra_planet, res.extra_planet_fap, res.ttv_snr)
     if report is not None:
         report.parent.mkdir(parents=True, exist_ok=True)
         report.write_text(json.dumps(res.to_dict(), indent=2) + "\n")
         typer.echo(f"saved physics check to {report}")
+
+
+def _echo_extra_planet(level: ExtraPlanet, fap: float | None, snr: float | None = None) -> None:
+    """Print the extra-planet warning, if any, on its own line."""
+    from umbra.inference.check import extra_planet_note
+
+    if note := extra_planet_note(level, fap, snr):
+        typer.echo(f"WARNING: {note}")
 
 
 def _joint_check(
@@ -467,6 +477,7 @@ def _joint_check(
     what = "residuals' false-alarm probability" if jitter else "p-value"
     verdict = "fits" if res.fits else "poor fit"
     typer.echo(f"VERDICT: two-planet model {verdict} ({what} {res.p_value:.2g})")
+    _echo_extra_planet(res.extra_planet, res.extra_planet_fap)
     if report is not None:
         report.parent.mkdir(parents=True, exist_ok=True)
         report.write_text(json.dumps(res.to_dict(), indent=2) + "\n")
