@@ -16,7 +16,7 @@ asks the network for the posterior. Same cadence, same gaps, same error bars,
 same encoding as the real data; only the truth is known.
 
 Run (after examples/kepler88_likelihood.py):
-    uv run python examples/kepler88_injection.py \\
+    uv run python examples/research/kepler88_injection.py \\
         --model models/kepler88_conv_online/posterior.pt \\
         --fits examples/data/kepler88_likelihood_conv_online.json \\
         --results examples/data/kepler88_injection_conv_online.json

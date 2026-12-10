@@ -21,37 +21,15 @@ seconds; an exact N-body refit then gives the verdict: **confirmed**, **ambiguou
 
 ![Kepler-88: inferred system, O − C with the best-fit model, and the verdict](https://raw.githubusercontent.com/victoria-lpt/umbra/main/docs/images/ui/result.webp)
 
-## Who it is for
-
-- **Astronomers and observers** with transit times showing TTVs (Kepler, TESS or
-  ground-based) who want to know what companion could cause them and which solutions
-  the data rule out.
-- **Students** learning how a hidden planet shapes transit timing, with a live N-body
-  orrery explorer.
-- **Methods researchers** interested in simulation-based inference checked against an
-  exact likelihood.
-
 It works best with dozens of timed transits and a companion near a mean-motion
 resonance. It models two planets (coplanar, edge-on), flags systems that need a third,
 and does not fit transit shapes (no photodynamical modelling). See
 [when to use it](https://victoria-lpt.github.io/umbra/#when-to-use-it-and-when-not).
 
-## Results on real data
-
-| System | What goes in | Outcome |
-|---|---|---|
-| Kepler-88 | 122 Kepler transit times of planet b | **Confirmed**: 211.9 ± 1.8 M⊕ at 22.2668 ± 0.0013 d (published Kepler-88 c: 214.1 M⊕, 22.2649 d) |
-| Kepler-396 | Kepler + TESS times of planets b and c | **Poor fit** with two planets and the warning that another planet is likely; a third planet d fits |
-| 84 Kepler TTV planets | Holczer et al. (2016) times, P = 10–30 d | 5 confirmed, 78 ambiguous, 1 poor fit; the known neighbour's family is never excluded |
-
-**Open prediction:** Kepler-396's candidate third planets predict transits of planet c
-hours apart, published before TESS observes them in July–September 2027:
-[Kepler-396 predictions](https://victoria-lpt.github.io/umbra/predictions/kepler396/).
-Tests and limitations: [validation](https://victoria-lpt.github.io/umbra/validation/).
-
 ## Install
 
-Python 3.11–3.13.
+Python 3.11–3.13. Earlier versions were published on PyPI as `umbra-ttv`; the
+old command name `umbra` still works as an alias.
 
 ```bash
 pip install "ttv-companion-finder[all]"     # add --extra-index-url https://download.pytorch.org/whl/cpu for CPU-only torch
@@ -89,16 +67,37 @@ Details: [how it works](https://victoria-lpt.github.io/umbra/explanation/how-it-
 [architecture](https://victoria-lpt.github.io/umbra/architecture/) ·
 [research log](https://victoria-lpt.github.io/umbra/research-log/).
 
-## Contributing
+## Validation on real data
 
-Issues and pull requests are welcome; see
-[contributing](https://victoria-lpt.github.io/umbra/about/contributing/) for the
-development setup and checks.
+| System | What goes in | Outcome |
+|---|---|---|
+| Kepler-88 | 122 Kepler transit times of planet b | **Confirmed**: 211.9 ± 1.8 M⊕ at 22.2668 ± 0.0013 d (published Kepler-88 c: 214.1 M⊕, 22.2649 d) |
+| Kepler-396 | Kepler + TESS times of planets b and c | **Poor fit** with two planets and the warning that another planet is likely; a third planet d fits |
+| 84 Kepler TTV planets | Holczer et al. (2016) times, P = 10–30 d | 5 confirmed, 78 ambiguous, 1 poor fit; the known neighbour's family is never excluded |
+
+**Open prediction:** Kepler-396's candidate third planets predict transits of planet c
+hours apart, published before TESS observes them in July–September 2027:
+[Kepler-396 predictions](https://victoria-lpt.github.io/umbra/predictions/kepler396/).
+Tests and limitations: [validation](https://victoria-lpt.github.io/umbra/validation/).
+
+## Links
+
+- Documentation: [victoria-lpt.github.io/umbra](https://victoria-lpt.github.io/umbra/)
+- Demo: [Hugging Face Space](https://huggingface.co/spaces/victoria-lpt/ttv-companion-finder)
+- Article: [Hugging Science blog](https://huggingface.co/blog/hugging-science/ttv-companion-finder)
+- Software DOI (v0.2.0): [10.5281/zenodo.25058541](https://doi.org/10.5281/zenodo.25058541)
+- Kepler-396 predictions DOI: [10.5281/zenodo.25021272](https://doi.org/10.5281/zenodo.25021272)
 
 ## Citing
 
 Use GitHub's **Cite this repository** button (from `CITATION.cff`), or see
 [citing](https://victoria-lpt.github.io/umbra/about/citing/).
+
+## Contributing
+
+Issues and pull requests are welcome; see
+[contributing](https://victoria-lpt.github.io/umbra/about/contributing/) for the
+development setup and checks.
 
 ## License and acknowledgments
 

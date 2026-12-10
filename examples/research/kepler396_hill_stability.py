@@ -27,7 +27,7 @@ Runs:
    boundary drawn on it.
 
 Run (4 cores, ~80 min):
-    uv run python examples/kepler396_hill_stability.py --workers 4
+    uv run python examples/research/kepler396_hill_stability.py --workers 4
 """
 
 from __future__ import annotations
@@ -44,7 +44,8 @@ from typing import Any
 import numpy as np
 import rebound
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).parent))  # sibling research scripts
+sys.path.insert(0, str(Path(__file__).parent.parent))  # kepler396_tess_predictions
 import kepler396_tess_predictions as k396
 
 from ttvcompanion.domain import PlanetarySystem

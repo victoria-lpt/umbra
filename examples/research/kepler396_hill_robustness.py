@@ -12,7 +12,7 @@ holds for the mode, not just its best point:
    Laplace spread (kepler396_tess_predictions.json, PR #24), --draw-orbits each.
 
 Run (4 cores, ~20 min):
-    uv run python examples/kepler396_hill_robustness.py --workers 4
+    uv run python examples/research/kepler396_hill_robustness.py --workers 4
 """
 
 from __future__ import annotations
@@ -27,7 +27,8 @@ from typing import Any
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).parent))  # sibling research scripts
+sys.path.insert(0, str(Path(__file__).parent.parent))  # kepler396_tess_predictions
 import kepler396_hill_stability as hs
 import kepler396_tess_predictions as k396
 

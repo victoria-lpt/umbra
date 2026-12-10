@@ -7,7 +7,7 @@ the finder's own ratios shuffled between KOIs. Then the family-level check: when
 known neighbour sits in a resonant family (2:1, 5:2, 3:1), did the finder exclude it?
 
 Run:
-    uv run python examples/catalog_baseline.py
+    uv run python examples/research/catalog_baseline.py
 """
 
 from __future__ import annotations

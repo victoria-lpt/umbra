@@ -12,7 +12,7 @@ check that the finder finds real planets; a "confirmed" family with no known
 neighbour there is a candidate for a non-transiting companion.
 
 Run (after training and validating the band's model):
-    uv run python examples/catalog_run.py --model models/catalog_10_30/posterior.pt \\
+    uv run python examples/research/catalog_run.py --model models/catalog_10_30/posterior.pt \\
         --config configs/catalog_10_30.yaml --results examples/data/catalog/results_10_30.json
 """
 

@@ -13,7 +13,7 @@ own transits pin its phase; the period ratio also starts from there. Each start
 gets 3 x refine(max_evals=300); the best chi2 and theta per cell are kept.
 
 Run (long; writes the JSON after every finished cell):
-    uv run python examples/kepler396_profile.py \\
+    uv run python examples/research/kepler396_profile.py \\
         --plot docs/images/benchmarks/kepler396_profile.png
 
 With --durations, Holczer TDVs of both planets are fitted too (design
@@ -22,11 +22,11 @@ impact_b_c (started at the KOI table values, refit in every cell), and the
 JSON records chi2_time and chi2_tdv per cell. Radius ratios are fixed at the
 KOI table values (koi_ror: 0.0321 for b = K02672.02, 0.0456 for c = K02672.01).
 
-    uv run python examples/kepler396_profile.py --durations \
+    uv run python examples/research/kepler396_profile.py --durations \
         --results examples/data/kepler396_profile_tdv.json
 
 Smoke test:
-    uv run python examples/kepler396_profile.py --masses-b 75.5 --masses-c 17.9 \\
+    uv run python examples/research/kepler396_profile.py --masses-b 75.5 --masses-c 17.9 \\
         --n-omega 1 --max-evals 30 --results /tmp/p.json
 """
 

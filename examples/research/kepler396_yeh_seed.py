@@ -12,7 +12,7 @@ the check here and the profile seeded with it need --hill-factor below 2.8 or
 none (research log section 23).
 
 Run (a few seconds):
-    uv run python examples/kepler396_yeh_seed.py
+    uv run python examples/research/kepler396_yeh_seed.py
 """
 
 from __future__ import annotations
@@ -24,7 +24,8 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).parent))  # sibling research scripts
+sys.path.insert(0, str(Path(__file__).parent.parent))  # kepler396_tess_predictions
 import kepler396_tess_predictions as k396
 
 from ttvcompanion.simulation.nbody import ReboundSimulator

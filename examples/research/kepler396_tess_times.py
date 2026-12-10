@@ -12,7 +12,7 @@ the Kepler times). Writes kepler396{b,c}_kepler_tess.ecsv and prints each TESS
 time's O-C against the Kepler-only linear ephemeris.
 
 Run:
-    uv run python examples/kepler396_tess_times.py
+    uv run python examples/research/kepler396_tess_times.py
 """
 
 from __future__ import annotations

@@ -7,7 +7,7 @@ kepler396_hill_stability.py, so the chi2 comparison comes with a stability
 verdict.
 
 Run (4 cores, a few minutes):
-    uv run python examples/kepler396_hill_profile_megno.py
+    uv run python examples/research/kepler396_hill_profile_megno.py
 """
 
 from __future__ import annotations
@@ -19,7 +19,8 @@ from multiprocessing import Pool
 from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).parent))  # sibling research scripts
+sys.path.insert(0, str(Path(__file__).parent.parent))  # kepler396_tess_predictions
 import kepler396_hill_stability as hs
 import kepler396_tess_predictions as k396
 

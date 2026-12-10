@@ -5,7 +5,7 @@ complementary question: if we start the exact fit at the published solution,
 does it fit the transit times better than the families the check found?
 
 Run:
-    uv run python examples/benchmarks_published_start.py \\
+    uv run python examples/research/benchmarks_published_start.py \\
         --results examples/data/benchmarks_published_start.json
 """
 

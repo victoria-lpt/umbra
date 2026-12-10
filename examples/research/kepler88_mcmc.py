@@ -11,7 +11,7 @@ proper measurement:
      comparison with the published values.
 
 Run (after examples/kepler88_likelihood.py):
-    uv run python examples/kepler88_mcmc.py \\
+    uv run python examples/research/kepler88_mcmc.py \\
         --fits examples/data/kepler88_likelihood_conv_online.json \\
         --results examples/data/kepler88_mcmc.json --plot docs/images/kepler88_mcmc.png
 """
@@ -93,7 +93,7 @@ def main() -> None:
         "ecc_c": th[:, idx["ecc_c"]],
         "ecc_b": th[:, idx["ecc_b"]],
         # Osculating Jacobi period at the reference time, as simulated (see
-        # examples/kepler88_period_definitions.py for why not ratio * mean P_b).
+        # examples/research/kepler88_period_definitions.py for why not ratio * mean P_b).
         "period_c_days": companion_periods(like, th, n_workers=os.cpu_count() or 1),
     }
 
