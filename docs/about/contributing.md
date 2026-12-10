@@ -34,6 +34,12 @@ mkdocs serve
 
 It is published to GitHub Pages from `main` by `.github/workflows/docs.yml`.
 
+## Demo on Hugging Face
+
+The browser demo is a static Space built from `deploy/hf-space/`:
+`uv run python deploy/hf-space/build.py --out <folder>`, then
+`hf upload victoria-lpt/ttv-companion-finder <folder> . --repo-type space`.
+
 ## Code layout
 
 See [Architecture](../architecture.md). The import package is `ttvcompanion` (`ttvcompanion/`).
