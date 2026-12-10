@@ -20,9 +20,9 @@ from pathlib import Path
 import numpy as np
 from astropy.table import Table
 
-from umbra.data.catalogs import holczer_transit_times
-from umbra.data.store import load_transit_times, save_transit_times
-from umbra.domain import Mission, TransitTimes
+from ttvcompanion.data.catalogs import holczer_transit_times
+from ttvcompanion.data.store import load_transit_times, save_transit_times
+from ttvcompanion.domain import Mission, TransitTimes
 
 DATA = Path("examples/data")
 # file stem: Holczer KOI

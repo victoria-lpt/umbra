@@ -1,6 +1,6 @@
 """Fit each benchmark star starting from its published companion.
 
-`umbra infer` only explores what the network proposes. This script asks the
+`ttvcompanion infer` only explores what the network proposes. This script asks the
 complementary question: if we start the exact fit at the published solution,
 does it fit the transit times better than the families the check found?
 
@@ -19,13 +19,13 @@ from pathlib import Path
 import numpy as np
 from astropy.table import Table
 
-from umbra.config import load_config
-from umbra.data.store import load_transit_times
-from umbra.domain import FloatArray
-from umbra.inference.likelihood import TimingLikelihood, refine
-from umbra.simulation.nbody import make_simulator
-from umbra.simulation.observe import ObservationModel
-from umbra.simulation.prior import CompanionPrior
+from ttvcompanion.config import load_config
+from ttvcompanion.data.store import load_transit_times
+from ttvcompanion.domain import FloatArray
+from ttvcompanion.inference.likelihood import TimingLikelihood, refine
+from ttvcompanion.simulation.nbody import make_simulator
+from ttvcompanion.simulation.observe import ObservationModel
+from ttvcompanion.simulation.prior import CompanionPrior
 
 # Published (NASA Exoplanet Archive) masses [M_earth] and periods [d].
 TARGETS = {

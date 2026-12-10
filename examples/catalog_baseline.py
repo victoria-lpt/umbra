@@ -18,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-from umbra.inference.likelihood import RESONANCES
+from ttvcompanion.inference.likelihood import RESONANCES
 
 TOL = 0.03  # relative match tolerance
 HALF_WIDTH = 0.15  # family window, as in mode_of
@@ -45,8 +45,8 @@ def main() -> None:
     known = [[float(o["ratio"]) for o in r["known_neighbours"]] for r in sel]
     print(f"{len(sel)} KOIs with a known neighbour in 1.2-4")
 
-    umbra = sum(hit(r["period_ratio"], k) for r, k in zip(sel, known, strict=True))
-    print(f"finder best fit: {umbra}")
+    finder = sum(hit(r["period_ratio"], k) for r, k in zip(sel, known, strict=True))
+    print(f"finder best fit: {finder}")
     for g in (1.5, 2.0, 2.5, 3.0):
         print(f"always {g}: {sum(hit(g, k) for k in known)}")
     grid = np.linspace(1.2, 4.0, 1401)
@@ -62,7 +62,7 @@ def main() -> None:
     )
     print(
         f"shuffled finder ratios: mean {shuffled.mean():.1f}, "
-        f">= {umbra} in {np.mean(shuffled >= umbra):.1%}"
+        f">= {finder} in {np.mean(shuffled >= finder):.1%}"
     )
 
     cases = excluded = best = 0

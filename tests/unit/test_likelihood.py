@@ -5,17 +5,17 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from umbra.config import load_config
-from umbra.inference.likelihood import (
+from ttvcompanion.config import load_config
+from ttvcompanion.inference.likelihood import (
     TimingLikelihood,
     importance_weights,
     linear_marginal_chi2,
     mode_of,
 )
-from umbra.simulation.nbody import ReboundSimulator
-from umbra.simulation.observe import ObservationModel
-from umbra.simulation.prior import CompanionPrior, to_system
-from umbra.timing.ephemeris import fit_linear_ephemeris
+from ttvcompanion.simulation.nbody import ReboundSimulator
+from ttvcompanion.simulation.observe import ObservationModel
+from ttvcompanion.simulation.prior import CompanionPrior, to_system
+from ttvcompanion.timing.ephemeris import fit_linear_ephemeris
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -77,8 +77,8 @@ def test_chi2_at_truth_matches_number_of_transits() -> None:
 def test_refine_recovers_a_good_fit_from_a_perturbed_start() -> None:
     """Least-squares refinement from a nearby (wrong) start reaches chi2 ~ N."""
     pytest.importorskip("ttvfast")
-    from umbra.inference.likelihood import refine
-    from umbra.simulation.nbody import TTVFastSimulator
+    from ttvcompanion.inference.likelihood import refine
+    from ttvcompanion.simulation.nbody import TTVFastSimulator
 
     cfg = load_config(ROOT / "configs" / "kepler88.yaml")
     prior = CompanionPrior(cfg.prior)
@@ -101,7 +101,7 @@ def test_refine_recovers_a_good_fit_from_a_perturbed_start() -> None:
 
 
 def test_fit_jitter_recovers_extra_noise() -> None:
-    from umbra.inference.likelihood import fit_jitter
+    from ttvcompanion.inference.likelihood import fit_jitter
 
     rng = np.random.default_rng(3)
     sigma = np.full(4000, 1.0)
@@ -111,7 +111,7 @@ def test_fit_jitter_recovers_extra_noise() -> None:
 
 
 def test_residual_fap_separates_noise_from_signal() -> None:
-    from umbra.inference.likelihood import residual_fap
+    from ttvcompanion.inference.likelihood import residual_fap
 
     rng = np.random.default_rng(4)
     t = np.arange(120) * 10.0
@@ -123,7 +123,7 @@ def test_residual_fap_separates_noise_from_signal() -> None:
 def test_companion_period_recovers_the_simulated_osculating_period() -> None:
     """The matched system must give back the osculating periods the data were made
     with, not period_ratio * mean transit spacing (which differ near resonance)."""
-    from umbra.inference.likelihood import companion_periods
+    from ttvcompanion.inference.likelihood import companion_periods
 
     cfg = load_config(ROOT / "configs" / "kepler88.yaml")
     names = CompanionPrior(cfg.prior).names
@@ -145,7 +145,7 @@ def test_companion_period_recovers_the_simulated_osculating_period() -> None:
 
 def test_simulators_agree_on_the_companions_transits() -> None:
     pytest.importorskip("ttvfast")
-    from umbra.simulation.nbody import TTVFastSimulator
+    from ttvcompanion.simulation.nbody import TTVFastSimulator
 
     theta = np.array([np.log10(30), 2.06, 0.05, 1.0, 2.0, np.log10(70), 0.03, 0.5])
     system = to_system(theta, np.array([43.0, 0.85]), phase_b=1.0)
@@ -159,8 +159,8 @@ def test_simulators_agree_on_the_companions_transits() -> None:
 def test_joint_fit_recovers_a_two_transiting_planet_system() -> None:
     """Both planets transit: the joint fit finds the truth from a wrong period
     ratio and phase, because the companion's own transits pin them down."""
-    from umbra.domain import TransitTimes
-    from umbra.inference.check import joint_fit
+    from ttvcompanion.domain import TransitTimes
+    from ttvcompanion.inference.check import joint_fit
 
     cfg = load_config(ROOT / "configs" / "benchmarks.yaml")
     prior = CompanionPrior(cfg.prior)
@@ -194,7 +194,7 @@ def test_refine_survives_unstable_steps_in_a_joint_fit() -> None:
     """In a joint fit the residual vector has b's and the companion's transits.
     If a step turns unstable, refine's fallback must have the same length, or
     least_squares crashes on a shape mismatch (31 vs 44 for Kepler-396)."""
-    from umbra.inference.likelihood import UnstableSystemError, refine
+    from ttvcompanion.inference.likelihood import UnstableSystemError, refine
 
     class FakeJointLikelihood:
         names = ("x", "y")

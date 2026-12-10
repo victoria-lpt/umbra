@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TTV Companion Finder</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='14' cy='18' r='9' fill='none' stroke='%23e6e9f0' stroke-width='2'/%3E%3Ccircle cx='25' cy='7' r='4' fill='%23CC79A7'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<nav class="rail" aria-label="Steps">
+  <div class="logo" title="TTV Companion Finder" data-go="#/"></div>
+  <button data-drawer="star"><span class="step">1</span><span class="lab">Star</span></button>
+  <button data-drawer="transits"><span class="step">2</span><span class="lab">Transits</span></button>
+  <button data-drawer="search"><span class="step">3</span><span class="lab">Search</span></button>
+  <button data-drawer="export"><span class="step">4</span><span class="lab">Export</span></button>
+  <div class="sp"></div>
+  <button class="view" data-go="#/explore" title="Orrery explorer: move a hidden planet and watch the timing change"><span class="step"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="2.6"/><ellipse cx="12" cy="12" rx="9.5" ry="5" transform="rotate(-25 12 12)"/><circle cx="19.4" cy="7.6" r="1.5" fill="currentColor" stroke="none"/></svg></span><span class="lab">Explore</span></button>
+  <button class="view" data-go="#/models" title="Trained models"><span class="step"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 4 3.5 8.5 12 13l8.5-4.5z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/><path d="m3.5 16.5 8.5 4.5 8.5-4.5" opacity=".6"/></svg></span><span class="lab">Models</span></button>
+</nav>
+
+<header class="top">
+  <div class="eyebrow" id="eyebrow">TTV Companion Finder</div>
+  <div class="title" id="title"></div>
+  <div class="sub" id="sub"></div>
+</header>
+
+<div class="empty" id="empty" hidden>
+  <div class="eyebrow">TTV Companion Finder</div>
+  <div class="big">Find planets you can't see from the timing of the ones you can.</div>
+  <p>A transiting planet should cross its star like clockwork. When an unseen planet tugs on it, the transits come early or late. This app measures that pattern (the <i>O − C</i>: observed minus calculated transit time) and works out the hidden planet behind it.</p>
+  <div class="cta" style="justify-content:center">
+    <button class="btn solid" id="example">Load the Kepler-88 example</button>
+    <button class="btn" data-drawer="star">Choose a star</button>
+  </div>
+  <div class="recent" id="recent"></div>
+  <div class="links">Open source · <a href="https://github.com/victoria-lpt/umbra" target="_blank" rel="noopener">GitHub</a> · <a href="https://pypi.org/project/umbra-ttv/" target="_blank" rel="noopener">PyPI</a> · <a href="https://doi.org/10.5281/zenodo.25021272" target="_blank" rel="noopener">Kepler-396 predictions</a></div>
+</div>
+
+<!-- the orrery and the timing strip share one canvas -->
+<div class="stage" id="stage">
+  <canvas id="sky"></canvas>
+  <div class="tip" id="tip" hidden></div>
+  <div class="label" id="lb"></div><div class="label" id="lc"></div><div class="label" id="le">to Earth ↓</div><div class="label possible" id="lx"></div>
+  <div class="hint" id="hint"></div>
+  <section class="timeline" id="timeline">
+    <div class="tl-head">
+      <div class="eyebrow" id="tl-title">Transit timing</div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </section>
+</div>
+<div class="actions" id="actions">
+  <span class="seg" id="speed"><button data-speed="0.5">½×</button><button data-speed="1" class="on">1×</button><button data-speed="4">4×</button></span>
+  <button class="btn" id="play">❚❚ Pause</button>
+  <button class="btn" id="report-btn">Report ▾</button>
+  <button class="btn primary" data-drawer="star">Run on another star</button>
+</div>
+
+<aside class="result" id="result"></aside>
+
+<!-- step drawers -->
+<section class="drawer" id="d-star">
+  <button class="close" data-close>×</button>
+  <div class="eyebrow">Step 1</div><h2>Choose a star</h2>
+  <p class="lead">Look up a transiting planet in the NASA Exoplanet Archive. Kepler systems are often listed by KOI alias, e.g. <b>KOI-142 b</b> for Kepler-88 b.</p>
+  <div class="field"><label>Planet</label><input type="text" id="f-name" value="KOI-142 b"></div>
+  <div class="field"><label>KOI (optional) · fetches published Kepler transit times and a mean period</label><input type="text" id="f-koi" value="142.01"></div>
+  <div class="cta"><button class="btn solid" id="lookup">Look up</button><button class="btn" id="example2">Kepler-88 example</button></div>
+  <div class="status" id="s-star" hidden></div>
+  <div class="list" id="system"></div>
+  <div class="recent left" id="recent2"></div>
+</section>
+
+<section class="drawer" id="d-transits">
+  <button class="close" data-close>×</button>
+  <div class="eyebrow">Step 2</div><h2>Transit times</h2>
+  <p class="lead">Load times you measured before (ECSV from <code>ttvcompanion measure</code>), or measure them now from Kepler/TESS light curves.</p>
+  <div class="tabs"><button class="on" data-tab="t-load">Load a file</button><button data-tab="t-measure">Measure from MAST</button></div>
+  <div id="t-load">
+    <div class="field"><label>Saved transit times</label><select id="f-tfile"></select></div>
+    <div class="field"><label>…or upload an ECSV</label><input type="file" id="f-tup" accept=".ecsv"></div>
+    <button class="btn solid" id="tload">Load</button>
+  </div>
+  <div id="t-measure" hidden>
+    <div class="check"><input type="checkbox" id="m-kepler" checked><label for="m-kepler">Kepler</label></div>
+    <div class="check"><input type="checkbox" id="m-tess"><label for="m-tess">TESS</label></div>
+    <div class="field"><label>TTV search half-width <span class="val" id="v-search">24 h</span></label><input type="range" id="f-search" min="2" max="48" value="24"></div>
+    <div class="field"><label>Detection threshold Δχ² (25 = 5σ) <span class="val" id="v-thresh">25</span></label><input type="range" id="f-thresh" min="9" max="49" value="25"></div>
+    <button class="btn solid" id="measure">Measure</button>
+    <p class="lead" style="margin-top:10px">Light curves are downloaded once and cached in <code>data/raw/lightcurves</code>.</p>
+  </div>
+  <div class="status" id="s-transits" hidden></div>
+  <div class="sub-step" id="companion-box">
+    <div class="eyebrow">Optional · the companion transits too</div>
+    <p class="lead">If the other planet transits as well, load its times here. The search then fits both planets together: a stronger test, because the companion's own transits pin its period and phase.</p>
+    <div class="field"><label>Companion's transit times</label><select id="f-cfile"></select></div>
+    <div class="field"><label>…or upload an ECSV</label><input type="file" id="f-cup" accept=".ecsv"></div>
+    <div class="cta"><button class="btn" id="cload">Load companion</button><button class="btn" id="cclear" hidden>Remove</button></div>
+    <div class="status" id="s-companion" hidden></div>
+  </div>
+</section>
+
+<section class="drawer" id="d-search">
+  <button class="close" data-close>×</button>
+  <div class="eyebrow">Step 3</div><h2>Search for a hidden planet</h2>
+  <p class="lead">A trained network proposes companions in seconds; the physics check then refits each period-ratio family with an exact N-body simulation and gives the verdict.</p>
+  <p class="lead joint-note" id="joint-note" hidden>The companion's transit times are loaded, so the physics check fits <b>both planets</b> together (a few minutes).</p>
+  <div class="tabs"><button class="on" data-tab="s-run">Run a model</button><button data-tab="s-open">Open a saved report</button></div>
+  <div id="s-run">
+    <div class="field"><label>Model</label><select id="f-model"></select></div>
+    <div class="gate" id="gate"></div>
+    <div class="check" id="override-row" hidden><input type="checkbox" id="f-override"><label for="f-override">Run anyway (results may be overconfident)</label></div>
+    <div class="row2">
+      <div class="field"><label>Stellar mass [M☉]</label><input type="number" id="f-mstar" step="0.01" min="0.1" max="3"></div>
+      <div class="field"><label>Posterior samples</label><select id="f-n"><option>1000</option><option>2000</option><option selected>5000</option><option>10000</option></select></div>
+    </div>
+    <div class="check"><input type="checkbox" id="f-check" checked><label for="f-check">Physics check with the exact N-body likelihood (recommended, about a minute)</label></div>
+    <div class="check"><input type="checkbox" id="f-jitter"><label for="f-jitter">Allow for underestimated error bars (fit an extra timing error, "jitter")</label></div>
+    <button class="btn solid" id="infer">Find hidden planet</button>
+  </div>
+  <div id="s-open" hidden>
+    <div class="field"><label>Saved report</label><select id="f-rfile"></select></div>
+    <div class="field"><label>…or upload a report (JSON)</label><input type="file" id="f-rup" accept=".json"></div>
+    <div class="field"><label>Config the report was made with (sets the companion's phase origin)</label><select id="f-rcfg"></select></div>
+    <button class="btn solid" id="ropen">Open report</button>
+  </div>
+  <div class="status" id="s-search" hidden></div>
+</section>
+
+<section class="drawer" id="d-export">
+  <button class="close" data-close>×</button>
+  <div class="eyebrow">Step 4</div><h2>Export</h2>
+  <p class="lead">Everything needed to use or reproduce this result. Figures: use the camera icon on any plot in the report to save it as SVG.</p>
+  <div class="cta">
+    <a class="btn" data-export href="/api/download/transits.ecsv">Transit times (ECSV)</a>
+    <a class="btn" data-export href="/api/download/check.json">Physics-check report (JSON)</a>
+    <button class="btn" id="open-report2">Full report</button>
+  </div>
+  <div class="field" style="margin-top:18px"><label>Family table (LaTeX) <button class="btn small" id="copy-tex">Copy</button></label><pre class="code" id="tex">Run the search first.</pre></div>
+  <div class="list" id="repro"></div>
+</section>
+
+<!-- explorer controls -->
+<section class="drawer" id="d-explore">
+  <button class="close" data-go="#/">×</button>
+  <div class="eyebrow">Orrery explorer</div><h2>Move a hidden planet</h2>
+  <p class="lead">Exact N-body transit times update as you drag. Strong TTVs appear near period ratios 2:1, 3:2, 4:3… Starts from Kepler-88 c's published mass, period ratio and eccentricity (its orbital angles aren't published).</p>
+  <div class="xsum" id="explore-summary"></div>
+  <div id="sliders"></div>
+  <button class="btn" id="reset-k88">Reset to Kepler-88 c</button>
+</section>
+
+<!-- report overlay -->
+<section class="overlay" id="report" hidden>
+  <button class="btn close" data-close-report>Close ×</button>
+  <div class="eyebrow" id="r-eyebrow"></div><h1>Report</h1>
+  <div class="grid2">
+    <div class="card"><h3>Network posterior</h3><p class="cap" id="corner-cap">Fast first guess from the network, before the physics check. It can mix several period-ratio families; the check says which one the data support. Yellow = best fit, vermillion = published planet.</p><div class="plot" id="p-corner" style="height:460px"></div></div>
+    <div>
+      <div class="card"><h3 id="pg-title">Periodogram</h3><p class="cap" id="pg-cap"></p><div class="plot" id="p-pgram" style="height:220px"></div></div>
+      <div class="card" style="margin-top:24px"><h3>Forecast</h3><p class="cap">Simulate transit times from posterior draws: 68% and 95% bands, with the measured times.</p>
+        <div class="row2"><div class="field"><label>Draws <span class="val" id="v-draws">100</span></label><input type="range" id="f-draws" min="20" max="300" step="20" value="100"></div>
+        <div class="field"><label>Until year <span class="val" id="v-year">2013</span></label><input type="range" id="f-year" min="2013" max="2030" value="2013"></div></div>
+        <button class="btn" id="forecast">Simulate from posterior</button><div class="status" id="s-forecast" hidden></div>
+        <div class="plot" id="p-forecast" style="height:240px"></div></div>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:24px">
+    <div class="card"><h3 id="fam-title">Period-ratio families</h3><p class="cap" id="fam-cap"></p><table class="tbl" id="fam-tbl"></table></div>
+    <div class="card"><h3>Reproducibility</h3><div class="list" id="repro2" style="margin-top:0;border-top:none"></div></div>
+  </div>
+</section>
+
+<!-- models overlay -->
+<section class="overlay" id="models" hidden>
+  <button class="btn close" data-go="#/">Close ×</button>
+  <div class="eyebrow">Trained models</div><h1>What each model saw, and whether to trust it</h1>
+  <div id="model-cards"></div>
+  <div class="card" style="margin-top:24px"><h3>Train a new model</h3><p class="cap">Simulation and training run from the terminal so they can't block the app. Progress and ETA are printed per chunk and per epoch.</p>
+    <div class="field" style="max-width:360px"><label>Config</label><select id="f-tcfg"></select></div><pre class="code" id="train-cmd"></pre></div>
+</section>
+
+<script src="/vendor/plotly.min.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

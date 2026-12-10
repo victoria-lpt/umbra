@@ -1,5 +1,5 @@
 [project]
-name = "umbra-ttv"
+name = "ttv-companion-finder"
 dynamic = ["version"]
 description = "TTV Companion Finder: amortized simulation-based inference of hidden exoplanets from Kepler + TESS transit timing variations"
 readme = "README.md"
@@ -54,7 +54,7 @@ data = [
 plots = [
     "matplotlib>=3.8",
 ]
-# Interactive web UI: `umbra ui`.
+# Interactive web UI: `ttvcompanion ui`.
 ui = [
     "plotly>=5.20",
     "fastapi>=0.115",
@@ -64,8 +64,8 @@ ui = [
 fast = [
     "ttvfast>=0.3",
 ]
-# Everything a user needs: `pip install "umbra-ttv[all]"`.
-all = ["umbra-ttv[ml,data,plots,ui,fast]"]
+# Everything a user needs: `pip install "ttv-companion-finder[all]"`.
+all = ["ttv-companion-finder[ml,data,plots,ui,fast]"]
 dev = [
     "pytest>=8.0",
     "pytest-cov>=5.0",
@@ -80,7 +80,8 @@ nested = [
 ]
 
 [project.scripts]
-umbra = "umbra.cli:app"
+ttvcompanion = "ttvcompanion.cli:app"
+umbra = "ttvcompanion.cli:app"  # old command name, kept as an alias
 
 # CPU-only PyTorch: ~750 MB instead of several GB of CUDA libraries.
 # The model is small and simulation is the bottleneck, so a GPU buys little.
@@ -97,18 +98,20 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.version]
-path = "src/umbra/__init__.py"  # single source: umbra.__version__
+path = "ttvcompanion/__init__.py"  # single source: ttvcompanion.__version__
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/umbra"]
+packages = ["ttvcompanion", "umbra"]  # umbra: old import name, an alias
 
 [tool.hatch.build.targets.wheel.force-include]
-# Default experiment config, so `umbra simulate` works outside a source checkout.
-"configs/default.yaml" = "umbra/default.yaml"
+# Default experiment config, so `ttvcompanion simulate` works outside a source checkout.
+"configs/default.yaml" = "ttvcompanion/default.yaml"
 
 [tool.hatch.build.targets.sdist]
 # Only the package and what is needed to build and test it; not data, models or notes.
-include = ["src/umbra", "configs", "tests", "README.md", "LICENSE", "pyproject.toml"]
+include = [
+    "/ttvcompanion", "/umbra", "/configs", "/tests", "/README.md", "/LICENSE", "/pyproject.toml",
+]
 
 [tool.ruff]
 line-length = 100
@@ -121,14 +124,13 @@ select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "NPY", "RUF"]
 extend-immutable-calls = ["typer.Option", "typer.Argument"]
 
 [tool.ruff.lint.per-file-ignores]
-"src/umbra/plots.py" = ["RUF001"]  # real minus signs in axis labels are intentional
-"src/umbra/ui/*" = ["RUF001", "RUF002"]  # UI text uses proper typography (−, –, σ)
+"ttvcompanion/plots.py" = ["RUF001"]  # real minus signs in axis labels are intentional
+"ttvcompanion/ui/*" = ["RUF001", "RUF002"]  # UI text uses proper typography (−, –, σ)
 
 [tool.mypy]
 python_version = "3.11"
 strict = true
-packages = ["umbra"]
-mypy_path = "src"
+packages = ["ttvcompanion", "umbra"]
 
 [[tool.mypy.overrides]]
 module = [
@@ -139,12 +141,12 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 # nn.Module is typed as Any when torch isn't installed (core-only CI job).
-module = ["umbra.inference.*"]
+module = ["ttvcompanion.inference.*"]
 disallow_subclassing_any = false
 
 [[tool.mypy.overrides]]
 # FastAPI decorators are untyped when the [ui] extra isn't installed (core CI job).
-module = ["umbra.ui.*"]
+module = ["ttvcompanion.ui.*"]
 disallow_untyped_decorators = false
 
 [tool.pytest.ini_options]

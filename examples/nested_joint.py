@@ -46,12 +46,12 @@ import dynesty  # type: ignore[import-untyped]
 import numpy as np
 from astropy.table import Table
 
-from umbra.config import load_config
-from umbra.data.store import load_transit_times
-from umbra.inference.likelihood import TimingLikelihood, companion_periods
-from umbra.simulation.nbody import make_simulator
-from umbra.simulation.observe import ObservationModel
-from umbra.simulation.prior import DERIVED_NAMES, CompanionPrior
+from ttvcompanion.config import load_config
+from ttvcompanion.data.store import load_transit_times
+from ttvcompanion.inference.likelihood import TimingLikelihood, companion_periods
+from ttvcompanion.simulation.nbody import make_simulator
+from ttvcompanion.simulation.observe import ObservationModel
+from ttvcompanion.simulation.prior import DERIVED_NAMES, CompanionPrior
 
 TWO_PI = 2 * np.pi
 RATIO_WINDOW = (2.055, 2.062)

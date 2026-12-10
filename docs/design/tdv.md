@@ -334,7 +334,7 @@ All of them stay exactly invariant to padding width; existing tests extend to v2
   and prints a note.
 - CLI/config: an `observation.durations` block (absent = off) and
   `prior.impact_parameter`/`prior.radius_ratio` (required when it is on).
-  `umbra infer` uses ECSV TDV columns when present.
+  `ttvcompanion infer` uses ECSV TDV columns when present.
 
 ## 4. Exact-likelihood path
 
@@ -406,7 +406,7 @@ TTVFast the tilt moves the times by ~0.01 s). Results (research log section
 2. **Network:** two `kepler88.yaml`-style models with the same budget (same
    fresh-simulation epochs, conv embedding), one timing-only and one
    timing+TDV. Compare on the same held-out set:
-   - SBC/coverage for both (`umbra validate`); the TDV model must stay calibrated;
+   - SBC/coverage for both (`ttvcompanion validate`); the TDV model must stay calibrated;
    - 68% widths of `log10_mass_c_earth`, `ecc_c` (and `ecc_b`), and the
      mass–eccentricity correlation coefficient;
    - the same metrics split by whether durations are present

@@ -27,9 +27,9 @@ import astropy.units as u
 import numpy as np
 from astropy.table import Table
 
-from umbra.data.archive import fetch_planet, fetch_system
-from umbra.data.catalogs import holczer_transit_times
-from umbra.data.store import save_transit_times
+from ttvcompanion.data.archive import fetch_planet, fetch_system
+from ttvcompanion.data.catalogs import holczer_transit_times
+from ttvcompanion.data.store import save_transit_times
 
 CACHE = Path("data/raw/cache")
 OUT = Path("examples/data")
@@ -38,7 +38,7 @@ TARGETS = {
     "kepler396b": ("Kepler-396 b", "2672.02"),
     "kepler51b": ("Kepler-51 b", "620.01"),
 }
-# Transiting companions, for the joint two-planet fit (`umbra infer --companion-times`).
+# Transiting companions, for the joint two-planet fit (`ttvcompanion infer --companion-times`).
 # Not pooled into the noise model: the benchmark model was trained without them.
 COMPANIONS = {"kepler396c": ("Kepler-396 c", "2672.01")}
 

@@ -7,7 +7,7 @@ Choose one:
 - **Web app, Star step:** look the planet up in the NASA Exoplanet Archive. For Kepler
   systems, give the KOI to fetch published Kepler transit times (Holczer et al. 2016).
 - **Measure from light curves:**
-  `umbra measure "KOI-142 b" --koi 142.01 --mission kepler --mission tess --out times.ecsv`
+  `ttvcompanion measure "KOI-142 b" --koi 142.01 --mission kepler --mission tess --out times.ecsv`
 - **Bring your own:** write an ECSV in the [file format](../reference/file-formats.md),
   with times in BJD_TDB and errors in minutes.
 
@@ -22,7 +22,7 @@ you loaded. If none does, [train one](train-a-model.md).
 Web app: **Search**. Command line:
 
 ```bash
-umbra infer models/<name>/posterior.pt times.ecsv --report report.json
+ttvcompanion infer models/<name>/posterior.pt times.ecsv --report report.json
 ```
 
 - Add `--jitter` if the quoted timing errors may be too small.

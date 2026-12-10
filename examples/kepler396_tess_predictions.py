@@ -16,7 +16,7 @@ Solutions:
   (kepler396_period_d_profile_yeh.json), with Yeh's times and stellar mass.
 - "144 d, Yeh 3pA2": Yeh et al.'s Table 5 elements. They are astrocentric
   TTVFast elements, so they are converted to the Jacobi elements the finder's
-  simulators take; omega_umbra = omega_Yeh - 90 deg (the finder's observer is along
+  simulators take; omega_finder = omega_Yeh - 90 deg (the finder's observer is along
   +x, TTVFast's along +z), and the epoch of their mean anomalies (not stated in
   the paper) is found by scanning t0 for the lowest chi2 on their times. Only
   the mean anomalies of c and d are then refit. This solution fails the finder's
@@ -58,15 +58,15 @@ from astropy.table import Table
 from astropy.time import Time
 from scipy.stats import chi2 as chi2_dist
 
-import umbra.simulation.nbody as nbody
-from umbra.config import load_config
-from umbra.data.store import load_transit_times
-from umbra.domain import PlanetarySystem
-from umbra.inference.likelihood import TimingLikelihood, refine
-from umbra.simulation.nbody import EARTH_TO_SUN, UnstableSystemError, make_simulator
-from umbra.simulation.observe import ObservationModel
-from umbra.simulation.prior import CompanionPrior
-from umbra.timing.ephemeris import fit_linear_ephemeris
+import ttvcompanion.simulation.nbody as nbody
+from ttvcompanion.config import load_config
+from ttvcompanion.data.store import load_transit_times
+from ttvcompanion.domain import PlanetarySystem
+from ttvcompanion.inference.likelihood import TimingLikelihood, refine
+from ttvcompanion.simulation.nbody import EARTH_TO_SUN, UnstableSystemError, make_simulator
+from ttvcompanion.simulation.observe import ObservationModel
+from ttvcompanion.simulation.prior import CompanionPrior
+from ttvcompanion.timing.ephemeris import fit_linear_ephemeris
 
 MIN = 1440.0
 TWO_PI = 2 * np.pi
@@ -200,7 +200,7 @@ def _jacobi_from_astrocentric(system: PlanetarySystem) -> PlanetarySystem:
 
 def yeh_3pa2_theta(like: TimingLikelihood) -> dict[str, float]:
     """The finder's theta for Yeh's 3pA2 elements at like.t_ref (see the module docstring)."""
-    from umbra.domain import PlanetParams, StarParams
+    from ttvcompanion.domain import PlanetParams, StarParams
 
     planets = []
     for p in "bcd":

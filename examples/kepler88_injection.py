@@ -33,15 +33,15 @@ from pathlib import Path
 import numpy as np
 from astropy.table import Table
 
-from umbra.config import ExperimentConfig, load_config
-from umbra.data.store import load_transit_times
-from umbra.domain import TransitTimes
-from umbra.inference.apply import encode_observation
-from umbra.inference.likelihood import RESONANCES, TimingLikelihood, mode_of
-from umbra.inference.npe import TrainedPosterior
-from umbra.simulation.features import F32Array, pad_batch
-from umbra.simulation.nbody import make_simulator
-from umbra.simulation.observe import ObservationModel
+from ttvcompanion.config import ExperimentConfig, load_config
+from ttvcompanion.data.store import load_transit_times
+from ttvcompanion.domain import TransitTimes
+from ttvcompanion.inference.apply import encode_observation
+from ttvcompanion.inference.likelihood import RESONANCES, TimingLikelihood, mode_of
+from ttvcompanion.inference.npe import TrainedPosterior
+from ttvcompanion.simulation.features import F32Array, pad_batch
+from ttvcompanion.simulation.nbody import make_simulator
+from ttvcompanion.simulation.observe import ObservationModel
 
 TRANSITS = Path("examples/data/kepler88b.ecsv")
 MODES = [*RESONANCES, "other"]

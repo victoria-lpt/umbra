@@ -35,8 +35,8 @@ from pathlib import Path
 
 import numpy as np
 
-from umbra.domain import PlanetarySystem, PlanetParams, StarParams
-from umbra.simulation.nbody import make_simulator
+from ttvcompanion.domain import PlanetarySystem, PlanetParams, StarParams
+from ttvcompanion.simulation.nbody import make_simulator
 
 EARTH_TO_SUN = 3.0034896e-6
 # LXW 2012 Table 3: (f, g) for the j:(j-1) resonance, Delta -> 0.

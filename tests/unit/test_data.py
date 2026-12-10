@@ -5,14 +5,14 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from umbra.config import ExperimentConfig
-from umbra.data.archive import parse_planet_csv
-from umbra.data.catalogs import HOLCZER_OFFSET, holczer_from_table, parse_asu_tsv
-from umbra.data.http import get_first_working
-from umbra.data.store import load_transit_times, merge, save_transit_times
-from umbra.domain import Mission, TransitTimes
-from umbra.inference.apply import encode_observation
-from umbra.timing.measure import measure_transit_time, search_transit_time, trapezoid
+from ttvcompanion.config import ExperimentConfig
+from ttvcompanion.data.archive import parse_planet_csv
+from ttvcompanion.data.catalogs import HOLCZER_OFFSET, holczer_from_table, parse_asu_tsv
+from ttvcompanion.data.http import get_first_working
+from ttvcompanion.data.store import load_transit_times, merge, save_transit_times
+from ttvcompanion.domain import Mission, TransitTimes
+from ttvcompanion.inference.apply import encode_observation
+from ttvcompanion.timing.measure import measure_transit_time, search_transit_time, trapezoid
 
 # Shape of a VizieR ASU-TSV answer for J/ApJS/225/9/table3 (KOI 142.01).
 HOLCZER_TSV = """#
@@ -55,7 +55,7 @@ def test_parse_archive_row() -> None:
 
 
 def test_mirror_fallback_skips_error_pages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    import umbra.data.http as http
+    import ttvcompanion.data.http as http
 
     def fake_get(url: str, cache_dir: Path, accept: str = "", timeout: float = 60) -> str:
         if "down" in url:
@@ -215,7 +215,7 @@ def test_durations_are_validated() -> None:
 
 
 def test_residuals_carry_durations() -> None:
-    from umbra.timing.ephemeris import timing_residuals
+    from ttvcompanion.timing.ephemeris import timing_residuals
 
     tt = _with_tdv()
     resid = timing_residuals(tt)

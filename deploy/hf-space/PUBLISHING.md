@@ -29,7 +29,7 @@ From the repository checkout, on the commit you want to publish (it reads the mo
 local `models/` for the Models page):
 
 ```bash
-uv run python deploy/hf-space/build.py --out ~/umbra-space
+uv run python deploy/hf-space/build.py --out ~/ttvcompanion-space
 ```
 
 Only if the models or examples change, rerun the analyses first (a few minutes on 2 cores;
@@ -42,7 +42,7 @@ uv run python deploy/hf-space/build.py --precompute
 ## 2. Look at it locally (optional)
 
 ```bash
-python -m http.server 8000 -d ~/umbra-space
+python -m http.server 8000 -d ~/ttvcompanion-space
 ```
 
 Open http://localhost:8000: **Demo** in the left rail → open both examples.
@@ -70,7 +70,7 @@ hf auth login
 ## 5. Upload
 
 ```bash
-hf upload victoria-lpt/ttv-companion-finder ~/umbra-space . --repo-type space --commit-message "TTV Companion Finder demo"
+hf upload victoria-lpt/ttv-companion-finder ~/ttvcompanion-space . --repo-type space --commit-message "TTV Companion Finder demo"
 ```
 
 A static Space is live within a minute or so:
@@ -83,7 +83,7 @@ https://huggingface.co/spaces/victoria-lpt/ttv-companion-finder (the full-window
 Rebuild (step 1), then sync, removing files that are no longer built:
 
 ```bash
-hf upload victoria-lpt/ttv-companion-finder ~/umbra-space . --repo-type space --delete "*" --commit-message "Update demo"
+hf upload victoria-lpt/ttv-companion-finder ~/ttvcompanion-space . --repo-type space --delete "*" --commit-message "Update demo"
 ```
 
 ## If you later want live searches

@@ -6,13 +6,13 @@ import numpy as np
 import pytest
 from typer.testing import CliRunner
 
-from umbra.config import ExperimentConfig, ObservationConfig, ObservationWindow
-from umbra.data.store import save_transit_times
-from umbra.domain import Mission, PlanetarySystem, PlanetParams, StarParams, TransitTimes
-from umbra.runrecord import calibration_verdict, read_record, record_path, write_record
-from umbra.simulation.nbody import ReboundSimulator, make_simulator
-from umbra.simulation.observe import ObservationModel
-from umbra.simulation.prior import (
+from ttvcompanion.config import ExperimentConfig, ObservationConfig, ObservationWindow
+from ttvcompanion.data.store import save_transit_times
+from ttvcompanion.domain import Mission, PlanetarySystem, PlanetParams, StarParams, TransitTimes
+from ttvcompanion.runrecord import calibration_verdict, read_record, record_path, write_record
+from ttvcompanion.simulation.nbody import ReboundSimulator, make_simulator
+from ttvcompanion.simulation.observe import ObservationModel
+from ttvcompanion.simulation.prior import (
     CORE_THETA_NAMES,
     DERIVED_NAMES,
     ECC_B_NAMES,
@@ -111,7 +111,7 @@ class TestRunRecord:
         assert "created" in read_record(model)
 
     def test_infer_refuses_unvalidated_model(self, tmp_path: Path) -> None:
-        from umbra.cli import app
+        from ttvcompanion.cli import app
 
         model = tmp_path / "posterior.pt"
         model.write_bytes(b"")
@@ -124,8 +124,8 @@ class TestRunRecord:
 class TestGuidedStack:
     @staticmethod
     def _segments(rng, offset: float | None, n: int = 6, noise: float = 5.8e-3):  # type: ignore[no-untyped-def]
-        from umbra.timing.measure import trapezoid
-        from umbra.timing.stacked import Segment
+        from ttvcompanion.timing.measure import trapezoid
+        from ttvcompanion.timing.stacked import Segment
 
         segs = []
         for k in range(n):
@@ -138,7 +138,7 @@ class TestGuidedStack:
         return segs
 
     def test_recovers_faint_stacked_signal(self) -> None:
-        from umbra.timing.stacked import stacked_offset_search
+        from ttvcompanion.timing.stacked import stacked_offset_search
 
         rng = np.random.default_rng(3)
         # Per-transit SNR ~2.7 (undetectable alone); 6 stacked -> detectable.
@@ -149,7 +149,7 @@ class TestGuidedStack:
         assert r.false_alarm_prob < 0.05
 
     def test_pure_noise_is_not_a_detection(self) -> None:
-        from umbra.timing.stacked import stacked_offset_search
+        from ttvcompanion.timing.stacked import stacked_offset_search
 
         rng = np.random.default_rng(4)
         segs = self._segments(rng, offset=None)
@@ -159,8 +159,8 @@ class TestGuidedStack:
 
 
 def test_predictive_times_aligns_epochs() -> None:
-    from umbra.domain import LinearEphemeris
-    from umbra.inference.predict import predictive_times
+    from ttvcompanion.domain import LinearEphemeris
+    from ttvcompanion.inference.predict import predictive_times
 
     eph = LinearEphemeris(t0_bjd=1000.3, period_days=10.95, t0_err=0, period_err=0)
     theta = np.array([[-0.4, 2.6, 0.0, 0.0, 0.0, 0.5, 0.0]] * 5)  # tiny, far companion
@@ -182,7 +182,7 @@ def test_predictive_times_aligns_epochs() -> None:
 
 
 def test_system_from_posterior_handles_models_without_offset() -> None:
-    from umbra.simulation.prior import system_from_posterior
+    from ttvcompanion.simulation.prior import system_from_posterior
 
     theta = np.array([2.0, 2.0, 0.05, 1.0, 2.0, 1.0])
     system = system_from_posterior(theta, CORE_THETA_NAMES, 10.95, 1.0, 0.0)

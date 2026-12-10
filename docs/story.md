@@ -50,8 +50,8 @@ so the question has a date. The predictions were published before the data exist
 ## Try it, run it, break it
 
 - **Demo** (precomputed examples): [huggingface.co/spaces/victoria-lpt/ttv-companion-finder](https://huggingface.co/spaces/victoria-lpt/ttv-companion-finder)
-- **Full version** (analyse any Kepler/TESS planet, train your own models): `pip install "umbra-ttv[all]"`, then
-  `umbra ui`. See [Getting started](getting-started.md).
+- **Full version** (analyse any Kepler/TESS planet, train your own models): `pip install "ttv-companion-finder[all]"`, then
+  `ttvcompanion ui`. See [Getting started](getting-started.md).
 - **Code** (MIT): [github.com/victoria-lpt/umbra](https://github.com/victoria-lpt/umbra) · release v0.2.0:
   [doi.org/10.5281/zenodo.25058541](https://doi.org/10.5281/zenodo.25058541)
 

@@ -147,11 +147,12 @@ How it works: simulations are stored ragged (`rows` + `offsets`) and padded to
 ## Project layout
 
 ```
-umbra/
+ttv-companion-finder/
 ├── configs/
 │   ├── default.yaml             # general prior, Kepler + TESS windows
 │   └── kepler88.yaml            # targeted, low-footprint config for the real-data example
-├── src/umbra/
+├── umbra/                       # old import name: an alias for ttvcompanion
+├── ttvcompanion/
 │   ├── domain.py                # pure dataclasses
 │   ├── config.py                # typed YAML config
 │   ├── timing/                  # astropy time systems, matched-filter timing, O−C

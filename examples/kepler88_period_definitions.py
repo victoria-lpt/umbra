@@ -30,11 +30,11 @@ from pathlib import Path
 import numpy as np
 from astropy.table import Table
 
-from umbra.config import load_config
-from umbra.data.store import load_transit_times
-from umbra.inference.likelihood import TimingLikelihood
-from umbra.simulation.nbody import ReboundSimulator
-from umbra.simulation.observe import ObservationModel
+from ttvcompanion.config import load_config
+from ttvcompanion.data.store import load_transit_times
+from ttvcompanion.inference.likelihood import TimingLikelihood
+from ttvcompanion.simulation.nbody import ReboundSimulator
+from ttvcompanion.simulation.observe import ObservationModel
 
 
 def period_series(like: TimingLikelihood, theta: np.ndarray, step: float = 0.25) -> dict:

@@ -7,7 +7,7 @@ it, the transits come early or late. Given the mid-transit times of one planet,
 TTV Companion Finder works out which non-transiting companion could cause the observed
 O − C (observed minus calculated transit time), and says how far the data can be trusted.
 
-It is a Python package (`umbra-ttv` on PyPI, command `umbra`) with a local web app and a
+It is a Python package (`ttv-companion-finder` on PyPI, command `ttvcompanion`) with a local web app and a
 command line.
 
 [Get started](getting-started.md){ .md-button .md-button--primary }

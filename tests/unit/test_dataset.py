@@ -3,11 +3,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from umbra.config import ExperimentConfig
-from umbra.domain import FloatArray, PlanetarySystem
-from umbra.simulation.dataset import SimulatedDataset, build_dataset
-from umbra.simulation.features import feature_dim
-from umbra.simulation.prior import THETA_NAMES
+from ttvcompanion.config import ExperimentConfig
+from ttvcompanion.domain import FloatArray, PlanetarySystem
+from ttvcompanion.simulation.dataset import SimulatedDataset, build_dataset
+from ttvcompanion.simulation.features import feature_dim
+from ttvcompanion.simulation.prior import THETA_NAMES
 
 
 def _fake(n: int, seed: int, lengths: list[int] | None = None) -> SimulatedDataset:
@@ -89,7 +89,7 @@ def test_parallel_build_is_deterministic(cfg: ExperimentConfig) -> None:
 
 @pytest.mark.slow
 def test_build_small_rebound_dataset(cfg: ExperimentConfig) -> None:
-    from umbra.simulation.nbody import ReboundSimulator
+    from ttvcompanion.simulation.nbody import ReboundSimulator
 
     data = build_dataset(cfg, ReboundSimulator(), n=4, seed=1, n_workers=2)
     assert len(data) == 4
@@ -113,7 +113,7 @@ class _StubPosterior:
 
 
 def test_truncated_dataset_keeps_only_region(cfg: ExperimentConfig) -> None:
-    from umbra.inference.sequential import truncated_dataset
+    from ttvcompanion.inference.sequential import truncated_dataset
 
     small = cfg.model_copy(
         update={"simulation": cfg.simulation.model_copy(update={"chunk_size": 50})}
@@ -136,9 +136,9 @@ def test_truncated_dataset_keeps_only_region(cfg: ExperimentConfig) -> None:
 
 def test_fresh_simulations_match_build_dataset() -> None:
     """Background (spawned) simulation gives exactly the stored-dataset result."""
-    from umbra.config import load_config
-    from umbra.simulation.dataset import FreshSimulations
-    from umbra.simulation.nbody import ReboundSimulator
+    from ttvcompanion.config import load_config
+    from ttvcompanion.simulation.dataset import FreshSimulations
+    from ttvcompanion.simulation.nbody import ReboundSimulator
 
     root = Path(__file__).resolve().parents[2]
     k88 = load_config(root / "configs" / "kepler88.yaml")

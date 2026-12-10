@@ -22,8 +22,8 @@ from pathlib import Path
 
 import numpy as np
 
-from umbra.data.store import save_transit_times
-from umbra.domain import Mission, TransitTimes
+from ttvcompanion.data.store import save_transit_times
+from ttvcompanion.domain import Mission, TransitTimes
 
 SOURCE = "Yeh et al. 2026 (arXiv 2611.17667), Tables B.1/B.2 (Kepler: Thompson et al. 2018)"
 STELLAR_MASS = "0.946"  # Yeh et al. Table 1

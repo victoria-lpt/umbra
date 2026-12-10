@@ -7,7 +7,7 @@ site_author: Victoria Lopatynska
 repo_url: https://github.com/victoria-lpt/umbra
 repo_name: victoria-lpt/umbra
 edit_uri: edit/main/docs/
-copyright: MIT licensed · Python package <code>umbra-ttv</code>
+copyright: MIT licensed · Python package <code>ttv-companion-finder</code>
 
 theme:
   name: material

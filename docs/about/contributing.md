@@ -36,4 +36,4 @@ It is published to GitHub Pages from `main` by `.github/workflows/docs.yml`.
 
 ## Code layout
 
-See [Architecture](../architecture.md). The import package is `umbra` (`src/umbra/`).
+See [Architecture](../architecture.md). The import package is `ttvcompanion` (`ttvcompanion/`).

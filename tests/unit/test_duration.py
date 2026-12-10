@@ -4,15 +4,15 @@ import numpy as np
 import pytest
 from scipy.optimize import least_squares
 
-from umbra.domain import FloatArray, PlanetarySystem, PlanetParams, StarParams
-from umbra.simulation.duration import (
+from ttvcompanion.domain import FloatArray, PlanetarySystem, PlanetParams, StarParams
+from ttvcompanion.simulation.duration import (
     NonTransitingError,
     chord_duration,
     linear_coefficient,
     stretch,
     transit_duration_variations,
 )
-from umbra.simulation.nbody import (
+from ttvcompanion.simulation.nbody import (
     ReboundSimulator,
     TransitStateSimulator,
     TTVFastSimulator,
@@ -25,7 +25,7 @@ GAUSS_K2 = 0.01720209895**2  # G in AU^3 / (Msun day^2), as REBOUND uses
 def _keplerian_states(
     e: float, omega: FloatArray, period: float = 10.0
 ) -> tuple[FloatArray, FloatArray]:
-    """Analytic r and sky speed at transit in umbra's frame (observer +x, transit at θ = 0)."""
+    """Analytic r and sky speed at transit in the finder's frame (observer +x, transit at θ = 0)."""
     a = (GAUSS_K2 * period**2 / (4 * np.pi**2)) ** (1 / 3)
     k = e * np.cos(omega)
     n = 2 * np.pi / period
@@ -51,7 +51,7 @@ class TestDurationModel:
         assert np.allclose(transit_duration_variations(r, v, 0.6, 0.05), 0.0, atol=1e-15)
 
     def test_eccentric_matches_analytic(self) -> None:
-        """b̄ = 0: D ∝ 1/v ∝ (1 + e cos ω)⁻¹ (umbra's frame; e sin ω in the usual one)."""
+        """b̄ = 0: D ∝ 1/v ∝ (1 + e cos ω)⁻¹ (the finder's frame; e sin ω in the usual one)."""
         e, omega = 0.2, np.linspace(0.0, 2 * np.pi, 40)
         r, v = _keplerian_states(e, omega)
         d = 1.0 / (1.0 + e * np.cos(omega))

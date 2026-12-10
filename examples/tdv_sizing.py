@@ -33,12 +33,12 @@ import numpy as np
 from astropy.table import Table
 from scipy.stats import chi2 as chi2_dist
 
-from umbra.data.catalogs import HOLCZER_2016_TIMES, HOLCZER_OFFSET, fetch_vizier
-from umbra.data.store import load_transit_times
-from umbra.domain import FloatArray, PlanetarySystem
-from umbra.simulation.nbody import ReboundSimulator, UnstableSystemError, is_hill_stable
-from umbra.simulation.prior import to_system
-from umbra.timing.ephemeris import fit_linear_ephemeris
+from ttvcompanion.data.catalogs import HOLCZER_2016_TIMES, HOLCZER_OFFSET, fetch_vizier
+from ttvcompanion.data.store import load_transit_times
+from ttvcompanion.domain import FloatArray, PlanetarySystem
+from ttvcompanion.simulation.nbody import ReboundSimulator, UnstableSystemError, is_hill_stable
+from ttvcompanion.simulation.prior import to_system
+from ttvcompanion.timing.ephemeris import fit_linear_ephemeris
 
 KEPLER_START, KEPLER_END = 2454953.5, 2456424.0  # Q0-Q17, as in configs/kepler88.yaml
 EXAMPLES = Path("examples/data")

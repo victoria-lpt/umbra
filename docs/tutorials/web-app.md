@@ -1,6 +1,6 @@
 # Web app
 
-Run `umbra ui` from the project root (it needs the `ui` extra). It opens
+Run `ttvcompanion ui` from the project root (it needs the `ui` extra). It opens
 <http://localhost:8501>; use `--address 0.0.0.0` to share it on your network and
 `--headless` to skip opening a browser.
 
@@ -63,5 +63,5 @@ A saved analysis can carry such candidates as `candidate_orbits` in its `meta.js
 
 **Models** lists every trained model: what it was trained on, how long it took, and its
 calibration (coverage of credible intervals on held-out simulations). Models that have
-not passed `umbra validate` are marked, and the app shows which models cover the star
+not passed `ttvcompanion validate` are marked, and the app shows which models cover the star
 you loaded. The panel also prints the commands to train a model for a new config.

@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from umbra.inference.mcmc import LogPosterior, SamplingSpace, run_mcmc
-from umbra.simulation.prior import PriorBounds
+from ttvcompanion.inference.mcmc import LogPosterior, SamplingSpace, run_mcmc
+from ttvcompanion.simulation.prior import PriorBounds
 
 NAMES = (
     "log10_mass_c_earth",

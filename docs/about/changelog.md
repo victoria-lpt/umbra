@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Renamed in code: import package `ttvcompanion`, command `ttvcompanion`, PyPI distribution
+  `ttv-companion-finder` (earlier versions: `umbra-ttv`). `umbra` still works as a command
+  alias and, with a deprecation warning, as an import name; models saved before the
+  rename load unchanged.
 - Public name **TTV Companion Finder** in the web app and docs (package `umbra-ttv` and
   command `umbra` unchanged).
 - Documentation site.

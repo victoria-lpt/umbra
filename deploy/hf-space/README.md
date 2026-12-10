@@ -64,7 +64,7 @@ It is a static page; nothing is computed here.
 
 ## Run it yourself
 
-`pip install "umbra-ttv[all]"`, then `umbra ui` (analyse any Kepler/TESS planet, train your own models).
+`pip install "ttv-companion-finder[all]"`, then `ttvcompanion ui` (analyse any Kepler/TESS planet, train your own models).
 
 - Code: [github.com/victoria-lpt/umbra](https://github.com/victoria-lpt/umbra)
 - Docs: [victoria-lpt.github.io/umbra](https://victoria-lpt.github.io/umbra/) ·

@@ -29,14 +29,14 @@ from pathlib import Path
 
 from astropy.table import Table
 
-from umbra.config import load_config
-from umbra.data.archive import TAP_URL
-from umbra.data.http import cached_get
-from umbra.data.store import load_transit_times
-from umbra.inference.apply import encode_observation
-from umbra.inference.check import best_family, physics_check
-from umbra.inference.npe import TrainedPosterior
-from umbra.runrecord import read_record
+from ttvcompanion.config import load_config
+from ttvcompanion.data.archive import TAP_URL
+from ttvcompanion.data.http import cached_get
+from ttvcompanion.data.store import load_transit_times
+from ttvcompanion.inference.apply import encode_observation
+from ttvcompanion.inference.check import best_family, physics_check
+from ttvcompanion.inference.npe import TrainedPosterior
+from ttvcompanion.runrecord import read_record
 
 CACHE = Path("data/raw/cache")
 DATA = Path("examples/data/catalog")

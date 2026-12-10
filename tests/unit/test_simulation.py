@@ -1,16 +1,16 @@
 import numpy as np
 import pytest
 
-from umbra.config import ExperimentConfig
-from umbra.domain import PlanetarySystem, PlanetParams, StarParams
-from umbra.simulation.features import (
+from ttvcompanion.config import ExperimentConfig
+from ttvcompanion.domain import PlanetarySystem, PlanetParams, StarParams
+from ttvcompanion.simulation.features import (
     decode_block,
     encode_context,
     encode_rows,
     feature_dim,
     pad_batch,
 )
-from umbra.simulation.nbody import (
+from ttvcompanion.simulation.nbody import (
     EARTH_TO_SUN,
     HILL_FACTOR,
     ReboundSimulator,
@@ -19,9 +19,9 @@ from umbra.simulation.nbody import (
     is_hill_stable,
     make_simulator,
 )
-from umbra.simulation.observe import ObservationModel
-from umbra.simulation.prior import THETA_NAMES, CompanionPrior, to_system
-from umbra.timing.ephemeris import timing_residuals
+from ttvcompanion.simulation.observe import ObservationModel
+from ttvcompanion.simulation.prior import THETA_NAMES, CompanionPrior, to_system
+from ttvcompanion.timing.ephemeris import timing_residuals
 
 
 def _system(mass_c: float, period_ratio: float, ecc_c: float = 0.0) -> PlanetarySystem:
@@ -163,8 +163,8 @@ def test_ttvs_match_lithwick_xie_wu_near_2to1() -> None:
     """Earth-mass pair at Delta = 0.02 from 2:1: N-body TTV amplitudes within 15% of LXW 2012."""
     import numpy as np
 
-    from umbra.domain import PlanetarySystem, PlanetParams, StarParams
-    from umbra.simulation.nbody import make_simulator
+    from ttvcompanion.domain import PlanetarySystem, PlanetParams, StarParams
+    from ttvcompanion.simulation.nbody import make_simulator
 
     p, p2 = 10.0, 20.0 * 1.02
     system = PlanetarySystem(

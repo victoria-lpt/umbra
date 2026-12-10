@@ -1,4 +1,4 @@
-# Default experiment configuration. Loaded and validated by umbra.config.ExperimentConfig.
+# Default experiment configuration. Loaded and validated by ttvcompanion.config.ExperimentConfig.
 seed: 42
 
 prior:

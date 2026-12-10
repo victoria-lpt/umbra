@@ -2,10 +2,10 @@ import numpy as np
 import pytest
 from astropy.time import Time
 
-from umbra.domain import Mission, TransitTimes
-from umbra.timing.ephemeris import fit_linear_ephemeris, timing_residuals
-from umbra.timing.measure import measure_transit_time, trapezoid
-from umbra.timing.timesys import bjd_to_mission, mission_to_bjd
+from ttvcompanion.domain import Mission, TransitTimes
+from ttvcompanion.timing.ephemeris import fit_linear_ephemeris, timing_residuals
+from ttvcompanion.timing.measure import measure_transit_time, trapezoid
+from ttvcompanion.timing.timesys import bjd_to_mission, mission_to_bjd
 
 
 class TestTimeSystems:

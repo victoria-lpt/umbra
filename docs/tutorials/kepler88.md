@@ -14,7 +14,7 @@ The repository ships the 122 measured transit times in `examples/data/kepler88b.
 To measure them yourself from Kepler light curves (7 MB download, about a minute):
 
 ```bash
-umbra measure "KOI-142 b" --koi 142.01 --mission kepler --out kepler88b.ecsv
+ttvcompanion measure "KOI-142 b" --koi 142.01 --mission kepler --out kepler88b.ecsv
 ```
 
 ![Measured O − C of Kepler-88 b](../images/kepler88_oc.png)
@@ -26,15 +26,15 @@ stellar mass, Kepler time span) while keeping the companion broad: 0.3–1000 M�
 period ratios 1.2–3.5.
 
 ```bash
-umbra simulate --config configs/kepler88.yaml                 # 60,000 systems, ~20 s
-umbra simulate --config configs/kepler88.yaml --n 300 --seed 1088
-umbra train data/simulations/sims_60000_seed88.npz --config configs/kepler88.yaml
+ttvcompanion simulate --config configs/kepler88.yaml                 # 60,000 systems, ~20 s
+ttvcompanion simulate --config configs/kepler88.yaml --n 300 --seed 1088
+ttvcompanion train data/simulations/sims_60000_seed88.npz --config configs/kepler88.yaml
 ```
 
 ## 3. Check calibration
 
 ```bash
-umbra validate models/kepler88/posterior.pt data/simulations/sims_300_seed1088.npz \
+ttvcompanion validate models/kepler88/posterior.pt data/simulations/sims_300_seed1088.npz \
     --config configs/kepler88.yaml --plot calibration.png
 ```
 
@@ -47,7 +47,7 @@ they do.
 ## 4. Infer the companion
 
 ```bash
-umbra infer models/kepler88/posterior.pt examples/data/kepler88b.ecsv \
+ttvcompanion infer models/kepler88/posterior.pt examples/data/kepler88b.ecsv \
     --config configs/kepler88.yaml --report kepler88_report.json
 ```
 
