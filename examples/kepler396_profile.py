@@ -42,12 +42,12 @@ from typing import Any
 import numpy as np
 from astropy.table import Table
 
-from umbra.config import load_config
-from umbra.data.store import load_transit_times
-from umbra.inference.likelihood import TimingLikelihood, refine, with_geometry
-from umbra.simulation.nbody import make_simulator
-from umbra.simulation.observe import ObservationModel
-from umbra.simulation.prior import CompanionPrior
+from ttvcompanion.config import load_config
+from ttvcompanion.data.store import load_transit_times
+from ttvcompanion.inference.likelihood import TimingLikelihood, refine, with_geometry
+from ttvcompanion.simulation.nbody import make_simulator
+from ttvcompanion.simulation.observe import ObservationModel
+from ttvcompanion.simulation.prior import CompanionPrior
 
 TWO_PI = 2 * np.pi
 PUBLISHED = {"mass_b_earth": 75.5, "mass_c_earth": 17.9}  # Xie (2014)

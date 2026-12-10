@@ -22,9 +22,9 @@ from pathlib import Path
 import numpy as np
 from astropy.table import Table
 
-from umbra.data.store import load_transit_times, merge, save_transit_times
-from umbra.domain import Mission, TransitTimes
-from umbra.timing.ephemeris import fit_linear_ephemeris
+from ttvcompanion.data.store import load_transit_times, merge, save_transit_times
+from ttvcompanion.domain import Mission, TransitTimes
+from ttvcompanion.timing.ephemeris import fit_linear_ephemeris
 
 OFFSET = 2457000.0
 JH22 = "Jontof-Hutter et al. 2022 (AJ 164, 42), Table 4"

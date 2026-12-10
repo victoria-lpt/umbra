@@ -1,8 +1,8 @@
-"""MCMC error bars for any star, starting from an `umbra infer --report` file.
+"""MCMC error bars for any star, starting from an `ttvcompanion infer --report` file.
 
-`umbra infer` (with the physics check) ends with the best-fitting parameters
+`ttvcompanion infer` (with the physics check) ends with the best-fitting parameters
 of the winning period-ratio family. This script re-refines that point and runs
-the ensemble MCMC of `umbra.inference.mcmc` around it, reporting medians and
+the ensemble MCMC of `ttvcompanion.inference.mcmc` around it, reporting medians and
 68% intervals for the companion. It is the general version of
 examples/kepler88_mcmc.py and is used for the benchmark systems.
 
@@ -42,20 +42,20 @@ from pathlib import Path
 import numpy as np
 from astropy.table import Table
 
-from umbra.config import load_config
-from umbra.data.store import load_transit_times
-from umbra.inference.likelihood import TimingLikelihood, companion_periods, refine
-from umbra.inference.mcmc import run_mcmc
-from umbra.simulation.nbody import make_simulator
-from umbra.simulation.observe import ObservationModel
-from umbra.simulation.prior import CompanionPrior
+from ttvcompanion.config import load_config
+from ttvcompanion.data.store import load_transit_times
+from ttvcompanion.inference.likelihood import TimingLikelihood, companion_periods, refine
+from ttvcompanion.inference.mcmc import run_mcmc
+from ttvcompanion.simulation.nbody import make_simulator
+from ttvcompanion.simulation.observe import ObservationModel
+from ttvcompanion.simulation.prior import CompanionPrior
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--config", type=Path, required=True)
     ap.add_argument("--transits", type=Path, required=True)
-    ap.add_argument("--check", type=Path, required=True, help="umbra infer --report JSON")
+    ap.add_argument("--check", type=Path, required=True, help="ttvcompanion infer --report JSON")
     ap.add_argument("--family", default=None, help="default: the check's best family")
     ap.add_argument("--companion", type=Path, default=None, help="companion's transit times")
     ap.add_argument("--jitter-minutes", type=float, default=None, help="default: the report's")

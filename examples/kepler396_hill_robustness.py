@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import kepler396_hill_stability as hs
 import kepler396_tess_predictions as k396
 
-from umbra.domain import PlanetarySystem
+from ttvcompanion.domain import PlanetarySystem
 
 DATA = Path("examples/data")
 

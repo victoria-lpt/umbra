@@ -4,14 +4,14 @@
 // installed app is required.
 "use strict";
 (() => {
-  const NEEDS_APP = "This static demo only shows precomputed analyses. To look up stars, load your own transit times or run a search, install the full version: pip install \"umbra-ttv[all]\" and run `umbra ui`.";
-  const KEY = "umbra-static-example";
+  const NEEDS_APP = "This static demo only shows precomputed analyses. To look up stars, load your own transit times or run a search, install the full version: pip install \"ttv-companion-finder[all]\" and run `ttvcompanion ui`.";
+  const KEY = "ttvcompanion-static-example";
   const EMPTY = { busy: false, run: {} };
   let current = null;  // id of the example on screen
   let firstSim = null; // the explorer's starting query, answered from api/simulate.json
   try { current = sessionStorage.getItem(KEY); } catch (e) { /* storage blocked */ }
   // app.js reads this to word things for the demo and to offer the examples
-  window.UMBRA_DEMO = { examples: () => { if (box) box.hidden = false; } };
+  window.TTVCOMPANION_DEMO = { examples: () => { if (box) box.hidden = false; } };
   const BLURB = {
     kepler88: ["Kepler-88", "The textbook case: one hidden planet explains transits that swing by ±10 hours."],
     kepler396: ["Kepler-396", "Both planets transit and are fitted together; the fit says another planet is likely."],
@@ -131,7 +131,7 @@
         <li>In Kepler-396 both planets transit, so their Kepler + TESS times are fitted together. The fit shows that another planet is likely.</li>
         <li>Looking up other stars, uploading transit times, new searches, forecasts and the orrery explorer need the installed app.</li>
       </ul>
-      <div>Run it yourself: <code>pip install "umbra-ttv[all]"</code>, then <code>umbra ui</code></div>
+      <div>Run it yourself: <code>pip install "ttv-companion-finder[all]"</code>, then <code>ttvcompanion ui</code></div>
       <div style="margin-top:6px">${LINKS}</div>`;
     pill.onclick = () => { box.hidden = !box.hidden; };
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") box.hidden = true; });

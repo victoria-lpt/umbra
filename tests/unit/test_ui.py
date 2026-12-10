@@ -21,7 +21,7 @@ needs_example = pytest.mark.skipif(not EXAMPLE.exists(), reason="example data no
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    from umbra.ui import server
+    from ttvcompanion.ui import server
 
     server.S.clear()
     yield TestClient(server.app)
@@ -30,8 +30,8 @@ def client() -> Iterator[TestClient]:
 
 def _with_target(client: TestClient) -> None:
     from tests.unit.test_data import ARCHIVE_CSV
-    from umbra.data.archive import parse_planet_csv
-    from umbra.ui import server
+    from ttvcompanion.data.archive import parse_planet_csv
+    from ttvcompanion.ui import server
 
     server.S.update(info=parse_planet_csv(ARCHIVE_CSV, "KOI-142 b"), koi="", system=[])
 
@@ -116,8 +116,8 @@ def test_report_with_the_wrong_config_is_flagged(client: TestClient) -> None:
 
 
 def test_poor_fit_report_payload() -> None:
-    from umbra.inference.check import CheckResult
-    from umbra.ui.analysis import check_payload
+    from ttvcompanion.inference.check import CheckResult
+    from ttvcompanion.ui.analysis import check_payload
 
     res = CheckResult.from_dict(json.loads(K396_REPORT.read_text()))
     out = check_payload(res, 5.97)
@@ -163,7 +163,7 @@ def test_models_list_skips_round_checkpoints(
 def test_infer_refuses_uncalibrated_models(
     client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from umbra.ui import server
+    from ttvcompanion.ui import server
 
     model = tmp_path / "models" / "m" / "posterior.pt"
     model.parent.mkdir(parents=True)
@@ -181,8 +181,8 @@ def test_models_say_whether_they_cover_the_star(
 ) -> None:
     import yaml
 
-    from umbra.data.store import load_transit_times
-    from umbra.ui import server
+    from ttvcompanion.data.store import load_transit_times
+    from ttvcompanion.ui import server
 
     base = yaml.safe_load(Path("configs/kepler88.yaml").read_text())
     tt = load_transit_times(EXAMPLE)  # Kepler-88 b: P = 10.95 d
@@ -210,7 +210,7 @@ def test_models_say_whether_they_cover_the_star(
 def test_finished_search_is_saved_and_restored(
     client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from umbra.ui import server
+    from ttvcompanion.ui import server
 
     monkeypatch.setattr(server, "HISTORY", tmp_path / "history")
     _with_target(client)
@@ -228,7 +228,7 @@ def test_finished_search_is_saved_and_restored(
     assert len(st["previous"]["oc_min"]) == 122
     # restoring needs the archive for the target: stub it with the offline fixture
     from tests.unit.test_data import ARCHIVE_CSV
-    from umbra.data.archive import parse_planet_csv
+    from ttvcompanion.data.archive import parse_planet_csv
 
     def fake_target(name: str, koi: str) -> None:
         server.S.clear()
@@ -243,7 +243,7 @@ def test_finished_search_is_saved_and_restored(
 
 
 def test_posterior_summary_quantiles() -> None:
-    from umbra.ui.analysis import posterior_summary
+    from ttvcompanion.ui.analysis import posterior_summary
 
     rng = np.random.default_rng(0)
     names = ["log10_mass_c_earth", "period_ratio", "ecc_c"]
@@ -270,8 +270,8 @@ def _kepler396_target(name: str = "Kepler-396 b", koi: str = "") -> None:
     from dataclasses import replace
 
     from tests.unit.test_data import ARCHIVE_CSV
-    from umbra.data.archive import parse_planet_csv
-    from umbra.ui import server
+    from ttvcompanion.data.archive import parse_planet_csv
+    from ttvcompanion.ui import server
 
     info = parse_planet_csv(ARCHIVE_CSV, "KOI-142 b")
     info = replace(info, name=name, host="Kepler-396", period_days=42.99, stellar_mass_msun=0.85)
@@ -291,7 +291,7 @@ def _open_joint(client: TestClient) -> dict:
 
 
 def test_joint_fit_dict_round_trip() -> None:
-    from umbra.inference.check import ExtraPlanet, JointFit
+    from ttvcompanion.inference.check import ExtraPlanet, JointFit
 
     d = json.loads(K396_JOINT.read_text()) if K396_JOINT.exists() else None
     fit = JointFit(
@@ -318,8 +318,8 @@ def test_joint_fit_dict_round_trip() -> None:
 
 
 def test_joint_payload_carries_the_warning() -> None:
-    from umbra.inference.check import ExtraPlanet, JointFit
-    from umbra.ui.analysis import joint_payload, result_payload
+    from ttvcompanion.inference.check import ExtraPlanet, JointFit
+    from ttvcompanion.ui.analysis import joint_payload, result_payload
 
     names = ("log10_mass_c_earth", "period_ratio", "ecc_c", "log10_mass_b_earth", "ecc_b")
     fit = JointFit(
@@ -368,7 +368,7 @@ def test_companion_needs_b_first_and_a_different_planet(client: TestClient) -> N
 
 @needs_k396
 def test_joint_report_payload(client: TestClient, tmp_path: Path, monkeypatch) -> None:
-    from umbra.ui import server
+    from ttvcompanion.ui import server
 
     monkeypatch.setattr(server, "HISTORY", tmp_path / "history")
     _kepler396_target()
@@ -390,7 +390,7 @@ def test_joint_report_payload(client: TestClient, tmp_path: Path, monkeypatch) -
 def test_joint_fit_is_saved_and_restored(
     client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from umbra.ui import server
+    from ttvcompanion.ui import server
 
     monkeypatch.setattr(server, "HISTORY", tmp_path / "history")
     _kepler396_target()
@@ -415,7 +415,7 @@ def test_old_history_without_kind_still_restores(
     client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Folders saved before joint fits (no `kind`, check.json only) open as before."""
-    from umbra.ui import server
+    from ttvcompanion.ui import server
 
     monkeypatch.setattr(server, "HISTORY", tmp_path / "history")
     _with_target(client)
@@ -427,7 +427,7 @@ def test_old_history_without_kind_still_restores(
         meta.pop(k)
     (saved / "meta.json").write_text(json.dumps(meta))
     from tests.unit.test_data import ARCHIVE_CSV
-    from umbra.data.archive import parse_planet_csv
+    from ttvcompanion.data.archive import parse_planet_csv
 
     def fake_target(name: str, koi: str) -> None:
         server.S.clear()
@@ -443,7 +443,7 @@ def test_old_history_without_kind_still_restores(
 
 
 def test_candidate_orbits_are_cleaned() -> None:
-    from umbra.ui.analysis import candidate_orbits
+    from ttvcompanion.ui.analysis import candidate_orbits
 
     assert candidate_orbits(None) is None
     assert candidate_orbits({}) is None
@@ -463,7 +463,7 @@ def test_candidate_orbits_are_cleaned() -> None:
 
 
 def test_kepler396_demo_carries_its_candidate_orbits() -> None:
-    from umbra.ui.analysis import candidate_orbits
+    from ttvcompanion.ui.analysis import candidate_orbits
 
     meta = json.loads(Path("deploy/hf-space/demo/examples/kepler396/meta.json").read_text())
     got = candidate_orbits(meta["candidate_orbits"])
@@ -480,7 +480,7 @@ def test_candidate_orbits_travel_with_a_saved_analysis(
     client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Absent by default (older folders and reports); kept when a folder carries them."""
-    from umbra.ui import server
+    from ttvcompanion.ui import server
 
     monkeypatch.setattr(server, "HISTORY", tmp_path / "history")
     _with_target(client)
@@ -495,7 +495,7 @@ def test_candidate_orbits_travel_with_a_saved_analysis(
     meta["candidate_orbits"] = {"planet": "d", "orbits": [{"period_days": 60.0}]}
     (saved / "meta.json").write_text(json.dumps(meta))
     from tests.unit.test_data import ARCHIVE_CSV
-    from umbra.data.archive import parse_planet_csv
+    from ttvcompanion.data.archive import parse_planet_csv
 
     def fake_target(name: str, koi: str) -> None:
         server.S.clear()

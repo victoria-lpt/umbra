@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from umbra.inference.check import (
+from ttvcompanion.inference.check import (
     EXTRA_FAP_LIKELY,
     EXTRA_FAP_POSSIBLE,
     CheckResult,
@@ -26,7 +26,7 @@ from umbra.inference.check import (
     time_chunks,
     unmodelled_signal,
 )
-from umbra.inference.likelihood import fit_jitter
+from ttvcompanion.inference.likelihood import fit_jitter
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "examples" / "data"
@@ -149,8 +149,8 @@ def test_strong_signals_mention_a_missed_two_planet_orbit() -> None:
 
 
 def test_ttv_snr_of_a_straight_line_is_zero() -> None:
-    from umbra.domain import TransitTimes
-    from umbra.inference.check import ttv_snr
+    from ttvcompanion.domain import TransitTimes
+    from ttvcompanion.inference.check import ttv_snr
 
     e = np.arange(30)
     t = TransitTimes(
@@ -182,7 +182,7 @@ def test_poor_fit_with_white_residuals_points_to_the_error_bars() -> None:
 
 
 def test_ui_payload_carries_the_warning() -> None:
-    from umbra.ui.analysis import check_payload
+    from ttvcompanion.ui.analysis import check_payload
 
     d = json.loads((DATA / "kepler396_infer_check.json").read_text())
     out = check_payload(CheckResult.from_dict(d), 43.0)
@@ -213,9 +213,9 @@ def _mstar(name: str) -> float:
 @pytest.mark.slow
 def test_kepler88_does_not_warn() -> None:
     pytest.importorskip("ttvfast")
-    from umbra.config import load_config
-    from umbra.data.store import load_transit_times
-    from umbra.inference.check import physics_check
+    from ttvcompanion.config import load_config
+    from ttvcompanion.data.store import load_transit_times
+    from ttvcompanion.inference.check import physics_check
 
     cfg = load_config(ROOT / "configs" / "kepler88.yaml")
     rep = json.loads((DATA / "kepler88_infer_check.json").read_text())
@@ -232,9 +232,9 @@ def test_kepler88_does_not_warn() -> None:
 @pytest.mark.slow
 def test_kepler396_with_tess_warns() -> None:
     pytest.importorskip("ttvfast")
-    from umbra.config import load_config
-    from umbra.data.store import load_transit_times
-    from umbra.inference.check import joint_physics_check
+    from ttvcompanion.config import load_config
+    from ttvcompanion.data.store import load_transit_times
+    from ttvcompanion.inference.check import joint_physics_check
 
     cfg = load_config(ROOT / "configs" / "benchmarks.yaml")
     theta = json.loads((DATA / "kepler396_joint.json").read_text())["theta"]

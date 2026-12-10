@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from umbra.config import ExperimentConfig, load_config
+from ttvcompanion.config import ExperimentConfig, load_config
 
 ROOT = Path(__file__).resolve().parents[1]
 

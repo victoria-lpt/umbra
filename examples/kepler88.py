@@ -5,11 +5,12 @@
     -> posterior-guided search for the planet in TESS (2021-2024).
 
 Prerequisites (see README "Real data: Kepler-88"):
-    uv run umbra simulate --config configs/kepler88.yaml
-    uv run umbra simulate --config configs/kepler88.yaml --n 300 --seed 1088
-    uv run umbra train data/simulations/sims_60000_seed88.npz --config configs/kepler88.yaml
-    uv run umbra validate models/kepler88/posterior.pt data/simulations/sims_300_seed1088.npz \\
-        --config configs/kepler88.yaml --plot docs/images/kepler88_calibration.png
+    uv run ttvcompanion simulate --config configs/kepler88.yaml
+    uv run ttvcompanion simulate --config configs/kepler88.yaml --n 300 --seed 1088
+    uv run ttvcompanion train data/simulations/sims_60000_seed88.npz --config configs/kepler88.yaml
+    uv run ttvcompanion validate models/kepler88/posterior.pt \\
+        data/simulations/sims_300_seed1088.npz --config configs/kepler88.yaml \\
+        --plot docs/images/kepler88_calibration.png
 
 Run:
     uv run python examples/kepler88.py
@@ -27,15 +28,15 @@ from pathlib import Path
 
 import numpy as np
 
-from umbra.config import load_config
-from umbra.data.archive import fetch_planet, fetch_system
-from umbra.data.catalogs import holczer_transit_times
-from umbra.data.lightcurves import measure_mission
-from umbra.data.store import save_transit_times
-from umbra.domain import Mission
-from umbra.inference.apply import encode_observation, summarize
-from umbra.inference.predict import predictive_times
-from umbra.plots import (
+from ttvcompanion.config import load_config
+from ttvcompanion.data.archive import fetch_planet, fetch_system
+from ttvcompanion.data.catalogs import holczer_transit_times
+from ttvcompanion.data.lightcurves import measure_mission
+from ttvcompanion.data.store import save_transit_times
+from ttvcompanion.domain import Mission
+from ttvcompanion.inference.apply import encode_observation, summarize
+from ttvcompanion.inference.predict import predictive_times
+from ttvcompanion.plots import (
     KEPLER,
     REFERENCE,
     plot_guided_search,
@@ -45,12 +46,12 @@ from umbra.plots import (
     plot_training,
     plot_transit_examples,
 )
-from umbra.runrecord import read_record
-from umbra.simulation.nbody import make_simulator
-from umbra.simulation.observe import ObservationModel
-from umbra.simulation.prior import CompanionPrior
-from umbra.timing.ephemeris import fit_linear_ephemeris, timing_residuals
-from umbra.timing.stacked import Segment, stacked_offset_search
+from ttvcompanion.runrecord import read_record
+from ttvcompanion.simulation.nbody import make_simulator
+from ttvcompanion.simulation.observe import ObservationModel
+from ttvcompanion.simulation.prior import CompanionPrior
+from ttvcompanion.timing.ephemeris import fit_linear_ephemeris, timing_residuals
+from ttvcompanion.timing.stacked import Segment, stacked_offset_search
 
 CACHE = Path("data/raw")
 OUT_DATA = Path("examples/data")
@@ -186,9 +187,9 @@ def main() -> None:
         return
     calib = read_record(args.model).get("calibration")
     if not (calib and calib.get("passed")) and not args.allow_uncalibrated:
-        print("model has not passed `umbra validate`; refusing (use --allow-uncalibrated)")
+        print("model has not passed `ttvcompanion validate`; refusing (use --allow-uncalibrated)")
         return
-    from umbra.inference.npe import TrainedPosterior
+    from ttvcompanion.inference.npe import TrainedPosterior
 
     post = TrainedPosterior.load(args.model)
     rows, context, period = encode_observation(measured, cfg, info.stellar_mass_msun)

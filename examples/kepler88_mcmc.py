@@ -6,7 +6,7 @@ proper measurement:
 
   1. re-refine the 2:1 fit at full precision (the saved parameters are
      rounded, and rounding alone moves chi2 by tens),
-  2. run an ensemble MCMC (`umbra.inference.mcmc`) around it,
+  2. run an ensemble MCMC (`ttvcompanion.inference.mcmc`) around it,
   3. report medians and 68% intervals, convergence diagnostics, and the
      comparison with the published values.
 
@@ -28,13 +28,13 @@ from pathlib import Path
 import numpy as np
 from astropy.table import Table
 
-from umbra.config import load_config
-from umbra.data.store import load_transit_times
-from umbra.inference.likelihood import TimingLikelihood, companion_periods, refine
-from umbra.inference.mcmc import run_mcmc
-from umbra.simulation.nbody import make_simulator
-from umbra.simulation.observe import ObservationModel
-from umbra.simulation.prior import CompanionPrior
+from ttvcompanion.config import load_config
+from ttvcompanion.data.store import load_transit_times
+from ttvcompanion.inference.likelihood import TimingLikelihood, companion_periods, refine
+from ttvcompanion.inference.mcmc import run_mcmc
+from ttvcompanion.simulation.nbody import make_simulator
+from ttvcompanion.simulation.observe import ObservationModel
+from ttvcompanion.simulation.prior import CompanionPrior
 
 TRANSITS = Path("examples/data/kepler88b.ecsv")
 # NASA Exoplanet Archive default solution for Kepler-88 c (as in kepler88_results.json).

@@ -44,7 +44,7 @@ jobs:
       - name: Type check
         run: uv run mypy
       - name: Fast tests
-        run: uv run pytest -m "not slow and not ml and not network and not ui" --cov=umbra
+        run: uv run pytest -m "not slow and not ml and not network and not ui" --cov=ttvcompanion
 
   # Web app tests (no torch): quick, run on every PR, including UI-only changes.
   ui:
@@ -88,5 +88,6 @@ jobs:
           uv venv --python 3.12 /tmp/venv
           uv pip install --python /tmp/venv/bin/python dist/*.whl
           cd "$(mktemp -d)"
-          /tmp/venv/bin/umbra --version
-          /tmp/venv/bin/umbra simulate --n 20
+          /tmp/venv/bin/ttvcompanion --version
+          /tmp/venv/bin/umbra --version  # old command name, kept as an alias
+          /tmp/venv/bin/ttvcompanion simulate --n 20

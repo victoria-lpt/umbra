@@ -6,7 +6,7 @@ mean x / (1 + s^2) and variance s^2 / (1 + s^2).
 
 import numpy as np
 
-from umbra.validation.calibration import (
+from ttvcompanion.validation.calibration import (
     central_interval_coverage,
     rank_uniformity_pvalues,
     sbc_ranks,

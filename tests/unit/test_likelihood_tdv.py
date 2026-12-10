@@ -6,14 +6,14 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from umbra.config import load_config
-from umbra.domain import TransitTimes
-from umbra.inference.likelihood import TimingLikelihood, refine, with_geometry
-from umbra.simulation.duration import transit_duration_variations
-from umbra.simulation.nbody import ReboundSimulator, TransitStateSimulator, make_simulator
-from umbra.simulation.observe import ObservationModel
-from umbra.simulation.prior import CompanionPrior, to_system
-from umbra.timing.ephemeris import fit_linear_ephemeris
+from ttvcompanion.config import load_config
+from ttvcompanion.domain import TransitTimes
+from ttvcompanion.inference.likelihood import TimingLikelihood, refine, with_geometry
+from ttvcompanion.simulation.duration import transit_duration_variations
+from ttvcompanion.simulation.nbody import ReboundSimulator, TransitStateSimulator, make_simulator
+from ttvcompanion.simulation.observe import ObservationModel
+from ttvcompanion.simulation.prior import CompanionPrior, to_system
+from ttvcompanion.timing.ephemeris import fit_linear_ephemeris
 
 ROOT = Path(__file__).resolve().parents[2]
 # Kepler-88-like system (as in test_likelihood.py) with an eccentric companion.

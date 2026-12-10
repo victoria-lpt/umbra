@@ -1,23 +1,24 @@
 # Command line
 
-All commands are subcommands of `umbra`. `umbra --version` prints the version;
-`umbra <command> --help` lists every option. Most commands take `--config`
+All commands are subcommands of `ttvcompanion` (the old name `umbra` still works as an alias).
+`ttvcompanion --version` prints the version;
+`ttvcompanion <command> --help` lists every option. Most commands take `--config`
 (default `configs/default.yaml`, or the copy shipped with the package).
 
 | Command | What it does |
 |---|---|
-| `umbra simulate` | Run the forward model in parallel and save a (θ, x) dataset |
-| `umbra train DATA` | Train the neural posterior estimator; writes the model and its run record |
-| `umbra validate MODEL DATA` | Calibration report (SBC rank uniformity + interval coverage) on held-out simulations |
-| `umbra measure PLANET` | Measure real transit times from MAST light curves |
-| `umbra infer MODEL TIMES` | Posterior for a hidden companion, then the exact N-body physics check |
-| `umbra sequential MODEL DATA TIMES` | Truncated sequential NPE: sharpen the posterior for one observed system |
-| `umbra ui` | Launch the web app |
+| `ttvcompanion simulate` | Run the forward model in parallel and save a (θ, x) dataset |
+| `ttvcompanion train DATA` | Train the neural posterior estimator; writes the model and its run record |
+| `ttvcompanion validate MODEL DATA` | Calibration report (SBC rank uniformity + interval coverage) on held-out simulations |
+| `ttvcompanion measure PLANET` | Measure real transit times from MAST light curves |
+| `ttvcompanion infer MODEL TIMES` | Posterior for a hidden companion, then the exact N-body physics check |
+| `ttvcompanion sequential MODEL DATA TIMES` | Truncated sequential NPE: sharpen the posterior for one observed system |
+| `ttvcompanion ui` | Launch the web app |
 
 ## simulate
 
 ```bash
-umbra simulate --config configs/default.yaml --n 2000 --seed 42
+ttvcompanion simulate --config configs/default.yaml --n 2000 --seed 42
 ```
 
 | Option | Meaning |
@@ -30,7 +31,7 @@ umbra simulate --config configs/default.yaml --n 2000 --seed 42
 ## train
 
 ```bash
-umbra train data/simulations/sims_2000_seed42.npz
+ttvcompanion train data/simulations/sims_2000_seed42.npz
 ```
 
 | Option | Meaning |
@@ -44,17 +45,17 @@ umbra train data/simulations/sims_2000_seed42.npz
 ## validate
 
 ```bash
-umbra validate models/posterior.pt data/simulations/sims_300_seed1001.npz --plot coverage.png
+ttvcompanion validate models/posterior.pt data/simulations/sims_300_seed1001.npz --plot coverage.png
 ```
 
-Writes the calibration result into the model's run record; `umbra infer` and the web
+Writes the calibration result into the model's run record; `ttvcompanion infer` and the web
 app refuse models that have not passed. `--out` writes the report as JSON, `--plot`
 a coverage plot (needs the `plots` extra).
 
 ## measure
 
 ```bash
-umbra measure "KOI-142 b" --koi 142.01 --mission kepler --out kepler88b.ecsv
+ttvcompanion measure "KOI-142 b" --koi 142.01 --mission kepler --out kepler88b.ecsv
 ```
 
 | Option | Meaning |
@@ -70,7 +71,7 @@ umbra measure "KOI-142 b" --koi 142.01 --mission kepler --out kepler88b.ecsv
 ## infer
 
 ```bash
-umbra infer models/posterior.pt examples/data/kepler88b.ecsv --report report.json
+ttvcompanion infer models/posterior.pt examples/data/kepler88b.ecsv --report report.json
 ```
 
 The network's draws are a fast first guess. By default every period-ratio family they
@@ -88,7 +89,7 @@ that fit.
 | `--workers` | Processes for the physics check (0 = all cores) |
 | `--jitter` | Also fit an extra timing error for each family, and judge the fit by whether the residuals still contain a periodic signal |
 | `--companion-times` | Measured transit times of the companion too (ECSV): fit both planets jointly instead of comparing period-ratio families |
-| `--allow-uncalibrated` | Run even if the model has not passed `umbra validate` (not recommended) |
+| `--allow-uncalibrated` | Run even if the model has not passed `ttvcompanion validate` (not recommended) |
 
 For MCMC error bars on a confirmed result, run
 `examples/mcmc_from_check.py --check report.json`.
@@ -96,7 +97,7 @@ For MCMC error bars on a confirmed result, run
 ## sequential
 
 ```bash
-umbra sequential models/kepler88/posterior.pt data/simulations/sims_60000_seed88.npz examples/data/kepler88b.ecsv
+ttvcompanion sequential models/kepler88/posterior.pt data/simulations/sims_60000_seed88.npz examples/data/kepler88b.ecsv
 ```
 
 Starts from an amortized model and runs `--rounds` (default 3) rounds of
@@ -106,7 +107,7 @@ to `<model dir>/tsnpe` unless `--out` is given.
 ## ui
 
 ```bash
-umbra ui --port 8501 --address localhost
+ttvcompanion ui --port 8501 --address localhost
 ```
 
 `--headless` skips opening a browser; `--address 0.0.0.0` shares the app on your

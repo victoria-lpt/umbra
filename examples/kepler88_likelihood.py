@@ -24,10 +24,10 @@ from pathlib import Path
 import numpy as np
 from astropy.table import Table
 
-from umbra.config import load_config
-from umbra.data.store import load_transit_times
-from umbra.inference.apply import encode_observation
-from umbra.inference.likelihood import (
+from ttvcompanion.config import load_config
+from ttvcompanion.data.store import load_transit_times
+from ttvcompanion.inference.apply import encode_observation
+from ttvcompanion.inference.likelihood import (
     RESONANCES,
     TimingLikelihood,
     chi2_many,
@@ -35,11 +35,11 @@ from umbra.inference.likelihood import (
     mode_of,
     refine,
 )
-from umbra.inference.npe import TrainedPosterior
-from umbra.simulation.features import pad_batch
-from umbra.simulation.nbody import make_simulator
-from umbra.simulation.observe import ObservationModel
-from umbra.simulation.prior import CompanionPrior
+from ttvcompanion.inference.npe import TrainedPosterior
+from ttvcompanion.simulation.features import pad_batch
+from ttvcompanion.simulation.nbody import make_simulator
+from ttvcompanion.simulation.observe import ObservationModel
+from ttvcompanion.simulation.prior import CompanionPrior
 
 TRANSITS = Path("examples/data/kepler88b.ecsv")
 PUBLISHED_RATIO = 2.033

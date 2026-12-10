@@ -33,15 +33,15 @@ from typing import Any
 import numpy as np
 from astropy.table import Table
 
-from umbra.config import load_config
-from umbra.data.store import load_transit_times
-from umbra.inference.apply import encode_observation
-from umbra.inference.check import physics_check
-from umbra.inference.likelihood import TimingLikelihood, linear_marginal_residuals, mode_of
-from umbra.inference.npe import TrainedPosterior
-from umbra.simulation.nbody import UnstableSystemError, make_simulator
-from umbra.simulation.observe import ObservationModel
-from umbra.simulation.prior import CompanionPrior
+from ttvcompanion.config import load_config
+from ttvcompanion.data.store import load_transit_times
+from ttvcompanion.inference.apply import encode_observation
+from ttvcompanion.inference.check import physics_check
+from ttvcompanion.inference.likelihood import TimingLikelihood, linear_marginal_residuals, mode_of
+from ttvcompanion.inference.npe import TrainedPosterior
+from ttvcompanion.simulation.nbody import UnstableSystemError, make_simulator
+from ttvcompanion.simulation.observe import ObservationModel
+from ttvcompanion.simulation.prior import CompanionPrior
 
 DATA = Path("examples/data/catalog")
 SNR_BINS = ((0.0, 3.0), (3.0, 10.0), (10.0, 30.0), (30.0, np.inf))

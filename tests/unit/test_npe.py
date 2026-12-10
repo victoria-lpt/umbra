@@ -7,10 +7,10 @@ import pytest
 
 pytest.importorskip("sbi")
 
-from umbra.config import ExperimentConfig
-from umbra.inference.npe import TrainedPosterior, train_npe
-from umbra.simulation.dataset import SimulatedDataset
-from umbra.simulation.prior import CompanionPrior
+from ttvcompanion.config import ExperimentConfig
+from ttvcompanion.inference.npe import TrainedPosterior, train_npe
+from ttvcompanion.simulation.dataset import SimulatedDataset
+from ttvcompanion.simulation.prior import CompanionPrior
 
 pytestmark = pytest.mark.ml
 

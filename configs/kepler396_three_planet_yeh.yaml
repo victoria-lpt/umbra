@@ -1,7 +1,7 @@
 # Kepler-396 three-planet prior matching Yeh et al. (2026, arXiv 2611.17667): d's
 # period limited to their exterior window, 90-180 d. Use with their transit times
 # (examples/kepler396_yeh_times.py, stellar mass 0.946 M_sun from the files) to test
-# whether umbra finds their 144 d solution on their data. Otherwise the same as
+# whether the finder finds their 144 d solution on their data. Otherwise the same as
 # kepler396_three_planet_wide.yaml (all planets coplanar; Yeh's 3pA2 is coplanar too).
 # For exact-likelihood fits only. Do not train with this.
 seed: 396

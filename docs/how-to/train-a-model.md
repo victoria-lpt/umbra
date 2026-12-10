@@ -20,10 +20,10 @@ Copy `configs/default.yaml` (or `configs/kepler88.yaml` for a targeted example) 
 ## 2. Simulate, train, validate
 
 ```bash
-umbra simulate --config configs/my.yaml
-umbra simulate --config configs/my.yaml --n 300 --seed 1001     # held-out test set
-umbra train data/simulations/<sims file> --config configs/my.yaml
-umbra validate models/my/posterior.pt data/simulations/sims_300_seed1001.npz --config configs/my.yaml
+ttvcompanion simulate --config configs/my.yaml
+ttvcompanion simulate --config configs/my.yaml --n 300 --seed 1001     # held-out test set
+ttvcompanion train data/simulations/<sims file> --config configs/my.yaml
+ttvcompanion validate models/my/posterior.pt data/simulations/sims_300_seed1001.npz --config configs/my.yaml
 ```
 
 The web app's **Models** panel prints these commands for the config you pick.
@@ -31,11 +31,11 @@ The web app's **Models** panel prints these commands for the config you pick.
 - Long runs: `--checkpoint-every N` and `--resume` continue an interrupted training run.
 - Low memory: `--fresh-per-epoch N` simulates new systems each epoch instead of
   holding a large set in memory.
-- Sharper posterior for one star: `umbra sequential` runs truncated sequential NPE
+- Sharper posterior for one star: `ttvcompanion sequential` runs truncated sequential NPE
   around a single observation.
 
 ## 3. Use it
 
-A model that passed `umbra validate` appears in the web app's **Models** panel and can
-be used with `umbra infer`. Models that failed calibration are refused unless you pass
+A model that passed `ttvcompanion validate` appears in the web app's **Models** panel and can
+be used with `ttvcompanion infer`. Models that failed calibration are refused unless you pass
 `--allow-uncalibrated`.

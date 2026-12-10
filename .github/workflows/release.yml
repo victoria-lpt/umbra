@@ -1,9 +1,9 @@
 name: Release
 
-# Publish to PyPI (as umbra-ttv) when a version tag is pushed, e.g. `git tag v0.1.0`.
+# Publish to PyPI (as ttv-companion-finder) when a version tag is pushed, e.g. `git tag v0.1.0`.
 # Uses PyPI trusted publishing: no API token is stored anywhere. One-time setup on
-# pypi.org: add a "pending publisher" for project umbra-ttv, owner victoria-lpt,
-# repository umbra, workflow release.yml, environment pypi.
+# pypi.org: add a "pending publisher" for project ttv-companion-finder, owner victoria-lpt,
+# repository umbra (or its new name after a rename), workflow release.yml, environment pypi.
 
 on:
   push:
@@ -15,9 +15,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0
-      - name: Tag must match umbra.__version__
+      - name: Tag must match ttvcompanion.__version__
         run: |
-          version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/umbra/__init__.py)
+          version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/ttvcompanion/__init__.py)
           test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != v$version"; exit 1; }
       - name: Build sdist and wheel
         run: uv build
@@ -26,7 +26,7 @@ jobs:
           uv venv --python 3.12 /tmp/venv
           uv pip install --python /tmp/venv/bin/python dist/*.whl
           cd "$(mktemp -d)"
-          /tmp/venv/bin/umbra --version
+          /tmp/venv/bin/ttvcompanion --version
       - uses: actions/upload-artifact@v4
         with:
           name: dist

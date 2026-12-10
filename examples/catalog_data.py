@@ -28,10 +28,10 @@ import astropy.units as u
 import numpy as np
 from astropy.table import Table
 
-from umbra.data.archive import TAP_URL
-from umbra.data.catalogs import fetch_vizier, holczer_transit_times
-from umbra.data.http import cached_get
-from umbra.data.store import save_transit_times
+from ttvcompanion.data.archive import TAP_URL
+from ttvcompanion.data.catalogs import fetch_vizier, holczer_transit_times
+from ttvcompanion.data.http import cached_get
+from ttvcompanion.data.store import save_transit_times
 
 CACHE = Path("data/raw/cache")
 OUT = Path("examples/data/catalog")

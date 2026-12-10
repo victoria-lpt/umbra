@@ -2,7 +2,7 @@
 
 The check fits two planets. When a system has a third, the best two-planet fit
 leaves a periodic pattern in the residuals that inflating the error bars cannot
-remove; `umbra.inference.check.unmodelled_signal` measures it as a false-alarm
+remove; `ttvcompanion.inference.check.unmodelled_signal` measures it as a false-alarm
 probability (FAP), and `judge_extra_planet` turns it into none / possible /
 likely. This script picks and checks those thresholds:
 
@@ -14,7 +14,7 @@ likely. This script picks and checks those thresholds:
         Kepler + TESS times (must warn), Kepler-51 and a few catalog KOIs;
   summary  false-alarm rate and detection rate per threshold and S/N bin.
 
-The check runs as `umbra infer` does by default (no jitter); real systems are
+The check runs as `ttvcompanion infer` does by default (no jitter); real systems are
 also run with `--jitter`.
 Each record also stores the best fit's residuals (`fit`), so the statistic can
 be re-tuned without refitting; the committed results files leave them out.
@@ -41,21 +41,21 @@ from typing import Any
 import numpy as np
 from astropy.table import Table
 
-from umbra.config import load_config
-from umbra.data.store import load_transit_times
-from umbra.inference.apply import encode_observation
-from umbra.inference.check import (
+from ttvcompanion.config import load_config
+from ttvcompanion.data.store import load_transit_times
+from ttvcompanion.inference.apply import encode_observation
+from ttvcompanion.inference.check import (
     EXTRA_FAP_LIKELY,
     EXTRA_FAP_POSSIBLE,
     best_family,
     joint_physics_check,
     physics_check,
 )
-from umbra.inference.likelihood import TimingLikelihood, linear_marginal_residuals
-from umbra.inference.npe import TrainedPosterior
-from umbra.simulation.nbody import UnstableSystemError, make_simulator
-from umbra.simulation.observe import ObservationModel
-from umbra.simulation.prior import D_NAMES, DERIVED_NAMES, CompanionPrior
+from ttvcompanion.inference.likelihood import TimingLikelihood, linear_marginal_residuals
+from ttvcompanion.inference.npe import TrainedPosterior
+from ttvcompanion.simulation.nbody import UnstableSystemError, make_simulator
+from ttvcompanion.simulation.observe import ObservationModel
+from ttvcompanion.simulation.prior import D_NAMES, DERIVED_NAMES, CompanionPrior
 
 CAT = Path("examples/data/catalog")
 DATA = Path("examples/data")

@@ -23,7 +23,7 @@ def _build_module():  # type: ignore[no-untyped-def]
 
 
 def test_build_writes_a_self_contained_site(tmp_path: Path) -> None:
-    from umbra.ui import server
+    from ttvcompanion.ui import server
 
     build = _build_module()
     out = tmp_path / "space"
@@ -51,7 +51,7 @@ def test_build_writes_a_self_contained_site(tmp_path: Path) -> None:
 
     # strangers aren't pointed at missing models or CLI-only scripts
     demo = (out / "static/static-demo.js").read_text()
-    assert "window.UMBRA_DEMO" in demo and "Demo: precomputed examples only" in demo
+    assert "window.TTVCOMPANION_DEMO" in demo and "Demo: precomputed examples only" in demo
     assert "pypi.org/project/umbra-ttv" in demo and "zenodo.25021272" in demo
     app = (out / "static/app.js").read_text()
     assert "DEMO() ? " in app.split("no trained models in models/")[0].rsplit("\n", 1)[1]

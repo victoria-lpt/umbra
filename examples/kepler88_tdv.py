@@ -37,9 +37,9 @@ import numpy as np
 from astropy.table import Table
 from scipy.optimize import minimize_scalar
 
-from umbra.config import load_config
-from umbra.data.store import load_transit_times
-from umbra.inference.likelihood import (
+from ttvcompanion.config import load_config
+from ttvcompanion.data.store import load_transit_times
+from ttvcompanion.inference.likelihood import (
     TimingLikelihood,
     companion_periods,
     fit_jitter,
@@ -47,10 +47,10 @@ from umbra.inference.likelihood import (
     residual_fap,
     with_geometry,
 )
-from umbra.inference.mcmc import run_mcmc
-from umbra.simulation.nbody import make_simulator
-from umbra.simulation.observe import ObservationModel
-from umbra.simulation.prior import CompanionPrior, PriorBounds
+from ttvcompanion.inference.mcmc import run_mcmc
+from ttvcompanion.simulation.nbody import make_simulator
+from ttvcompanion.simulation.observe import ObservationModel
+from ttvcompanion.simulation.prior import CompanionPrior, PriorBounds
 
 TRANSITS = Path("examples/data/kepler88b.ecsv")
 RADIUS_RATIO = 0.0386  # koi_ror, K00142.01

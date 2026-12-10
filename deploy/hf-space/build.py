@@ -1,9 +1,9 @@
 """Build the static Hugging Face Space: the web UI with precomputed analyses, no server.
 
-    uv run python deploy/hf-space/build.py --out ~/umbra-space
+    uv run python deploy/hf-space/build.py --out ~/ttvcompanion-space
     uv run python deploy/hf-space/build.py --precompute   # only after the models change
 
-The site is the normal UI (`src/umbra/ui/static/`) plus `static-demo.js`, which answers
+The site is the normal UI (`src/ttvcompanion/ui/static/`) plus `static-demo.js`, which answers
 the page's API calls from JSON files saved here at build time. So the examples open
 instantly and nothing runs on Hugging Face; new searches need the installed app.
 
@@ -35,7 +35,7 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 DEMO = HERE / "demo"
-UI = REPO / "src" / "umbra" / "ui" / "static"
+UI = REPO / "src" / "ttvcompanion" / "ui" / "static"
 
 EXAMPLES = [
     {
@@ -88,9 +88,9 @@ def _candidates(meta: Path) -> Any:
 
 
 def precompute(models: Path, workers: int, n: int) -> None:
-    from umbra.data.store import load_transit_times
-    from umbra.inference import check
-    from umbra.ui import server
+    from ttvcompanion.data.store import load_transit_times
+    from ttvcompanion.inference import check
+    from ttvcompanion.ui import server
 
     # the UI uses every core; keep both checks to `workers`
     orig = {name: getattr(check, name) for name in ("physics_check", "joint_physics_check")}
@@ -164,7 +164,7 @@ def page() -> str:
 def build(out: Path, models: Path) -> None:
     from fastapi.testclient import TestClient
 
-    from umbra.ui import server
+    from ttvcompanion.ui import server
 
     if out == REPO or REPO in out.parents:
         raise SystemExit(f"--out must be outside the repository ({REPO})")

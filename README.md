@@ -13,7 +13,7 @@ non-transiting companion could cause the observed O − C, and says how far the 
 be trusted. A neural posterior trained on N-body simulations proposes companions in
 seconds; an exact N-body refit then gives the verdict: **confirmed**, **ambiguous** or
 **poor fit**. It runs as a local web app or from the command line (Python package
-`umbra-ttv`, command `umbra`).
+`ttv-companion-finder`, command `ttvcompanion`).
 
 **Documentation: [victoria-lpt.github.io/umbra](https://victoria-lpt.github.io/umbra/)** ·
 **Try it in the browser: [demo on Hugging Face](https://huggingface.co/spaces/victoria-lpt/ttv-companion-finder)** ·
@@ -54,21 +54,21 @@ Tests and limitations: [validation](https://victoria-lpt.github.io/umbra/validat
 Python 3.11–3.13.
 
 ```bash
-pip install "umbra-ttv[all]"     # add --extra-index-url https://download.pytorch.org/whl/cpu for CPU-only torch
+pip install "ttv-companion-finder[all]"     # add --extra-index-url https://download.pytorch.org/whl/cpu for CPU-only torch
 ```
 
 ## Quickstart
 
 ```bash
-umbra ui          # web app at http://localhost:8501; choose "Load the Kepler-88 example"
+ttvcompanion ui          # web app at http://localhost:8501; choose "Load the Kepler-88 example"
 ```
 
 From the command line, train and validate a model once, then infer:
 
 ```bash
-umbra simulate --n 2000 && umbra train data/simulations/sims_2000_seed42.npz
-umbra simulate --n 300 --seed 1001 && umbra validate models/posterior.pt data/simulations/sims_300_seed1001.npz
-umbra infer models/posterior.pt examples/data/kepler88b.ecsv --report report.json
+ttvcompanion simulate --n 2000 && ttvcompanion train data/simulations/sims_2000_seed42.npz
+ttvcompanion simulate --n 300 --seed 1001 && ttvcompanion validate models/posterior.pt data/simulations/sims_300_seed1001.npz
+ttvcompanion infer models/posterior.pt examples/data/kepler88b.ecsv --report report.json
 ```
 
 Next: the [Kepler-88 tutorial](https://victoria-lpt.github.io/umbra/tutorials/kepler88/),

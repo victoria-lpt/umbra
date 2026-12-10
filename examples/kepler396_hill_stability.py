@@ -47,8 +47,8 @@ import rebound
 sys.path.insert(0, str(Path(__file__).parent))
 import kepler396_tess_predictions as k396
 
-from umbra.domain import PlanetarySystem
-from umbra.simulation.nbody import EARTH_TO_SUN
+from ttvcompanion.domain import PlanetarySystem
+from ttvcompanion.simulation.nbody import EARTH_TO_SUN
 
 DATA = Path("examples/data")
 HILL_REQUIRED = 2 * np.sqrt(3)

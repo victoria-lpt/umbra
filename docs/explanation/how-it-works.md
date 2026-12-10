@@ -21,7 +21,7 @@ inverse problem from simulations instead:
 
 Once trained, the network gives a posterior for a new system in seconds. This is
 *amortized simulation-based inference*. Every model is checked for calibration on
-held-out simulations (`umbra validate`) before it may be used.
+held-out simulations (`ttvcompanion validate`) before it may be used.
 
 ## Step 2: the exact N-body check
 

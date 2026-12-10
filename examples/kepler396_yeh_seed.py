@@ -27,7 +27,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 import kepler396_tess_predictions as k396
 
-from umbra.simulation.nbody import ReboundSimulator
+from ttvcompanion.simulation.nbody import ReboundSimulator
 
 DATA = Path("examples/data")
 TWO_PI = 2 * np.pi

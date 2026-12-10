@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from umbra.config import ExperimentConfig, PriorConfig
-from umbra.domain import PlanetParams, TransitTimes
+from ttvcompanion.config import ExperimentConfig, PriorConfig
+from ttvcompanion.domain import PlanetParams, TransitTimes
 
 
 def test_default_config_loads(cfg: ExperimentConfig) -> None:

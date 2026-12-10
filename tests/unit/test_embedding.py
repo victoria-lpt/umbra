@@ -3,13 +3,13 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from umbra.inference.embedding import (  # noqa: E402
+from ttvcompanion.inference.embedding import (  # noqa: E402
     ConvEmbedding,
     TimingEmbedding,
     TransformerEmbedding,
     make_embedding,
 )
-from umbra.simulation.features import N_CHANNELS  # noqa: E402
+from ttvcompanion.simulation.features import N_CHANNELS  # noqa: E402
 
 pytestmark = pytest.mark.ml
 

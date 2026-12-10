@@ -1,7 +1,7 @@
 # File formats
 
 Supply one [ECSV](https://docs.astropy.org/en/stable/io/ascii/ecsv.html) file per
-planet. `umbra measure` and the web app's **Transits** step write this format from
+planet. `ttvcompanion measure` and the web app's **Transits** step write this format from
 Kepler/TESS light curves.
 
 | Column | Unit | Meaning |
@@ -22,7 +22,7 @@ the 122 Holczer et al. (2016) transit times of Kepler-88 b.
 If the companion transits too, give its times in a second file of the same format:
 
 ```bash
-umbra infer MODEL kepler396b.ecsv --companion-times kepler396c.ecsv
+ttvcompanion infer MODEL kepler396b.ecsv --companion-times kepler396c.ecsv
 ```
 
 Both planets are then fitted jointly instead of comparing period-ratio families. In
@@ -31,6 +31,6 @@ the web app, load both files in the **Transits** step.
 ## Tips
 
 - Times must be BJD_TDB. Convert at input; everything inside works in BJD_TDB days.
-- If the quoted errors may be too small, add `--jitter` to `umbra infer`.
+- If the quoted errors may be too small, add `--jitter` to `ttvcompanion infer`.
 - A model covers only the transiting period, stellar mass and number of transits it
   was trained on; the web app's **Models** panel shows which models cover your star.

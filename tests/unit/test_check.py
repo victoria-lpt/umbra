@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from umbra.inference.check import FamilyStatus, Verdict, judge
+from ttvcompanion.inference.check import FamilyStatus, Verdict, judge
 
 ROOT = Path(__file__).resolve().parents[2]
 INF = float("inf")
@@ -45,13 +45,13 @@ def test_no_finite_family_is_an_error() -> None:
 def test_check_confirms_the_true_family_on_simulated_data() -> None:
     """Draws from the true (2:1) family and a wrong (3:1) one: the check picks 2:1."""
     pytest.importorskip("ttvfast")
-    from umbra.config import load_config
-    from umbra.inference.check import check_families
-    from umbra.inference.likelihood import TimingLikelihood
-    from umbra.simulation.nbody import TTVFastSimulator
-    from umbra.simulation.observe import ObservationModel
-    from umbra.simulation.prior import CompanionPrior, to_system
-    from umbra.timing.ephemeris import fit_linear_ephemeris
+    from ttvcompanion.config import load_config
+    from ttvcompanion.inference.check import check_families
+    from ttvcompanion.inference.likelihood import TimingLikelihood
+    from ttvcompanion.simulation.nbody import TTVFastSimulator
+    from ttvcompanion.simulation.observe import ObservationModel
+    from ttvcompanion.simulation.prior import CompanionPrior, to_system
+    from ttvcompanion.timing.ephemeris import fit_linear_ephemeris
 
     cfg = load_config(ROOT / "configs" / "kepler88.yaml")
     prior = CompanionPrior(cfg.prior)
@@ -82,7 +82,7 @@ def test_report_round_trips_through_json() -> None:
     import json
     from pathlib import Path
 
-    from umbra.inference.check import CheckResult, best_family, explain
+    from ttvcompanion.inference.check import CheckResult, best_family, explain
 
     d = json.loads(Path("examples/data/kepler396_infer_check.json").read_text())
     res = CheckResult.from_dict(d)
