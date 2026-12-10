@@ -8,7 +8,7 @@ pattern test, and, for validation, the period ratios of the other planets
 already known in the same system (from the NASA Exoplanet Archive KOI table).
 
 A KOI whose best family sits near a known neighbour's period ratio is a
-check that umbra finds real planets; a "confirmed" family with no known
+check that the finder finds real planets; a "confirmed" family with no known
 neighbour there is a candidate for a non-transiting companion.
 
 Run (after training and validating the band's model):

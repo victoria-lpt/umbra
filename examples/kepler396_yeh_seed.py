@@ -1,13 +1,13 @@
 """Yeh et al.'s 3pA2 (d at 144 d) as a start for the d-period profile.
 
-PR #24 (kepler396_tess_predictions.py) reproduced 3pA2 as umbra parameters at
+PR #24 (kepler396_tess_predictions.py) reproduced 3pA2 as the finder's parameters at
 Yeh's own epoch, BJD 2454994.5075. The profile (kepler396_period_d_profile.py)
 uses the config's t_ref, BJD 2454953.5, so the same initial state is
 integrated back to that epoch (REBOUND IAS15) and its osculating Jacobi
 elements are written as a seed. b's phase and the period scale are matched by
 the likelihood, so they do not need converting.
 
-3pA2 fails umbra's default Hill pre-filter (c-d gap 2.8 mutual Hill radii), so
+3pA2 fails the finder's default Hill pre-filter (c-d gap 2.8 mutual Hill radii), so
 the check here and the profile seeded with it need --hill-factor below 2.8 or
 none (research log section 23).
 

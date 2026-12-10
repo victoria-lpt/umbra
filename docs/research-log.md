@@ -1,4 +1,4 @@
-# Umbra research log
+# TTV Companion Finder research log
 
 The full record of what was tried, what worked and what did not, in order. Each section has the commands to reproduce it. The [README](../README.md) has the short version.
 
@@ -21,7 +21,7 @@ The full record of what was tried, what worked and what did not, in order. Each 
 - [15. Which period? Kepler-88 c](#15-which-period-kepler-88-c)
 - [16. Catalog run: 84 Holczer TTV planets with periods of 10–30 d](#16-catalog-run-84-holczer-ttv-planets-with-periods-of-1030-d)
 - [17. Trusting the simulator: the analytic TTV formula](#17-trusting-the-simulator-the-analytic-ttv-formula)
-- [18. Simulated test catalog: scoring umbra where the answer is known](#18-simulated-test-catalog-scoring-umbra-where-the-answer-is-known)
+- [18. Simulated test catalog: scoring the finder where the answer is known](#18-simulated-test-catalog-scoring-the-finder-where-the-answer-is-known)
 - [19. Kepler-396: degeneracy or worse fit? Mass profile and nested sampling](#19-kepler-396-degeneracy-or-worse-fit-mass-profile-and-nested-sampling)
 - [20. Kepler-396: a third planet](#20-kepler-396-a-third-planet)
 - [21. Transit durations: is there enough signal?](#21-transit-durations-is-there-enough-signal)
@@ -34,7 +34,7 @@ The full record of what was tried, what worked and what did not, in order. Each 
 Kepler-88 b (KOI-142.01) is the "king of TTVs": its transits arrive up to
 **12 hours** early or late. The cause, Kepler-88 c, never transits; it was
 found from these timings alone (Nesvorný et al. 2013). That makes it the
-honest test: **can umbra recover a known hidden planet from real Kepler data,
+honest test: **can the finder recover a known hidden planet from real Kepler data,
 without being told the answer?** The companion prior is broad (0.3–1000 M⊕,
 period ratio 1.2–3.5); published values are used only for comparison.
 
@@ -85,7 +85,7 @@ uv run python examples/kepler88.py      # all figures + examples/data/kepler88_r
 
 ![Posterior for the hidden planet vs published Kepler-88 c](images/kepler88_posterior.png)
 
-| | umbra (median, 68%) | Published Kepler-88 c |
+| | TTV Companion Finder (median, 68%) | Published Kepler-88 c |
 |---|---|---|
 | Mass | **204 M⊕** (62–580) | 214 M⊕ |
 | Period ratio P_c/P_b | three modes: ≈2.04, ≈2.5, ≈3.05 | 2.033 |
@@ -358,7 +358,7 @@ correlations that make random-walk samplers crawl. 32 walkers × 20,000 steps,
 37 min on 16 cores; the chain is 85 autocorrelation times long (converged by
 emcee's rule of thumb of 50).
 
-| Kepler-88 c | umbra (median, 68%) | Published |
+| Kepler-88 c | TTV Companion Finder (median, 68%) | Published |
 |---|---|---|
 | Mass | **211.9 ± 1.8 M⊕** | 214.1 M⊕ |
 | Period ratio P<sub>c</sub>/P<sub>b</sub> | 2.04025 ± 0.00012 | 2.033 |
@@ -414,13 +414,13 @@ VERDICT: 2:1 confirmed; every other family is excluded by more than delta chi2 =
 
 ### 12. Benchmarks: Kepler-396 and Kepler-51
 
-Kepler-88 is one star. To see how umbra behaves elsewhere, it was run on two
+Kepler-88 is one star. To see how the finder behaves elsewhere, it was run on two
 more systems whose companions are published:
 
 - **Kepler-396** (43.0 d planet b, companion c at 88.5 d, period ratio 2.06):
   a clean two-planet system, the "should work" case.
 - **Kepler-51** (45.2 d planet b, plus planets c, d and e): four planets, so
-  umbra's two-planet model is too simple on purpose. This is the "should
+  the finder's two-planet model is too simple on purpose. This is the "should
   fail, and say so" case.
 
 ```bash
@@ -489,7 +489,7 @@ column); much larger means the model misses the data.
   every family, including the published one, lands within a few χ² of the
   others, and all are about three times the expected value. The published
   solution was not found by timing b alone: that fit also used the transit
-  times of planet c itself, which pin down c's period directly. umbra sees
+  times of planet c itself, which pin down c's period directly. The finder sees
   one planet only, so many companions explain b's wiggles about equally well
   (or equally badly).
 - **"Poor fit, can't tell" is the right answer here.** The check does not
@@ -522,7 +522,7 @@ A "poor fit" has two possible causes: the model is missing something (another
 planet), or the quoted error bars are too small. Published timing errors are
 often optimistic. `--jitter` (also a checkbox in the UI) tests the second:
 
-1. For each family's best fit, umbra fits one extra error *s* (the "jitter"),
+1. For each family's best fit, the finder fits one extra error *s* (the "jitter"),
    added to every error bar: σ² → σ² + s². It picks the *s* that makes the
    data most probable.
 2. Families are then compared by −2 log L instead of χ². Inflating the errors
@@ -546,7 +546,7 @@ often optimistic. `--jitter` (also a checkbox in the UI) tests the second:
   of extra error, b's residuals keep a periodic pattern. The best b-only fit
   misses something real (section 14 shows what).
 - **Kepler-51 becomes "ambiguous", not "confirmed".** With modest jitter its
-  residuals look like noise, but every family fits about equally well. So umbra
+  residuals look like noise, but every family fits about equally well. So the finder
   still won't name a companion for a four-planet system. That is the honest answer.
 
 ### 14. Both planets transit: the joint fit (Kepler-396)
@@ -586,17 +586,17 @@ in `tests/unit/test_likelihood.py`).
 - **A bad catalog point was hiding here.** The first joint fits gave χ² ≈
   20,000. The cause was c's first transit: Holczer flags it (`f_O-C = *`), and its
   O−C is exactly −230.0000 min with a 0.8 min error, a fit that hit a limit.
-  umbra now drops flagged rows when reading Holczer times. This affects none of
+  The finder now drops flagged rows when reading Holczer times. This affects none of
   the three b planets used so far, but does affect some catalog KOIs.
 - **Two planets' TTVs pin the period ratio, but not the masses.** The fit
   prefers low masses with eccentric orbits. The published solution (75.5 and
-  17.9 M⊕) fits these 44 times worse in umbra's model: starting there, the fit
+  17.9 M⊕) fits these 44 times worse in the finder's model: starting there, the fit
   moves away to ≈ 8 M⊕ each with χ² ≈ 1,900. Near resonance, TTVs trade mass
   against eccentricity; published fits often break that trade-off with extra
-  assumptions or data. With only transit times, umbra can't, and says so.
+  assumptions or data. With only transit times, the finder can't, and says so.
 - **c's times need about 5 min of extra error** with this model, against quoted
   errors of 0.8 min. Either the quoted errors are optimistic, or something more
-  is going on (mutual inclination, a third body), which umbra's coplanar
+  is going on (mutual inclination, a third body), which the finder's coplanar
   two-planet model leaves out.
 
 ### 15. Which period? Kepler-88 c
@@ -614,7 +614,7 @@ used. This script takes the best MCMC solution and computes c's period every way
 
 | Definition (best MCMC solution) | Kepler-88 c [d] |
 |---|---|
-| Osculating at the start of the Kepler data, Jacobi coordinates (umbra's θ) | 22.2668 |
+| Osculating at the start of the Kepler data, Jacobi coordinates (the finder's θ) | 22.2668 |
 | Same, star-centred coordinates | 22.2686 |
 | Osculating, range over the Kepler baseline | 22.245 – 22.271 |
 | Osculating, averaged over the baseline | 22.2616 |
@@ -634,7 +634,7 @@ used. This script takes the best MCMC solution and computes c's period every way
   test checks it recovers the true osculating period of simulated data.
 - **The definition still matters at this precision.** The definitions spread
   over 0.009 d, about 7 error bars. So a quoted period near resonance means little
-  without saying which one it is. umbra reports the osculating Jacobi period at
+  without saying which one it is. The finder reports the osculating Jacobi period at
   the start of the Kepler data.
 
 ### 16. Catalog run: 84 Holczer TTV planets with periods of 10–30 d
@@ -669,7 +669,7 @@ draws and the physics check with jitter: about 36 s per KOI, 50 min in all.
 **Validation against known planets.** For each KOI the run also records the period
 ratios of the other KOIs around the same star (archive cumulative table, false
 positives excluded). 35 KOIs have a known neighbour with a ratio inside the prior
-(1.2–4). In 5 of them umbra's best fit lands within 3% of that ratio:
+(1.2–4). In 5 of them the finder's best fit lands within 3% of that ratio:
 
 | KOI | Planet | Verdict | Best fit ratio | Known neighbour's ratio |
 |---|---|---|---|---|
@@ -690,14 +690,14 @@ the same 35 KOIs, matching within 3% of any known neighbour
 | Always 1.5 | 4 |
 | Always 2.5 or 3.0 | 1 each |
 | Uniform random ratio in 1.2–4 (expected) | 1.9 |
-| umbra's ratios, shuffled between KOIs (mean of 5,000) | 2.2 (umbra ≥ 5 in 6% of shuffles) |
-| **umbra's best fit** | **5** |
+| TTV Companion Finder's ratios, shuffled between KOIs (mean of 5,000) | 2.2 (the finder ≥ 5 in 6% of shuffles) |
+| **TTV Companion Finder's best fit** | **5** |
 
-So umbra's best fit beats a random guess, only marginally beats its own ratios
+So the finder's best fit beats a random guess, only marginally beats its own ratios
 shuffled, and loses to "always 2:1". The fairer reading uses the families, not the
-single best fit: in 18 cases a known neighbour sits inside one of umbra's resonant
-families (2:1, 5:2 or 3:1, ±0.15). umbra **never excluded** that family (0 of 18) and
-ranked it best in 8. But umbra excludes few families anywhere (13 of 140), so "never
+single best fit: in 18 cases a known neighbour sits inside one of the finder's resonant
+families (2:1, 5:2 or 3:1, ±0.15). The finder **never excluded** that family (0 of 18) and
+ranked it best in 8. But the finder excludes few families anywhere (13 of 140), so "never
 wrong" is weak evidence too.
 
 **Candidates and misses.**
@@ -728,7 +728,7 @@ wrong" is weak evidence too.
   2.058); Kepler-11 c and Kepler-26 b are not. Three of the close matches in the table
   above are *ambiguous* KOIs whose best fit happened to land right.
 - **It does not beat the 2:1 prior yet.** The best-fit ratio alone does worse than
-  "always guess 2:1". What umbra adds is safety, not discovery: it never ruled out a
+  "always guess 2:1". What the finder adds is safety, not discovery: it never ruled out a
   family where a real neighbour sits, and when it does land on the right family the
   ratio is precise (0.1–0.5% for Kepler-9 b, 176 c, 277 b, 30 b).
 - **Multi-planet systems break the two-planet model**, as expected: the large jitters
@@ -749,7 +749,7 @@ Near a first-order resonance (2:1, 3:2, ...), Lithwick, Xie & Wu (2012) give the
 in closed form: sinusoids at the "super-period" 1 / |j/P′ − (j−1)/P|, with amplitudes
 proportional to the other planet's mass and to 1/Δ, where Δ is the fractional distance
 from resonance. The script simulates Earth-mass pairs near 2:1 and 3:2 with both of
-umbra's simulators, fits each planet's transit times with a line plus a sinusoid at the
+the finder's simulators, fits each planet's transit times with a line plus a sinusoid at the
 super-period, and divides the fitted amplitude by the formula's.
 
 | Δ | 2:1 inner | 2:1 outer | 3:2 inner | 3:2 outer |
@@ -772,7 +772,7 @@ super-period, and divides the fitted amplitude by the formula's.
 - **The drift with Δ is the formula's, not the simulators'.** It is smooth, the same for
   both masses and both simulators, and in the direction expected from the formula's
   coefficients f and g, which are their Δ → 0 limits. Real Kepler pairs typically sit at
-  Δ ≈ 0.01–0.05, so the formula is good to 10–30% there, which is why umbra simulates
+  Δ ≈ 0.01–0.05, so the formula is good to 10–30% there, which is why the finder simulates
   instead.
 - **First attempt, kept as a lesson:** with 10–30 M⊕ planets started on circular orbits
   the ratios scattered from 0.25 to 1.9. A circular start is not zero *free*
@@ -780,7 +780,7 @@ super-period, and divides the fitted amplitude by the formula's.
   masses small removes it.
 - A unit test now checks one case (Earth masses, Δ = 0.02 from 2:1, within 15%).
 
-### 18. Simulated test catalog: scoring umbra where the answer is known
+### 18. Simulated test catalog: scoring the finder where the answer is known
 
 ```bash
 uv run python examples/sim_catalog.py --model models/catalog_10_30/posterior.pt \
@@ -788,7 +788,7 @@ uv run python examples/sim_catalog.py --model models/catalog_10_30/posterior.pt 
 uv run python examples/sim_catalog.py --summary examples/data/catalog/sim_10_30.json
 ```
 
-Section 16 could only score umbra against known neighbours, which may not be the planets
+Section 16 could only score the finder against known neighbours, which may not be the planets
 causing the TTVs. Here every answer is known. Each of the 84 catalog KOIs serves as a
 template (its real epochs, error bars, period and stellar mass); the script plants a
 companion drawn from the band's prior (uniform period ratio 1.2–4), simulates the transit
@@ -820,7 +820,7 @@ TTV signal (square root of its χ² against a straight-line ephemeris).
   "always 2:1" is right only 19 times, but "always other" is right 111 times, because a
   uniform ratio prior puts two thirds of companions outside the resonant windows. On
   real Kepler pairs, which crowd near resonances, the 2:1 guess is the stronger baseline
-  (section 16). Neither baseline can ever "confirm" anything, though, while umbra's
+  (section 16). Neither baseline can ever "confirm" anything, though, while the finder's
   confirmations are mostly right.
 
 **Follow-up: can a better search fix the strong-signal failures?** No, not from the
@@ -954,13 +954,13 @@ cap matters little.
   (−85° and 111°) are far from what zero free eccentricity predicts. In the
   same paper, the MCMC with free eccentricity puts a 99.7% upper limit of
   22.2 M⊕ on b's mass, well below the nominal 75.5.
-- **umbra's N-body fit shows the same thing.** Held at the published masses, it
+- **The finder's N-body fit shows the same thing.** Held at the published masses, it
   fits c's times (χ² 39) but makes b's TTVs half as large as observed (17 vs
   39 min; χ² 381, residuals a smooth wave). Along the valley, eccentricity
   supplies the missing amplitude and the masses come out about equal.
 - **A newer fit agrees.** Yeh et al. (2026, arXiv:2611.17667) add TESS transits
   and fit with TTVFast. Their two-planet fit gives b 13.5, c 11.9 M⊕, on
-  umbra's m_b ≈ m_c valley, but fits poorly (reduced χ² 13). A third planet,
+  the finder's m_b ≈ m_c valley, but fits poorly (reduced χ² 13). A third planet,
   d at 144 d (near 3:2 with c, about 4–5 M⊕), brings it to 2.2, with masses of
   about 9 / 4 M⊕ for b / c. That may also be why c's times needed about 5 min
   of jitter in section 14.
@@ -994,7 +994,7 @@ uv run python examples/kepler396_period_d_profile.py \
 Sections 14 and 19 left two loose ends. c's times needed ~5 min of extra error,
 and b's and c's masses sit on an m_b ≈ m_c valley far below the published
 values. Yeh et al. (2026, arXiv 2611.17667) propose a third, non-transiting
-planet d at 144 d (4–5 M⊕). umbra can now fit one: an optional `third_planet`
+planet d at 144 d (4–5 M⊕). The finder can now fit one: an optional `third_planet`
 block in the prior adds d's mass, period ratio P_d / P_b, eccentricity,
 pericentre and phase (5 parameters). d is coplanar and exterior to c, and does
 not need to transit. This is for exact-likelihood fits only; the network is
@@ -1182,7 +1182,7 @@ samples) and the posterior is unimodal.
 *Why not Yeh's 144 d?* From Yeh et al. (2026, arXiv 2611.17667), Tables 1, 3,
 4, B.1 and B.2:
 
-| | Yeh et al. | umbra (this section) |
+| | Yeh et al. | TTV Companion Finder (this section) |
 |---|---|---|
 | Kepler times | Thompson et al. 2018 (DR25); b 32, c 15 | Holczer et al. 2016; b 30, c 13 |
 | TESS times | 9 (Jontof-Hutter et al. 2022 + their sectors 54, 74, 76) | the same 9 values |
@@ -1230,9 +1230,9 @@ uv run python examples/kepler396_period_d_profile.py --workers 16 \
 
 | On Yeh's 56 times | P_d | χ² | m_b / m_c / m_d [M⊕] | e_d |
 |---|---|---|---|---|
-| umbra, profile best | 158.5 d | **66.8** | 12.1 / 5.0 / 1.5 | 0.18 |
-| umbra, search best | 157.2 d | 72.4 | 18.3 / 8.1 / 1.1 | 0.21 |
-| umbra, profile at 144 d | 144.0 d | 173 | 4.3 / 3.3 / 1.3 | 0.19 |
+| TTV Companion Finder, profile best | 158.5 d | **66.8** | 12.1 / 5.0 / 1.5 | 0.18 |
+| TTV Companion Finder, search best | 157.2 d | 72.4 | 18.3 / 8.1 / 1.1 | 0.21 |
+| TTV Companion Finder, profile at 144 d | 144.0 d | 173 | 4.3 / 3.3 / 1.3 | 0.19 |
 | Yeh 3pA2 (coplanar, 15 par.) | 144.0 d | 96.0 | 9.2 / 4.2 / 4.3 | ~0.15 |
 | Yeh 3pA1 (d inclined, 16 par.) | 144.0 d | 89.6 | 8.9 / 4.3 / 4.7 | ~0.15 |
 
@@ -1310,9 +1310,9 @@ Each candidate is integrated forward with the same TTVFast setup
   found by scanning t₀). As published this gives χ² 133 on their 56 times.
   Refitting only c's and d's mean anomalies (by 2.3° and 1.2°, i.e. rounding
   and epoch) gives 104, against their 96.
-- **3pA2 fails umbra's Hill pre-filter.** c's apocentre and d's pericentre are
+- **3pA2 fails the finder's Hill pre-filter.** c's apocentre and d's pericentre are
   2.8 mutual Hill radii apart; `is_hill_stable` asks for 2√3 = 3.5. Yeh et al.
-  find it stable for 10⁶ yr. So no umbra fit could reach it, which adds to
+  find it stable for 10⁶ yr. So no fit by the finder could reach it, which adds to
   "Why not Yeh's 144 d?" above: the pre-filter is too strict here.
 - **Spread:** a Laplace approximation at each solution, with the covariance
   shrunk until the draws' median Δχ² matches the χ²₁₃ median. Unshrunk it
@@ -1368,7 +1368,7 @@ to September 2027 for ~196 d, ~158 d (Holczer + TESS) and 144 d (3pA2) are fixed
 `kepler396-predictions-2026-12`. 3pA2 now has a spread
 (`examples/kepler396_prediction_page.py`): the calibrated Laplace method at a full
 refit on Yeh's times (χ² 104 → 84, P_d 143.96 d), plus the refit's shift of the
-predicted times (b 12–15 min, c 7–18 min) in quadrature, since umbra's reproduction of
+predicted times (b 12–15 min, c 7–18 min) in quadrature, since the finder's reproduction of
 3pA2 is not exact. That gives b ±12–15 min and c ±50 min. The UTC times there are
 proper geocentric UTC (the table above lists BJD read as UTC, a few minutes off).
 
@@ -1555,7 +1555,7 @@ uv run python examples/kepler396_hill_robustness.py --workers 4   # ~20 min on 4
 ```
 
 Section 20 found d at ~158 d (or ~196 d) rather than Yeh et al.'s 144 d, but
-Yeh's 3pA2 fails umbra's Hill pre-filter. `is_hill_stable` asks every
+Yeh's 3pA2 fails the finder's Hill pre-filter. `is_hill_stable` asks every
 neighbouring pair for a gap (outer pericentre − inner apocentre) of more than
 2√3 mutual Hill radii (Gladman 1993), and 3pA2's c–d gap is 2.8. The filter
 runs before every exact-likelihood evaluation and every training simulation,
@@ -1613,7 +1613,7 @@ no close encounter. b's gap to c is 9–10 R_H in every case.
 - **3pA2 is long-term regular to 10⁵ orbits and survives 10⁶** with a, e
   bounded (Δa/a < 10⁻³). Its MEGNO creeps to 7 by 10⁶ orbits, i.e. weak chaos
   on a ~20 kyr Lyapunov time with no sign of diffusion. Yeh et al.'s stability
-  claim holds in umbra's setup.
+  claim holds in the finder's setup.
 - **The ~158 d mode is chaotic.** Its Lyapunov times are ~60–500 yr. Neither
   fit goes unstable in 118 kyr, so this does not rule it out. But on Yeh's
   times d's semi-major axis wanders by 8.5% and e_d by 0.17 within 10⁶
@@ -1621,7 +1621,7 @@ no close encounter. b's gap to c is 9–10 R_H in every case.
   over the star's age is doubtful. On Holczer + TESS times half the mode is
   regular, so it is not excluded there.
 - **So "158 d beats 144 d" (section 20) may well be a filter artefact.** 144 d
-  was never allowed into any umbra fit, and the stability evidence now leans
+  was never allowed into any fit by the finder, and the stability evidence now leans
   slightly against 158 d. Section 20's χ² comparison needs a rerun with the
   filter relaxed before it can be called a result.
 
@@ -1668,12 +1668,12 @@ MCMC mode reaches 28.2 on Holczer + TESS with the same jitter (section 21).
 
 **What the rerun shows.**
 
-- **umbra now reaches Yeh's 144 d fit, and beats it:** χ² 85.5 against their
+- **The finder now reaches Yeh's 144 d fit, and beats it:** χ² 85.5 against their
   96.0 on the same 56 times, with MEGNO 2.0 (regular). Its c–d orbits nearly
   touch (gap < 0.01 R_H, e_c 0.14, e_d 0.18), so it passes only with the filter
   off, yet it is regular for 10⁵ orbits: the separation is again not the test.
 - **But only from Yeh's start.** Without it the relaxed profile is unchanged
-  at 144 d (171.8). The filter was one barrier; the other is that umbra's
+  at 144 d (171.8). The filter was one barrier; the other is that the finder's
   search never puts a start in that basin. The profile is a local fit from a
   handful of starts, so its points are upper bounds and the curve is jagged
   (neighbouring 0.5 d points differ by up to ~90).
@@ -1714,14 +1714,14 @@ uv run python examples/extra_planet_calibration.py summary \
     --results examples/data/catalog/extra_planet_sims.json
 ```
 
-umbra's network and its exact check fit **two** planets. Kepler-396 (sections 20
+The finder's network and its exact check fit **two** planets. Kepler-396 (sections 20
 and 23) needs three: with Kepler + TESS times, two planets give χ² 2470 and
 three give 149. A public demo must not hand out a confident companion for such a
 system, so the physics check now says when another planet is likely. This is a
 warning only; the network stays two-planet.
 
 **The test.** After the best two-planet fit (with the quoted errors, so the
-jitter option does not change it), umbra asks whether what is left has
+jitter option does not change it), the finder asks whether what is left has
 *structure in time* that larger error bars cannot remove:
 
 1. Inflate every error bar by one extra error s, chosen so that the *median*
@@ -1886,7 +1886,7 @@ minutes to hours (section 20), so it was left out.
 - ✅ **Kepler-88 c period explained**: the 0.011 d gap was a bookkeeping bug; the
   corrected 22.2668 d is 1.5σ from the published value.
 - ✅ **Holczer outlier flags** (`f_O-C = *`) are now respected.
-- ✅ **Simulated test catalog** (section 18): umbra's "confirmed" is right 9 times in
+- ✅ **Simulated test catalog** (section 18): the finder's "confirmed" is right 9 times in
   11, but it confirms few strong signals and its search misses some of them.
 - ✅ **Simulator vs analytic TTVs** (section 17): REBOUND and TTVFast match each other
   exactly and the Lithwick–Xie–Wu formula to ~10% near resonance.

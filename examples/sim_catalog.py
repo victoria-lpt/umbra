@@ -1,6 +1,6 @@
 """Simulated test catalog: the catalog pipeline on systems whose answer is known.
 
-Section 16 could only score umbra against known neighbours, which may not be
+Section 16 could only score the finder against known neighbours, which may not be
 the planets causing the TTVs. Here every answer is known. For each real KOI of
 a band (its epochs, error bars, period and stellar mass as a template) the
 script draws a companion from the band's prior, simulates b's transit times at
@@ -10,7 +10,7 @@ check with jitter).
 
 Each injection records the truth, the verdict, every family's status and the
 injected signal's strength (S/N: sqrt of the clean TTV chi2 after removing a
-linear ephemeris), so the summary can say how often umbra commits, how often it
+linear ephemeris), so the summary can say how often the finder commits, how often it
 is right when it commits, and whether it ever excludes the true family, as a
 function of S/N.
 

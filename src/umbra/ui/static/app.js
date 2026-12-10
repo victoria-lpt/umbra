@@ -711,7 +711,7 @@ function resultPanel() {
   const notes = [];
   if (ST.fit && ST.fit.mismatch) notes.push(`<div class="note warn">Re-simulating the best fit gives χ² = ${fmt(ST.fit.chi2, 1)}, not the reported ${fmt(ST.fit.reported_chi2, 1)}: the config or stellar mass probably differs from the run that made this report, so the curves may be off.</div>`);
   const xp = ck.extra_planet;
-  if (xp && xp.level !== "none") notes.push(`<div class="banner ${xp.level}" role="status"><b>${xp.level === "likely" ? "This system may have another planet that umbra does not model; the companion estimate below may be wrong." : "Another planet is possible; treat the companion estimate below with caution."}</b><span>${esc(xp.reason || xp.note)}</span></div>`);
+  if (xp && xp.level !== "none") notes.push(`<div class="banner ${xp.level}" role="status"><b>${xp.level === "likely" ? "This system may have another planet that the two-planet model does not include; the companion estimate below may be wrong." : "Another planet is possible; treat the companion estimate below with caution."}</b><span>${esc(xp.reason || xp.note)}</span></div>`);
   if (ck.verdict === "poor fit") notes.push(`<div class="note">Best attempt below, for reference only: don't quote it as a detection.${ck.jitter ? "" : " Try the jitter option in step 3."}</div>`);
   if (ck.verdict === "confirmed") notes.push(`<div class="note">Best-fit values from the exact N-body fit${ST.posterior ? "; the 68% ranges are the network's first guess (wider than the final error bars)" : ""}. ${mcmcNote()}</div>`);
   // bars: how much worse each family fits than the best (Δχ²); the best fills the bar
@@ -753,7 +753,7 @@ function jointPanel(tg, ck) {
   const notes = [];
   if (ST.fit && ST.fit.mismatch) notes.push(`<div class="note warn">Re-simulating the best fit gives χ² = ${fmt(ST.fit.chi2, 1)}, not the reported ${fmt(ST.fit.reported_chi2, 1)}: the config or stellar mass probably differs from the run that made this report, so the curves may be off.</div>`);
   const xp = ck.extra_planet;
-  if (xp && xp.level !== "none") notes.push(`<div class="banner ${xp.level}" role="status"><b>${xp.level === "likely" ? "This system may have another planet that umbra does not model; the masses below may be wrong." : "Another planet is possible; treat the masses below with caution."}</b><span>${esc(xp.reason || xp.note)}</span></div>`);
+  if (xp && xp.level !== "none") notes.push(`<div class="banner ${xp.level}" role="status"><b>${xp.level === "likely" ? "This system may have another planet that the two-planet model does not include; the masses below may be wrong." : "Another planet is possible; treat the masses below with caution."}</b><span>${esc(xp.reason || xp.note)}</span></div>`);
   else if (!ck.fits) notes.push(`<div class="note">Something the two-planet model lacks: another planet, or error bars that are too small.${ck.jitter ? "" : " Try the jitter option in step 3."} Best attempt below, for reference only.</div>`);
   if (ck.fits) notes.push(`<div class="note">Best-fit values from the exact N-body fit of both planets. ${mcmcNote().replace(" (<code>examples/mcmc_from_check.py</code>)", "")}</div>`);
   const chi = (x, n) => `${fmt(x, 0)} / ${n}`;

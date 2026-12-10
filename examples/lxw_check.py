@@ -20,7 +20,7 @@ makes the formula drift by roughly 10-20% at |Delta| = 0.04-0.08.
 For a grid of near-resonant systems this script simulates both planets' transit
 times with REBOUND and TTVFast over several super-periods, fits each planet's
 times with a line plus a sinusoid at P_ttv, and compares the fitted amplitudes
-with |V| and |V'|. umbra's simulators are trustworthy where they agree to a few
+with |V| and |V'|. The finder's simulators are trustworthy where they agree to a few
 percent (the formula itself drops terms of order e^2, mu/Delta and Delta).
 
 Run:

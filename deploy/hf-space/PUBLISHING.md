@@ -25,7 +25,7 @@ and training curves are, as JSON. `models/` stays out of git.
 
 ## 1. Build
 
-From the umbra checkout, on the commit you want to publish (it reads the models from your
+From the repository checkout, on the commit you want to publish (it reads the models from your
 local `models/` for the Models page):
 
 ```bash
@@ -70,7 +70,7 @@ hf auth login
 ## 5. Upload
 
 ```bash
-hf upload victoria-lpt/umbra ~/umbra-space . --repo-type space --commit-message "umbra demo"
+hf upload victoria-lpt/umbra ~/umbra-space . --repo-type space --commit-message "TTV Companion Finder demo"
 ```
 
 A static Space is live within a minute or so:
