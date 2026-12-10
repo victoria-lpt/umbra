@@ -1,6 +1,6 @@
 # Finding planets you can't see, from the timing of the ones you can
 
-*December 2026 · TTV Companion Finder v0.2.0*
+*December 2026 · TTV Companion Finder v0.2.0 · technical version: [Hugging Science blog](https://huggingface.co/blog/hugging-science/ttv-companion-finder)*
 
 A transiting planet should cross its star like clockwork. When an unseen planet tugs on it, the transits come a few
 minutes (sometimes hours) early or late. These *transit-timing variations* (TTVs) carry the mass and orbit of the

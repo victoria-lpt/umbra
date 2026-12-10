@@ -69,6 +69,7 @@ It is a static page; nothing is computed here.
 - Code: [github.com/victoria-lpt/umbra](https://github.com/victoria-lpt/umbra)
 - Docs: [victoria-lpt.github.io/umbra](https://victoria-lpt.github.io/umbra/) ·
   short story: [Finding planets you can't see](https://victoria-lpt.github.io/umbra/story/)
+- Technical write-up (ML method, calibration, validation): [Hugging Science article](https://huggingface.co/blog/hugging-science/ttv-companion-finder)
 - Cite: v0.2.0, [doi.org/10.5281/zenodo.25058541](https://doi.org/10.5281/zenodo.25058541)
 
 ## Feedback welcome
