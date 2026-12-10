@@ -6,7 +6,7 @@ interface without touching the inference code.
 
 `TransitStateSimulator` adds `transit_states`: the mid-transit times plus the
 star-planet distance and sky-plane speed at each transit, the inputs of the
-duration model (`ttvcompanion.simulation.duration`, design docs/design/tdv.md §2).
+duration model (`ttvcompanion.simulation.duration`).
 """
 
 from __future__ import annotations
@@ -73,7 +73,7 @@ def is_hill_stable(system: PlanetarySystem, factor: float | None = HILL_FACTOR) 
     `factor` is the gap (outer pericentre - inner apocentre) required, in
     mutual Hill radii. The default 2 sqrt(3) is Gladman's two-planet
     criterion: sufficient for Hill stability, not necessary, so near-resonant
-    pairs can be long-term stable below it (research log section 23). 0 only
+    pairs can be long-term stable below it. 0 only
     rejects crossing orbits; None skips the separation test (period order is
     always checked) and leaves stability to the N-body run.
     """

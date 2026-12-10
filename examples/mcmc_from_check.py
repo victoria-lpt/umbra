@@ -3,8 +3,7 @@
 `ttvcompanion infer` (with the physics check) ends with the best-fitting parameters
 of the winning period-ratio family. This script re-refines that point and runs
 the ensemble MCMC of `ttvcompanion.inference.mcmc` around it, reporting medians and
-68% intervals for the companion. It is the general version of
-examples/research/kepler88_mcmc.py and is used for the benchmark systems.
+68% intervals for the companion. It is used for the benchmark systems.
 
 Run:
     uv run python examples/mcmc_from_check.py \\
@@ -128,8 +127,8 @@ def main() -> None:
         "period_ratio": th[:, idx["period_ratio"]],
         "ecc_c": th[:, idx["ecc_c"]],
         "ecc_b": th[:, idx["ecc_b"]],
-        # Osculating Jacobi period at the reference time, as simulated (see
-        # examples/research/kepler88_period_definitions.py for why not ratio * mean P_b).
+        # Osculating Jacobi period at the reference time, as simulated (not
+        # ratio * mean P_b, which uses a different period definition).
         "period_c_days": companion_periods(like, th, n_workers=os.cpu_count() or 1),
     }
     if "log10_mass_d_earth" in idx:

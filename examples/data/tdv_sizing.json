@@ -29,7 +29,7 @@
     "predicted": [
       {
         "label": "umbra MCMC",
-        "source": "research log, section 10",
+        "source": "finder MCMC",
         "m_b": 11.3,
         "m_c": 211.9,
         "e_b": 0.0555,

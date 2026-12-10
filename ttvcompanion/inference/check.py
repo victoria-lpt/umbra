@@ -80,7 +80,7 @@ class ExtraPlanet(StrEnum):
 # Thresholds on the false-alarm probability of the periodic signal left after the
 # best two-planet fit, with the error bars inflated as much as the data ask for
 # (`unmodelled_signal`). Calibrated on simulated two-planet systems, where every
-# warning is a false alarm (docs/research-log.md section 24).
+# warning is a false alarm.
 EXTRA_FAP_LIKELY = 1e-6
 EXTRA_FAP_POSSIBLE = 1e-3
 # Above this TTV signal-to-noise the search can miss the right two-planet orbit

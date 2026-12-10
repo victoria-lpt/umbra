@@ -1,6 +1,6 @@
 """Transit duration variations (TDVs) from simulated transit states.
 
-Design: docs/design/tdv.md §2. A coplanar system seen at mean impact parameter
+A coplanar system seen at mean impact parameter
 b̄ is the edge-on system rigidly tilted about the sky axis, so the N-body code
 only reports, per transit n, the star-planet distance r_n and the sky speed
 v_n (`ttvcompanion.simulation.nbody.TransitStates`). This module turns those into

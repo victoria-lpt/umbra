@@ -77,7 +77,7 @@ def _gap_in_hill_radii(system: PlanetarySystem) -> float:
 
 
 class TestHillFactor:
-    """The opt-in relaxed Hill pre-filter (research log section 23)."""
+    """The opt-in relaxed Hill pre-filter."""
 
     # Two 5 M_earth planets 2.8 mutual Hill radii apart: below Gladman's 2 sqrt(3).
     close = _system(5.0, 1.0947)

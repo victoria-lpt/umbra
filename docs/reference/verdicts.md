@@ -35,6 +35,5 @@ In the web app, a *possible* or *likely* warning also draws the possible extra p
 the orbit view: a dashed ring of unknown orbit, or the candidate orbits when research has
 proposed some (see the [web app tour](../tutorials/web-app.md#result)).
 
-Details: [research log §24](../research-log.md#24-warning-another-planet-is-likely).
 
 ![The warning banner on the Kepler-396 result](../images/ui/kepler396.webp)

@@ -154,9 +154,9 @@ class TimingLikelihood:
     is defined there.
 
     With `durations=True` the transit duration variations (TDVs) of b, and of
-    the companion in a joint fit, are fitted too (design docs/design/tdv.md
-    §4). theta must then carry `impact_b` (and `impact_b_c` if the companion
-    has TDVs), the mean impact parameters; the radius ratios are fixed. The
+    the companion in a joint fit, are fitted too. theta must then carry
+    `impact_b` (and `impact_b_c` if the companion has TDVs), the mean impact
+    parameters; the radius ratios are fixed. The
     TDV residuals come after all timing residuals, so `refine`, `chi2_many`,
     MCMC and nested sampling see one longer residual vector. With the
     default `durations=False` everything is exactly as before.

@@ -1,4 +1,4 @@
-"""Transit durations in the exact likelihood (design docs/design/tdv.md §4, test 7)."""
+"""Transit durations in the exact likelihood."""
 
 from dataclasses import replace
 from pathlib import Path

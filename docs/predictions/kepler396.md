@@ -9,7 +9,7 @@ be edited after the release; later results go on a new page.
 
 Kepler-396 has two transiting planets, b (43 d) and c (88 d). Their transit times
 wobble, and two planets alone cannot explain the wobble. A third, non-transiting
-planet d fixes it ([research log §20](../research-log.md#20-kepler-396-a-third-planet)).
+planet d fixes it.
 The timing data allow three periods for d:
 
 | Candidate | Fitted to | χ² | Masses b / c / d [M⊕] |
@@ -96,7 +96,7 @@ both predictions' spreads and that 20 min.
   time across the Solar System and TDB − UTC, so it is the time at Earth's centre
   (topocentric differences are under a second).
 - **~158 d on Yeh et al.'s times** gives c within 25–60 min and b within ~25 min of the ~158 d
-  column (research log §20), so it is the same candidate.
+  column, so it is the same candidate.
 
 Rebuild the CSV and figure (~1.5 min on 4 cores):
 

@@ -29,7 +29,7 @@ companion.*
   timing: the web app's orrery explorer moves a companion and recomputes the exact
   N-body TTVs live.
 - **Methods researchers** interested in simulation-based inference checked against an
-  exact likelihood, with calibration tests and a full [research log](research-log.md).
+  exact likelihood, with [calibration tests and validation](validation.md).
 
 ## When to use it, and when not
 
