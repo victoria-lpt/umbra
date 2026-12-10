@@ -368,3 +368,41 @@ def result_payload(res: Any, period_b: float, jitter: bool = False) -> dict[str,
     if isinstance(res, JointFit):
         return joint_payload(res, period_b, jitter)
     return check_payload(res, period_b)
+
+
+def candidate_orbits(raw: Any) -> dict[str, Any] | None:
+    """Known candidate orbits for a possible extra planet, cleaned for the orbit view.
+
+    A saved analysis (`meta.json`) or an opened report may carry `candidate_orbits`:
+    ``{"planet": "d", "label": "...", "link": "https://...", "orbits": [{"period_days":
+    196, "source": "...", "note": "...", "preferred": true}, ...]}``. They come from
+    research outside the physics check, which only says *that* something is missing.
+    Anything malformed is dropped; ``None`` when no usable orbit is left.
+    """
+    if not isinstance(raw, dict) or not isinstance(raw.get("orbits"), list):
+        return None
+    orbits = []
+    for o in raw["orbits"]:
+        try:
+            p = float(o["period_days"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not np.isfinite(p) or p <= 0:
+            continue
+        orbits.append(
+            {
+                "period_days": p,
+                "source": str(o.get("source") or ""),
+                "note": str(o.get("note") or ""),
+                "preferred": bool(o.get("preferred")),
+            }
+        )
+    if not orbits:
+        return None
+    link = str(raw.get("link") or "")
+    return {
+        "planet": str(raw.get("planet") or ""),
+        "label": str(raw.get("label") or ""),
+        "link": link if link.startswith(("https://", "http://")) else "",
+        "orbits": sorted(orbits, key=lambda o: o["period_days"]),
+    }
