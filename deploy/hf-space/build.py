@@ -3,7 +3,7 @@
     uv run python deploy/hf-space/build.py --out ~/ttvcompanion-space
     uv run python deploy/hf-space/build.py --precompute   # only after the models change
 
-The site is the normal UI (`src/ttvcompanion/ui/static/`) plus `static-demo.js`, which answers
+The site is the normal UI (`ttvcompanion/ui/static/`) plus `static-demo.js`, which answers
 the page's API calls from JSON files saved here at build time. So the examples open
 instantly and nothing runs on Hugging Face; new searches need the installed app.
 
@@ -35,7 +35,7 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 DEMO = HERE / "demo"
-UI = REPO / "src" / "ttvcompanion" / "ui" / "static"
+UI = REPO / "ttvcompanion" / "ui" / "static"
 
 EXAMPLES = [
     {
