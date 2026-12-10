@@ -7,7 +7,7 @@ minutes (sometimes hours) early or late. These *transit-timing variations* (TTVs
 hidden planet, but turning them back into a planet is a messy inverse problem with several possible answers.
 
 **TTV Companion Finder** is an open-source attempt at it, and you can now try it in the browser, with nothing to
-install: **[huggingface.co/spaces/victoria-lpt/umbra](https://huggingface.co/spaces/victoria-lpt/umbra)**
+install: **[huggingface.co/spaces/victoria-lpt/ttv-companion-finder](https://huggingface.co/spaces/victoria-lpt/ttv-companion-finder)**
 
 ![Start screen with the Kepler-88 and Kepler-396 examples](images/ui/start.webp)
 
@@ -49,7 +49,7 @@ so the question has a date. The predictions were published before the data exist
 
 ## Try it, run it, break it
 
-- **Demo** (precomputed examples): [huggingface.co/spaces/victoria-lpt/umbra](https://huggingface.co/spaces/victoria-lpt/umbra)
+- **Demo** (precomputed examples): [huggingface.co/spaces/victoria-lpt/ttv-companion-finder](https://huggingface.co/spaces/victoria-lpt/ttv-companion-finder)
 - **Full version** (analyse any Kepler/TESS planet, train your own models): `pip install "umbra-ttv[all]"`, then
   `umbra ui`. See [Getting started](getting-started.md).
 - **Code** (MIT): [github.com/victoria-lpt/umbra](https://github.com/victoria-lpt/umbra) · release v0.2.0:

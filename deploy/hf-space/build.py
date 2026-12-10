@@ -208,6 +208,9 @@ def build(out: Path, models: Path) -> None:
     shutil.copy2(HERE / "static-demo.js", out / "static" / "static-demo.js")
     shutil.copy2(Path(plotly.__file__).parent / "package_data" / "plotly.min.js", out / "vendor")
     shutil.copy2(HERE / "README.md", out / "README.md")
+    shutil.copy2(
+        HERE / "thumbnail.png", out / "thumbnail.png"
+    )  # social preview (README `thumbnail:`)
     size = sum(p.stat().st_size for p in out.rglob("*") if p.is_file() and ".git" not in p.parts)
     print(f"Static Space ready: {out} ({len(history)} examples, {size / 1e6:.1f} MB)")
 

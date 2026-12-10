@@ -44,7 +44,7 @@ analysis. The [web app tour](tutorials/web-app.md) walks through the screens.
 
 !!! note "No install needed to look around"
     A static demo with two precomputed analyses (Kepler-88 and Kepler-396) runs in the
-    browser on [Hugging Face Spaces](https://huggingface.co/spaces/victoria-lpt/umbra).
+    browser on [Hugging Face Spaces](https://huggingface.co/spaces/victoria-lpt/ttv-companion-finder).
 
 ## Quickstart: command line
 
