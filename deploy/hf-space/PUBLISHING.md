@@ -50,7 +50,7 @@ Open http://localhost:8000: **Demo** in the left rail → open both examples.
 ## 3. Create the Space (web)
 
 1. https://huggingface.co/new-space
-2. Owner `victoria-lpt`, Space name **`umbra`**, license MIT.
+2. Owner `victoria-lpt`, Space name **`ttv-companion-finder`**, license MIT.
 3. SDK: **Static**, template **Blank**. Visibility: **Public**.
 4. Create. The upload in step 5 replaces its README and index page.
 
@@ -58,7 +58,7 @@ Open http://localhost:8000: **Demo** in the left rail → open both examples.
 
 Skip if `hf auth whoami` already prints `victoria-lpt` with write access. Otherwise:
 create a token at https://huggingface.co/settings/tokens (**Write**, or **Fine-grained**
-with write access to the `umbra` Space only), then
+with write access to the `ttv-companion-finder` Space only), then
 
 ```bash
 hf auth login
@@ -70,12 +70,12 @@ hf auth login
 ## 5. Upload
 
 ```bash
-hf upload victoria-lpt/umbra ~/umbra-space . --repo-type space --commit-message "TTV Companion Finder demo"
+hf upload victoria-lpt/ttv-companion-finder ~/umbra-space . --repo-type space --commit-message "TTV Companion Finder demo"
 ```
 
 A static Space is live within a minute or so:
 
-https://huggingface.co/spaces/victoria-lpt/umbra (the full-window link is under
+https://huggingface.co/spaces/victoria-lpt/ttv-companion-finder (the full-window link is under
 **⋮ → Embed this Space**).
 
 ## Updating later
@@ -83,7 +83,7 @@ https://huggingface.co/spaces/victoria-lpt/umbra (the full-window link is under
 Rebuild (step 1), then sync, removing files that are no longer built:
 
 ```bash
-hf upload victoria-lpt/umbra ~/umbra-space . --repo-type space --delete "*" --commit-message "Update demo"
+hf upload victoria-lpt/ttv-companion-finder ~/umbra-space . --repo-type space --delete "*" --commit-message "Update demo"
 ```
 
 ## If you later want live searches

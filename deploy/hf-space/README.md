@@ -8,7 +8,7 @@ app_file: index.html
 pinned: false
 license: mit
 short_description: Find hidden planets from transit-timing variations
-thumbnail: https://huggingface.co/spaces/victoria-lpt/umbra/resolve/main/thumbnail.png
+thumbnail: https://huggingface.co/spaces/victoria-lpt/ttv-companion-finder/resolve/main/thumbnail.png
 tags:
   - astronomy
   - astrophysics

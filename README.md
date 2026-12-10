@@ -16,7 +16,7 @@ seconds; an exact N-body refit then gives the verdict: **confirmed**, **ambiguou
 `umbra-ttv`, command `umbra`).
 
 **Documentation: [victoria-lpt.github.io/umbra](https://victoria-lpt.github.io/umbra/)** ·
-**Try it in the browser: [demo on Hugging Face](https://huggingface.co/spaces/victoria-lpt/umbra)**
+**Try it in the browser: [demo on Hugging Face](https://huggingface.co/spaces/victoria-lpt/ttv-companion-finder)**
 
 ![Kepler-88: inferred system, O − C with the best-fit model, and the verdict](https://raw.githubusercontent.com/victoria-lpt/umbra/main/docs/images/ui/result.webp)
 
