@@ -13,6 +13,10 @@ analysis format and `cache/` with the archive answers for these stars, so the bu
 offline. Both steps read the trained models from `--models` (default: `models/`, never in
 git); a build without them still works but shows no model cards. The output folder must
 be outside the repository.
+
+An example's `meta.json` may also carry `candidate_orbits`: known candidate orbits for a
+possible extra planet, drawn as faint rings in the orbit view (Kepler-396 d). They come
+from research, not from the precomputed check, so `--precompute` keeps them.
 """
 
 from __future__ import annotations
@@ -75,6 +79,14 @@ def workspace(models: Path) -> Iterator[Path]:
             os.chdir(old)
 
 
+def _candidates(meta: Path) -> Any:
+    """An example's `candidate_orbits` (orbits for a possible extra planet), if it has any."""
+    try:
+        return json.loads(meta.read_text()).get("candidate_orbits")
+    except (OSError, ValueError):
+        return None
+
+
 def precompute(models: Path, workers: int, n: int) -> None:
     from umbra.data.store import load_transit_times
     from umbra.inference import check
@@ -110,9 +122,16 @@ def precompute(models: Path, workers: int, n: int) -> None:
                 server._infer({"log": []}, server.Infer(model=ex["model"], m_star=m_star, n=n))
                 (run,) = list(runs.iterdir())  # the one saved analysis (each is moved out)
                 dest = DEMO / "examples" / ex["id"]
+                # candidate orbits come from research, not the check: keep them across reruns
+                cands = _candidates(dest / "meta.json")
                 shutil.rmtree(dest, ignore_errors=True)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.move(run, dest)
+                if cands:
+                    meta = json.loads((dest / "meta.json").read_text())
+                    (dest / "meta.json").write_text(
+                        json.dumps({**meta, "candidate_orbits": cands}, indent=2)
+                    )
                 out = server._check_out()
                 fit = server.S.get("fit") or {}
                 print(

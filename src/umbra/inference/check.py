@@ -553,7 +553,7 @@ def extra_planet_note(
     if level is ExtraPlanet.LIKELY:
         return (
             f"Another planet is likely. {reason} This system may have a planet that "
-            "umbra does not model, so the companion estimate may be wrong."
+            "the two-planet model does not include, so the companion estimate may be wrong."
         )
     if level is ExtraPlanet.POSSIBLE:
         return f"Another planet is possible. {reason} Treat the companion estimate with caution."

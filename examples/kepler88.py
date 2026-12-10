@@ -173,7 +173,7 @@ def main() -> None:
     plot_oc(
         [
             ("Holczer et al. 2016 (published)", holczer, REFERENCE),
-            ("umbra measurement (this repo)", measured, KEPLER),
+            ("finder measurement (this repo)", measured, KEPLER),
         ],
         eph,
         args.images / "kepler88_oc.png",

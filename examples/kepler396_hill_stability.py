@@ -1,9 +1,9 @@
-"""Is umbra's Hill pre-filter too strict for Kepler-396? Long-term N-body check.
+"""Is the finder's Hill pre-filter too strict for Kepler-396? Long-term N-body check.
 
-umbra's `is_hill_stable` rejects any system in which a neighbouring pair's gap
+The finder's `is_hill_stable` rejects any system in which a neighbouring pair's gap
 (outer pericentre - inner apocentre) is at most 2 sqrt(3) mutual Hill radii
 (Gladman 1993). Yeh et al.'s (2026) model 3pA2, with d at 144 d, has a c-d gap
-of 2.8 R_H and so is rejected by every umbra fit. Gladman's criterion is
+of 2.8 R_H and so is rejected by every fit by the finder. Gladman's criterion is
 sufficient for two-planet Hill stability, not necessary, so this script asks
 directly whether such systems are long-term stable.
 
@@ -17,13 +17,13 @@ one mutual Hill radius) or an escape (any planet beyond 5 AU).
 Runs:
 1. "nominal": Yeh 3pA2 as reproduced in PR #24 (Table 5, astrocentric ->
    Jacobi, epoch from the chi2 scan, c's and d's mean anomalies refit) and the
-   umbra controls (~196 d MCMC best, ~158 d best on Holczer + TESS times and on
+   finder's controls (~196 d MCMC best, ~158 d best on Holczer + TESS times and on
    Yeh's times), each for --orbits orbits of b.
 2. "draws": --draws systems with Yeh's Table 5 elements drawn from their quoted
    1-sigma errors (independent Gaussians), each converted and phase-shifted the
    same way as the nominal solution.
 3. "map": MEGNO on a (P_d, e_d) grid around 144 d, every other element at the
-   3pA2 values, --map-orbits orbits of b each, with umbra's 2 sqrt(3) R_H
+   3pA2 values, --map-orbits orbits of b each, with the finder's 2 sqrt(3) R_H
    boundary drawn on it.
 
 Run (4 cores, ~80 min):
@@ -65,7 +65,7 @@ YEH_3PA2_SIGMA = {
 def hill_gaps(system: PlanetarySystem) -> list[float]:
     """(outer pericentre - inner apocentre) / mutual Hill radius, per neighbouring pair.
 
-    The same quantity umbra's `is_hill_stable` compares with 2 sqrt(3).
+    The same quantity the finder's `is_hill_stable` compares with 2 sqrt(3).
     """
     star = system.star.mass_msun
     ps = system.planets
@@ -298,7 +298,7 @@ def main() -> None:
         ),
     }
     results = {
-        "target": "Kepler-396: long-term stability vs umbra's Hill pre-filter",
+        "target": "Kepler-396: long-term stability vs the finder's Hill pre-filter",
         "method": (
             "REBOUND WHFast (dt = P_b/20, corrector 11) + MEGNO; Jacobi elements at t_ref as "
             "TimingLikelihood simulates them; stop on separation < 1 mutual R_H or r > 5 AU"
@@ -356,7 +356,7 @@ def plot(path: Path, results: dict[str, Any]) -> None:
     )
     fig.colorbar(im, ax=ax, label="MEGNO, clipped at 8 (2 = regular; grey = unstable)")
     cs = ax.contour(p_grid, e_grid, gap_map.T, levels=[HILL_REQUIRED], colors="white", linewidths=2)
-    ax.clabel(cs, fmt={HILL_REQUIRED: "2√3 R_H (umbra filter)"}, fontsize=8)
+    ax.clabel(cs, fmt={HILL_REQUIRED: "2√3 R_H (finder filter)"}, fontsize=8)
     d = nominal["d144_yeh3pA2"]
     ax.plot(d["period_d_days"], d["ecc_d"], "r*", ms=14, mec="white", label="Yeh 3pA2")
     ax.scatter(

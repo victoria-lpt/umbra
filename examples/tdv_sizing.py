@@ -230,9 +230,9 @@ KEPLER88 = Target(
     kois={"b": "142.01"},
     times_b=EXAMPLES / "kepler88b.ecsv",
     times_c=None,
-    p_c=22.2755,  # umbra MCMC (research log, section 10)
+    p_c=22.2755,  # the finder's MCMC (research log, section 10)
     solutions=(
-        Solution("umbra MCMC", 11.3, 211.9, 0.0555, 0.0581, "research log, section 10"),
+        Solution("finder MCMC", 11.3, 211.9, 0.0555, 0.0581, "research log, section 10"),
         Solution("MCMC masses, circular", 11.3, 211.9, 0.0, 0.0, "free e removed"),
         Solution("half the mass of c", 11.3, 106.0, 0.0555, 0.0581, "scaling check"),
     ),

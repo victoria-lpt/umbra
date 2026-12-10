@@ -1,14 +1,14 @@
 """Transit times for the benchmark systems Kepler-396 and Kepler-51.
 
 Both stars have a second planet whose mass and orbit are published, so they
-test umbra on systems where the answer is known. As for Kepler-88, umbra sees
+test the finder on systems where the answer is known. As for Kepler-88, the finder sees
 only the transit times of the inner planet (b) and must infer the companion.
 
   - Kepler-396 (KOI-2672): b at 43.0 d; c at 88.5 d (period ratio 2.06).
     A clean two-planet system.
   - Kepler-51 (KOI-620): b at 45.2 d; c at 85.3 d (ratio 1.89), d at 130.2 d,
     and e at 264 d found from timing variations. A deliberately hard case:
-    umbra's two-planet model is too simple for it.
+    the finder's two-planet model is too simple for it.
 
 Times are Holczer et al. (2016). Note the catalogue numbering: KOI-2672.02 is
 Kepler-396 b, and KOI-620.01 is Kepler-51 b. Writes one ECSV per planet plus a

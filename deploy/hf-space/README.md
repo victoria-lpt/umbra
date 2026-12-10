@@ -1,5 +1,5 @@
 ---
-title: umbra · TTV Companion Finder
+title: TTV Companion Finder
 emoji: 🪐
 colorFrom: indigo
 colorTo: purple
@@ -14,10 +14,10 @@ tags:
   - simulation-based-inference
 ---
 
-# umbra: TTV Companion Finder (demo)
+# TTV Companion Finder (demo)
 
 A transiting planet should cross its star like clockwork. When an unseen planet tugs on
-it, the transits come early or late. umbra reads that timing pattern with a neural
+it, the transits come early or late. TTV Companion Finder reads that timing pattern with a neural
 posterior (amortized simulation-based inference) and then checks the answer with an exact
 N-body fit.
 
@@ -25,7 +25,7 @@ This demo shows two **precomputed analyses** in the real web UI. Open them from 
 the left rail or from "Recent analyses".
 
 - **Kepler-88:** one hidden planet that explains every transit of Kepler-88 b.
-- **Kepler-396:** both planets transit, so umbra fits the Kepler + TESS times of b and c
+- **Kepler-396:** both planets transit, so the finder fits the Kepler + TESS times of b and c
   together. Planet c's TESS transits come hours later than the two-planet model allows, so the
   page warns that **another planet is likely**. Fitting b's times alone would miss this.
 

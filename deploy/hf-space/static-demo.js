@@ -4,7 +4,7 @@
 // installed app is required.
 "use strict";
 (() => {
-  const NEEDS_APP = "This static demo only shows precomputed analyses. To look up stars, load your own transit times or run a search, install umbra: pip install \"umbra-ttv[all]\" and run `umbra ui`.";
+  const NEEDS_APP = "This static demo only shows precomputed analyses. To look up stars, load your own transit times or run a search, install the full version: pip install \"umbra-ttv[all]\" and run `umbra ui`.";
   const KEY = "umbra-static-example";
   const EMPTY = { busy: false, run: {} };
   let current = null;  // id of the example on screen

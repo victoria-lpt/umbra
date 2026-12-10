@@ -216,7 +216,7 @@ function draw(ts) {
   const top = phone() ? 30 : 112, bottom = H - tlH - 20;
   const cxm = left + (right - left) / 2, cym = (top + bottom) / 2;
   const hasTarget = !!ST.target || mode === "explore";
-  if (!hasTarget) { setLabel("#lb"); setLabel("#lc"); setLabel("#le"); requestAnimationFrame(draw); return; }
+  if (!hasTarget) { setLabel("#lb"); setLabel("#lc"); setLabel("#le"); setLabel("#lx"); requestAnimationFrame(draw); return; }
 
   // advance time: one orbit of the visible planet every ~4 s; scrubbing eases in
   if (S) {
@@ -241,16 +241,19 @@ function draw(ts) {
   core.addColorStop(0, mix(starCol, "#ffffff", 0.7)); core.addColorStop(0.7, starCol); core.addColorStop(1, mix(starCol, "#7a4a22", 0.35));
   cx.fillStyle = core; cx.beginPath(); cx.arc(cxm, cym, starR, 0, 7); cx.fill();
   if (searching) drawSearching(cxm, cym, Math.min((right - left) / 2 - 40, (bottom - top) / 2));
-  setLabel("#lb"); setLabel("#lc"); setLabel("#le");
+  setLabel("#lb"); setLabel("#lc"); setLabel("#le"); setLabel("#lx");
   if (!S) { requestAnimationFrame(draw); return; }
 
-  const reach = Math.max(...S.aAU.map((a, i) => a * (1 + S.sys.planets[i].e)));
+  const maybe = possiblePlanet(S);                 // only when the check warns: never fitted
+  const reach = Math.max(...S.aAU.map((a, i) => a * (1 + S.sys.planets[i].e)), ...(maybe ? maybe.rings.map((r) => r.a * 1.06) : []));
   const scale = Math.max(30, Math.min((right - left) / 2 - 30, (bottom - top) / 2)) / (reach * 1.04);
   const P = ([x, y]) => [cxm + x * scale, cym - y * scale];
   const earthY = Math.min(bottom + 4, cym + Math.max(60, reach * scale * 1.04));
   cx.setLineDash([1, 6]); cx.strokeStyle = rgba(C.text, 0.18); cx.beginPath(); cx.moveTo(cxm, cym + 22); cx.lineTo(cxm, earthY); cx.stroke(); cx.setLineDash([]);
   setLabel("#le", cxm + 8, earthY - 14, "to Earth ↓");
 
+  if (maybe) drawPossible(maybe, cxm, cym, scale, top);
+  else setLabel("#lx");
   // orbits (the hidden planet's traces itself in when it is first found)
   S.sys.planets.forEach((_, i) => {
     const col = i ? C.hid : C.vis, path = orbitPath(S, i, 360);
@@ -317,6 +320,67 @@ function draw(ts) {
 }
 const easeOut = (x) => 1 - (1 - x) ** 3;
 
+// A possible extra planet that the physics check warns about. The check only finds
+// timing structure the two-planet model can't explain; it does not say where that
+// planet is. So: known candidate orbits when the report carries them (from research,
+// e.g. Kepler-396 d), else one generic ring just outside the outermost modelled orbit.
+// Faint, dashed, no mass or fitted period: hypothetical, not part of the fit.
+function possiblePlanet(S) {
+  const xp = mode !== "explore" && ST.check ? ST.check.extra_planet : null;
+  if (!xp || !xp.level || xp.level === "none") return null;
+  const cand = xp.candidates && xp.candidates.orbits && xp.candidates.orbits.length ? xp.candidates : null;
+  if (cand) {
+    const rings = cand.orbits.map((o) => ({ a: Math.cbrt(S.sys.mstar * (o.period_days / 365.25) ** 2), P: o.period_days, preferred: !!o.preferred }));
+    return { level: xp.level, cand, rings };
+  }
+  const outer = Math.max(...S.aAU.map((a, i) => a * (1 + S.sys.planets[i].e)));
+  return { level: xp.level, rings: [{ a: outer * 1.3, generic: true }] };
+}
+const POSSIBLE_TIP = "The physics check found timing structure the two-planet model can't explain, so another planet may be there. It can't say where: this ring is a reminder, not an orbit.";
+function drawPossible(M, cxm, cym, scale, top) {
+  const strong = M.level === "likely";
+  cx.lineWidth = 1;
+  if (M.cand) {
+    // candidate orbits (circles: their eccentricities differ between solutions)
+    M.rings.forEach((r, j) => {
+      const R = r.a * scale;
+      cx.setLineDash([4, 6]); cx.strokeStyle = rgba(C.text, r.preferred ? 0.34 : 0.17);
+      cx.beginPath(); cx.arc(cxm, cym, R, 0, 7); cx.stroke(); cx.setLineDash([]);
+      const ang = -0.35 - 0.2 * j;                        // tags spread along the lower right
+      cx.font = "10px ui-monospace, monospace"; cx.textAlign = "left";
+      cx.fillStyle = rgba(C.text, r.preferred ? 0.62 : 0.42);
+      cx.fillText(`~${fmt(r.P, 0)} d?`, cxm + Math.cos(ang) * R + 5, cym - Math.sin(ang) * R + 4);
+    });
+    const R = Math.max(...M.rings.map((r) => r.a)) * scale;
+    const c = M.cand, text = `${esc(c.label || "Possible planet " + c.planet)}`;
+    const html = c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener">${text} ↗</a>` : text;
+    // phones: above the rings; wider screens: off the outer ring's upper right
+    if (phone()) { const w = Math.min(210, W - 32); setLabel("#lx", Math.max(LEFT() + 8, cxm - w / 2), Math.max(top - 26, cym - R - 40), html, rgba(C.text, 0.72), 1, true); }
+    else setLabel("#lx", cxm + R * 0.72 + 6, cym - R * 0.72 - 30, html, rgba(C.text, 0.72), 1, true);
+    $("#lx").classList.remove("one-line");
+    $("#lx").title = c.orbits.map((o) => `~${fmt(o.period_days, 0)} d: ${o.source}${o.note ? ` (${o.note})` : ""}`).join("\n");
+    return;
+  }
+  // generic: a soft band with a dashed ring, and a blurred "?" body drifting very slowly
+  const R = M.rings[0].a * scale;
+  const band = cx.createRadialGradient(cxm, cym, R * 0.9, cxm, cym, R * 1.1);
+  band.addColorStop(0, rgba(C.text, 0)); band.addColorStop(0.5, rgba(C.text, strong ? 0.05 : 0.03)); band.addColorStop(1, rgba(C.text, 0));
+  cx.fillStyle = band; cx.beginPath(); cx.arc(cxm, cym, R * 1.1, 0, 2 * Math.PI);
+  cx.moveTo(cxm + R * 0.9, cym); cx.arc(cxm, cym, R * 0.9, 2 * Math.PI, 0, true); cx.fill();
+  cx.setLineDash([2, 7]); cx.strokeStyle = rgba(C.text, strong ? 0.3 : 0.2);
+  cx.beginPath(); cx.arc(cxm, cym, R, 0, 7); cx.stroke(); cx.setLineDash([]);
+  const ang = 2.35 + (REDUCED ? 0 : clock * 0.015);
+  const x = cxm + Math.cos(ang) * R, y = cym - Math.sin(ang) * R, rb = 11;
+  const g = cx.createRadialGradient(x, y, 0, x, y, rb);
+  g.addColorStop(0, rgba(C.text, strong ? 0.38 : 0.26)); g.addColorStop(0.6, rgba(C.text, strong ? 0.16 : 0.1)); g.addColorStop(1, rgba(C.text, 0));
+  cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, rb, 0, 7); cx.fill();
+  cx.font = "600 11px ui-monospace, monospace"; cx.textAlign = "center"; cx.textBaseline = "middle";
+  cx.fillStyle = rgba(C.text, strong ? 0.8 : 0.62); cx.fillText("?", x, y + 0.5);
+  cx.textAlign = "start"; cx.textBaseline = "alphabetic";
+  setLabel("#lx", x + rb + 4, y - 7, "Possible extra planet: orbit unknown", rgba(C.text, strong ? 0.7 : 0.55), 1, true);
+  $("#lx").title = POSSIBLE_TIP; $("#lx").classList.add("one-line");
+}
+
 // Approximate blackbody colour of a star (K → sRGB), softened.
 function teffColor(T) {
   const stops = [[3000, "#ffb27a"], [4000, "#ffcd9c"], [5000, "#ffe2bd"], [5800, "#fff0dc"], [6600, "#fbf6ff"], [8000, "#e4ebff"], [12000, "#cfdcff"]];
@@ -330,7 +394,7 @@ function teffColor(T) {
 }
 
 function drawScaleBar(x, y, scale) {
-  const au = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5].find((v) => v * scale > 50) || 5;
+  const au = [0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 1, 2, 5].find((v) => v * scale > 50) || 5;
   const w = au * scale;
   cx.strokeStyle = rgba(C.text, 0.35); cx.lineWidth = 1;
   cx.beginPath(); cx.moveTo(x, y - 3); cx.lineTo(x, y); cx.lineTo(x + w, y); cx.lineTo(x + w, y - 3); cx.stroke();
@@ -385,10 +449,11 @@ function epochAt(S, t) {
 }
 
 let placed = {};  // label boxes drawn this frame, to keep the planet labels apart
-function setLabel(id, x, y, text, color, alpha = 1) {
+function setLabel(id, x, y, text, color, alpha = 1, html = false) {
   const el = $(id);
   if (x == null) { el.style.opacity = 0; delete placed[id]; return; }
-  if (el.textContent !== text) el.textContent = text;
+  if (html) { if (el.dataset.html !== text) { el.innerHTML = text; el.dataset.html = text; } }
+  else if (el.textContent !== text) el.textContent = text;
   const w = el.offsetWidth, limit = W - panelW() - 40;
   if (x + w > limit) x = Math.max(LEFT() + 8, x - w - 24);  // flip to the left near the edge
   for (const [k, b] of Object.entries(placed)) {             // nudge down past an overlapping label
@@ -711,7 +776,7 @@ function resultPanel() {
   const notes = [];
   if (ST.fit && ST.fit.mismatch) notes.push(`<div class="note warn">Re-simulating the best fit gives χ² = ${fmt(ST.fit.chi2, 1)}, not the reported ${fmt(ST.fit.reported_chi2, 1)}: the config or stellar mass probably differs from the run that made this report, so the curves may be off.</div>`);
   const xp = ck.extra_planet;
-  if (xp && xp.level !== "none") notes.push(`<div class="banner ${xp.level}" role="status"><b>${xp.level === "likely" ? "This system may have another planet that umbra does not model; the companion estimate below may be wrong." : "Another planet is possible; treat the companion estimate below with caution."}</b><span>${esc(xp.reason || xp.note)}</span></div>`);
+  if (xp && xp.level !== "none") notes.push(`<div class="banner ${xp.level}" role="status"><b>${xp.level === "likely" ? "This system may have another planet that the two-planet model does not include; the companion estimate below may be wrong." : "Another planet is possible; treat the companion estimate below with caution."}</b><span>${esc(xp.reason || xp.note)}</span></div>`);
   if (ck.verdict === "poor fit") notes.push(`<div class="note">Best attempt below, for reference only: don't quote it as a detection.${ck.jitter ? "" : " Try the jitter option in step 3."}</div>`);
   if (ck.verdict === "confirmed") notes.push(`<div class="note">Best-fit values from the exact N-body fit${ST.posterior ? "; the 68% ranges are the network's first guess (wider than the final error bars)" : ""}. ${mcmcNote()}</div>`);
   // bars: how much worse each family fits than the best (Δχ²); the best fills the bar
@@ -753,7 +818,7 @@ function jointPanel(tg, ck) {
   const notes = [];
   if (ST.fit && ST.fit.mismatch) notes.push(`<div class="note warn">Re-simulating the best fit gives χ² = ${fmt(ST.fit.chi2, 1)}, not the reported ${fmt(ST.fit.reported_chi2, 1)}: the config or stellar mass probably differs from the run that made this report, so the curves may be off.</div>`);
   const xp = ck.extra_planet;
-  if (xp && xp.level !== "none") notes.push(`<div class="banner ${xp.level}" role="status"><b>${xp.level === "likely" ? "This system may have another planet that umbra does not model; the masses below may be wrong." : "Another planet is possible; treat the masses below with caution."}</b><span>${esc(xp.reason || xp.note)}</span></div>`);
+  if (xp && xp.level !== "none") notes.push(`<div class="banner ${xp.level}" role="status"><b>${xp.level === "likely" ? "This system may have another planet that the two-planet model does not include; the masses below may be wrong." : "Another planet is possible; treat the masses below with caution."}</b><span>${esc(xp.reason || xp.note)}</span></div>`);
   else if (!ck.fits) notes.push(`<div class="note">Something the two-planet model lacks: another planet, or error bars that are too small.${ck.jitter ? "" : " Try the jitter option in step 3."} Best attempt below, for reference only.</div>`);
   if (ck.fits) notes.push(`<div class="note">Best-fit values from the exact N-body fit of both planets. ${mcmcNote().replace(" (<code>examples/mcmc_from_check.py</code>)", "")}</div>`);
   const chi = (x, n) => `${fmt(x, 0)} / ${n}`;

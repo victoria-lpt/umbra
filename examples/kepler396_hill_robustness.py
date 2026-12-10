@@ -8,7 +8,7 @@ holds for the mode, not just its best point:
 1. "integrator": each nominal solution with IAS15 (adaptive, machine precision)
    and with WHFast at dt = P_b / 50, against WHFast at P_b / 20.
 2. "long": the two ~158 d solutions and 3pA2 for --long-orbits orbits of b.
-3. "mode_draws": --draws draws around each umbra solution from its calibrated
+3. "mode_draws": --draws draws around each solution of the finder from its calibrated
    Laplace spread (kepler396_tess_predictions.json, PR #24), --draw-orbits each.
 
 Run (4 cores, ~20 min):

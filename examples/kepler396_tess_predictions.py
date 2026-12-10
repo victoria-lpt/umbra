@@ -15,11 +15,11 @@ Solutions:
 - "158 d, Yeh times": the best profile point in 155-160 d
   (kepler396_period_d_profile_yeh.json), with Yeh's times and stellar mass.
 - "144 d, Yeh 3pA2": Yeh et al.'s Table 5 elements. They are astrocentric
-  TTVFast elements, so they are converted to the Jacobi elements umbra's
-  simulators take; omega_umbra = omega_Yeh - 90 deg (umbra's observer is along
+  TTVFast elements, so they are converted to the Jacobi elements the finder's
+  simulators take; omega_umbra = omega_Yeh - 90 deg (the finder's observer is along
   +x, TTVFast's along +z), and the epoch of their mean anomalies (not stated in
   the paper) is found by scanning t0 for the lowest chi2 on their times. Only
-  the mean anomalies of c and d are then refit. This solution fails umbra's
+  the mean anomalies of c and d are then refit. This solution fails the finder's
   conservative Hill pre-filter (c's apocentre and d's pericentre are 2.8 mutual
   Hill radii apart, below the 2 sqrt(3) = 3.46 required), so it is switched off here.
 
@@ -167,7 +167,7 @@ def make_like(data: Data, t_ref: float | None = None) -> tuple[TimingLikelihood,
 
 
 def _hill(skip: bool) -> None:
-    """Switch umbra's Hill pre-filter off (skip=True) or back on, in this process."""
+    """Switch the finder's Hill pre-filter off (skip=True) or back on, in this process."""
     nbody.is_hill_stable = (lambda s, factor=None: True) if skip else _HILL
 
 
@@ -199,7 +199,7 @@ def _jacobi_from_astrocentric(system: PlanetarySystem) -> PlanetarySystem:
 
 
 def yeh_3pa2_theta(like: TimingLikelihood) -> dict[str, float]:
-    """umbra's theta for Yeh's 3pA2 elements at like.t_ref (see the module docstring)."""
+    """The finder's theta for Yeh's 3pA2 elements at like.t_ref (see the module docstring)."""
     from umbra.domain import PlanetParams, StarParams
 
     planets = []
