@@ -8,10 +8,22 @@ app_file: index.html
 pinned: false
 license: mit
 short_description: Find hidden planets from transit-timing variations
+thumbnail: https://huggingface.co/spaces/victoria-lpt/umbra/resolve/main/thumbnail.png
 tags:
   - astronomy
+  - astrophysics
   - exoplanets
+  - physics
+  - science
+  - transit-timing-variations
+  - kepler
+  - tess
+  - n-body
   - simulation-based-inference
+  - bayesian-inference
+  - sbi
+  - pytorch
+  - visualization
 ---
 
 # TTV Companion Finder (demo)
