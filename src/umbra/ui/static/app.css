@@ -63,7 +63,7 @@ canvas#sky { display: block; position: absolute; inset: 0; touch-action: pan-y; 
 .cta { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* labels on the canvas */
-.label { position: absolute; left: 0; top: 0; font: 11px var(--mono); color: var(--muted); pointer-events: none; white-space: nowrap; z-index: 1; opacity: 0; transition: opacity .4s var(--ease); will-change: transform; }
+.label { position: absolute; left: 0; top: 0; font: 11px var(--mono); color: var(--muted); pointer-events: none; white-space: nowrap; z-index: 1; opacity: 0; visibility: hidden; transition: opacity .4s var(--ease), visibility .4s; will-change: transform; }
 /* the possible extra planet: hypothetical, so a wrapped muted note; its link stays clickable */
 .label.possible { pointer-events: auto; white-space: normal; max-width: 300px; line-height: 1.35; font-size: 10.5px; }
 .label.possible.one-line { white-space: nowrap; max-width: none; }

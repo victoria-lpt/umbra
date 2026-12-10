@@ -451,7 +451,7 @@ function epochAt(S, t) {
 let placed = {};  // label boxes drawn this frame, to keep the planet labels apart
 function setLabel(id, x, y, text, color, alpha = 1, html = false) {
   const el = $(id);
-  if (x == null) { el.style.opacity = 0; delete placed[id]; return; }
+  if (x == null) { el.style.opacity = 0; el.style.visibility = "hidden"; delete placed[id]; return; }  // hidden: not clickable, not read out
   if (html) { if (el.dataset.html !== text) { el.innerHTML = text; el.dataset.html = text; } }
   else if (el.textContent !== text) el.textContent = text;
   const w = el.offsetWidth, limit = W - panelW() - 40;
@@ -460,7 +460,7 @@ function setLabel(id, x, y, text, color, alpha = 1, html = false) {
     if (k !== id && x < b[0] + b[2] && x + w > b[0] && Math.abs(y - b[1]) < 14) y = b[1] + (y >= b[1] ? 14 : -14);
   }
   placed[id] = [x, y, w];
-  el.style.opacity = alpha; el.style.transform = `translate(${x}px, ${y}px)`;
+  el.style.visibility = "visible"; el.style.opacity = alpha; el.style.transform = `translate(${x}px, ${y}px)`;
   if (color) el.style.color = color;
 }
 
