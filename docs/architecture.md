@@ -1,6 +1,6 @@
 # TTV Companion Finder architecture
 
-How the code is organised, what the network infers, and what it costs to run. For using the finder, see the [README](../README.md).
+How the code is organised, what the network infers, and what it costs to run. For using the finder, see the [README](https://github.com/victoria-lpt/umbra#readme).
 
 ## Architecture
 
