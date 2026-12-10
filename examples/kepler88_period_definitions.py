@@ -1,13 +1,13 @@
 """Which "period" is the published Kepler-88 c period?
 
-umbra's MCMC gives P_c = 22.2755 +- 0.0013 d; the published value is 22.2649 d,
+The finder's MCMC gives P_c = 22.2755 +- 0.0013 d; the published value is 22.2649 d,
 8 standard deviations away. Near a resonance a planet's period is not one
 number: the instantaneous (osculating) period wobbles with the TTV cycle, and
 it also depends on the coordinates it is computed in. This script takes the
 best MCMC solution and computes c's period several ways over the Kepler
 baseline, to see which definition the published value matches:
 
-  - osculating at umbra's reference time t_ref, Jacobi coordinates (what umbra reports);
+  - osculating at the finder's reference time t_ref, Jacobi coordinates (what the finder reports);
   - osculating at t_ref, heliocentric (star-centred) coordinates;
   - the osculating period averaged over the baseline (both coordinate systems);
   - the mean-motion period: 2 pi / (average rate of the mean longitude), which

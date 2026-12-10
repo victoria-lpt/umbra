@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use umbra, please cite it as below."
-title: "umbra: inference of hidden exoplanets from transit timing variations"
+message: "If you use TTV Companion Finder, please cite it as below."
+title: "TTV Companion Finder: inference of hidden exoplanets from transit timing variations"
 type: software
 authors:
   - family-names: Lopatynska

@@ -2,9 +2,9 @@
 
 For every KOI with a known neighbour whose period ratio is inside the prior
 (1.2-4), count how often a guess lands within 3% of a known neighbour's ratio:
-umbra's best fit, fixed guesses (always 2.0, ...), a uniform random ratio, and
-umbra's own ratios shuffled between KOIs. Then the family-level check: when a
-known neighbour sits in a resonant family (2:1, 5:2, 3:1), did umbra exclude it?
+the finder's best fit, fixed guesses (always 2.0, ...), a uniform random ratio, and
+the finder's own ratios shuffled between KOIs. Then the family-level check: when a
+known neighbour sits in a resonant family (2:1, 5:2, 3:1), did the finder exclude it?
 
 Run:
     uv run python examples/catalog_baseline.py
@@ -46,7 +46,7 @@ def main() -> None:
     print(f"{len(sel)} KOIs with a known neighbour in 1.2-4")
 
     umbra = sum(hit(r["period_ratio"], k) for r, k in zip(sel, known, strict=True))
-    print(f"umbra best fit: {umbra}")
+    print(f"finder best fit: {umbra}")
     for g in (1.5, 2.0, 2.5, 3.0):
         print(f"always {g}: {sum(hit(g, k) for k in known)}")
     grid = np.linspace(1.2, 4.0, 1401)
@@ -61,7 +61,7 @@ def main() -> None:
         ]
     )
     print(
-        f"shuffled umbra ratios: mean {shuffled.mean():.1f}, "
+        f"shuffled finder ratios: mean {shuffled.mean():.1f}, "
         f">= {umbra} in {np.mean(shuffled >= umbra):.1%}"
     )
 
@@ -77,7 +77,7 @@ def main() -> None:
     n_slots = sum(len(r["check"]["families"]) for r in sel)
     print(
         f"true family: {cases} cases, excluded {excluded}, ranked best {best}; "
-        f"umbra excluded {total_excl} of {n_slots} families overall"
+        f"the finder excluded {total_excl} of {n_slots} families overall"
     )
 
 

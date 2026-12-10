@@ -17,7 +17,9 @@ if TYPE_CHECKING:
     from umbra.domain import FloatArray, TransitTimes
     from umbra.inference.check import ExtraPlanet
 
-app = typer.Typer(help="Infer hidden exoplanets from transit timing variations.")
+app = typer.Typer(
+    help="TTV Companion Finder: infer hidden exoplanets from transit timing variations."
+)
 DEFAULT_CONFIG = default_config_path()
 
 
@@ -25,7 +27,7 @@ def _print_version(value: bool) -> None:
     if value:
         from umbra import __version__
 
-        typer.echo(f"umbra {__version__}")
+        typer.echo(f"TTV Companion Finder (umbra) {__version__}")
         raise typer.Exit()
 
 

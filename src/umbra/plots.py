@@ -136,7 +136,7 @@ def plot_posterior(
             density=True,
             color=POSTERIOR,
             alpha=0.8,
-            label="umbra posterior",
+            label="network posterior",
         )
         ax.axhline(1 / (hi - lo), color=REFERENCE, ls="--", lw=1, label="prior")
         if key in truths:

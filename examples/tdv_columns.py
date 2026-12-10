@@ -1,7 +1,7 @@
 """Add Holczer et al. (2016) transit duration variations to the example ECSVs.
 
 Each file keeps its rows and metadata as they are (Kepler-88 b's times are
-umbra's own light-curve fits; Kepler-396 b has epoch 19 dropped, see the
+the finder's own light-curve fits; Kepler-396 b has epoch 19 dropped, see the
 `dropped` key). Holczer TDVs are matched by epoch; a row gets NaN when
 Holczer has no usable TDV for it (no duration fit, `f_TDV = *`, `Out != 0`,
 `Over != 0`) or it is not a Kepler transit. Running it twice gives the same

@@ -35,7 +35,7 @@ baseline, velocity part only (b̄ = 0).
 
 | Planet | TDVs used | median σ_TDV | χ² about the mean / dof | Observed amplitude | Predicted amplitude |
 |---|---|---|---|---|---|
-| Kepler-88 b (KOI-142.01) | 119 | 0.022 | **255 / 118** | **0.0196 ± 0.0031** | 0.021 (umbra MCMC); 0.013 at half m_c |
+| Kepler-88 b (KOI-142.01) | 119 | 0.022 | **255 / 118** | **0.0196 ± 0.0031** | 0.021 (the finder's MCMC); 0.013 at half m_c |
 | Kepler-396 b (KOI-2672.02) | 29 | 0.015 | 37 / 28 | 0.005 ± 0.006 | 0.0002 (valley) to 0.0015 (published) |
 | Kepler-396 c (KOI-2672.01) | 12 | 0.0046 | 19 / 11 | 0.009 ± 0.003 | 0.0001 (valley) to 0.0013 (published) |
 
@@ -75,7 +75,7 @@ now**; see "Go/no-go" in section 6.
 ### Sources
 
 1. **Holczer et al. 2016, table3 (first choice for Kepler).** It is the same
-   VizieR table umbra already reads (`J/ApJS/225/9/table3`), so no new download is
+   VizieR table the finder already reads (`J/ApJS/225/9/table3`), so no new download is
    needed. Columns: `TDV` is the fractional duration variation (dimensionless),
    with `e_TDV` and the flag `f_TDV`. `TPV`, `Out` and `Over` are also useful.
    See "What Holczer's TDV measures" below.
@@ -110,11 +110,11 @@ not be read: the CDS server returned 404 on 2026-12-08.
 - **Flags:** `Over = 1` marks a transit within about two durations of another
   planet's transit with a comparable signal. `Out` codes number the outlier
   tests in the order the paper lists them. The text and table footnote
-  disagree on the count, so umbra treats any `Out ≠ 0` as an outlier.
+  disagree on the count, so the finder treats any `Out ≠ 0` as an outlier.
 - The template is the fit to the folded transits, so the weighted mean TDV is
   close to zero but not exactly (−0.002 for KOI-142.01). We treat it as a
   nuisance and subtract it, in data and simulations alike.
-2. **umbra's own light-curve fits (later, mostly for TESS).** `measure_transit_time`
+2. **The finder's own light-curve fits (later, mostly for TESS).** `measure_transit_time`
    already fits a `duration` per transit, but `MeasurementReport.to_transit_times`
    drops it, and its error is never computed (it would be `cov[2, 2]`). The free
    trapezoid ingress correlates strongly with duration. Before using its durations,
@@ -453,7 +453,7 @@ PRs 1 and 2 can run in parallel; 3 needs both; 4 needs 2; 5 needs 4; 6 needs 5.
   solutions timing allows differ in predicted TDV amplitude by ≥ 3σ.
 
 **Later (not in this design):** mutual inclination (nodal precession changes
-b̄; needs real 3D tilts and R*/ρ*), umbra's own template-stretch TDVs for TESS,
+b̄; needs real 3D tilts and R*/ρ*), the finder's own template-stretch TDVs for TESS,
 a `b_obs` context entry, and the photo-eccentric constraint (absolute duration
 with ρ* constrains e_b sin ω_b, which bears directly on the degeneracy).
 
@@ -499,7 +499,7 @@ with ρ* constrains e_b sin ω_b, which bears directly on the degeneracy).
   silently override timing.
 - **Catalog systematics:** 30-min long cadence, spots and limb darkening
   affect durations more than times. Mitigation: the flags above, jitter, and
-  comparing Holczer with umbra's own fits on Kepler-88.
+  comparing Holczer with the finder's own fits on Kepler-88.
 - **Parameter bookkeeping:** `to_system` dispatches on length. Adding
   `impact_b` without name-based splitting would silently mis-assign
   parameters. Mitigation: split by name in one helper, with a test for each of

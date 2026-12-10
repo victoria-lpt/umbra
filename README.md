@@ -1,8 +1,8 @@
-# TTV Companion Finder (`umbra`)
+# TTV Companion Finder
 
 **Infer an unseen planet from the transit timing variations of one you can see.**
 
-Given mid-transit times of a single planet, umbra asks which non-transiting
+Given mid-transit times of a single planet, the finder asks which non-transiting
 companion could produce the observed O − C. Neural posterior estimation (NPE),
 trained on N-body simulations, proposes companions in seconds. An exact N-body
 χ² refit of each period-ratio family then gives the verdict: **confirmed**,
@@ -110,7 +110,7 @@ timing errors may be underestimated, and `--companion-times` if the companion al
 | **poor fit** | Even the best two-planet fit misses the data | Likely a third body, or underestimated errors (try `--jitter`) |
 
 **Another planet?** Every verdict also comes with a warning level: *likely*, *possible*
-or none. After the best two-planet fit, umbra inflates the error bars until a typical
+or none. After the best two-planet fit, the finder inflates the error bars until a typical
 transit fits, then asks whether what is left is still ordered in time (a periodic
 pattern, or a block of transits that drift away). Optimistic error bars leave white
 noise; a planet the model lacks leaves structure. On 136 simulated two-planet systems

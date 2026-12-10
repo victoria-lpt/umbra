@@ -9,7 +9,7 @@ be edited after the release; later results go on a new page.
 
 Kepler-396 has two transiting planets, b (43 d) and c (88 d). Their transit times
 wobble, and two planets alone cannot explain the wobble. A third, non-transiting
-planet d fixes it (umbra [research log §20](../research-log.md#20-kepler-396-a-third-planet)).
+planet d fixes it ([research log §20](../research-log.md#20-kepler-396-a-third-planet)).
 The timing data allow three periods for d:
 
 | Candidate | Fitted to | χ² | Masses b / c / d [M⊕] |
@@ -89,7 +89,7 @@ both predictions' spreads and that 20 min.
   with every model spread doubled, it is still ~3σ.
 - **144 d:** the same method, at a refit of 3pA2 with all parameters free on Yeh
   et al.'s times (`examples/kepler396_prediction_page.py`). The refit moves b's
-  transits by 12–15 min, more than that spread, because umbra's reproduction of
+  transits by 12–15 min, more than that spread, because the finder's reproduction of
   3pA2 is not exact (χ² 104 against their 96). So the 144 d σ is that spread and
   this shift added in quadrature. The central times are 3pA2's own.
 - **Times:** the integrator gives BJD_TDB. The UTC column removes the light-travel
