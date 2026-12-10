@@ -98,10 +98,10 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.version]
-path = "src/ttvcompanion/__init__.py"  # single source: ttvcompanion.__version__
+path = "ttvcompanion/__init__.py"  # single source: ttvcompanion.__version__
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/ttvcompanion", "src/umbra"]  # umbra: old import name, an alias
+packages = ["ttvcompanion", "umbra"]  # umbra: old import name, an alias
 
 [tool.hatch.build.targets.wheel.force-include]
 # Default experiment config, so `ttvcompanion simulate` works outside a source checkout.
@@ -109,7 +109,9 @@ packages = ["src/ttvcompanion", "src/umbra"]  # umbra: old import name, an alias
 
 [tool.hatch.build.targets.sdist]
 # Only the package and what is needed to build and test it; not data, models or notes.
-include = ["src/ttvcompanion", "src/umbra", "configs", "tests", "README.md", "LICENSE", "pyproject.toml"]
+include = [
+    "/ttvcompanion", "/umbra", "/configs", "/tests", "/README.md", "/LICENSE", "/pyproject.toml",
+]
 
 [tool.ruff]
 line-length = 100
@@ -122,14 +124,13 @@ select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "NPY", "RUF"]
 extend-immutable-calls = ["typer.Option", "typer.Argument"]
 
 [tool.ruff.lint.per-file-ignores]
-"src/ttvcompanion/plots.py" = ["RUF001"]  # real minus signs in axis labels are intentional
-"src/ttvcompanion/ui/*" = ["RUF001", "RUF002"]  # UI text uses proper typography (−, –, σ)
+"ttvcompanion/plots.py" = ["RUF001"]  # real minus signs in axis labels are intentional
+"ttvcompanion/ui/*" = ["RUF001", "RUF002"]  # UI text uses proper typography (−, –, σ)
 
 [tool.mypy]
 python_version = "3.11"
 strict = true
 packages = ["ttvcompanion", "umbra"]
-mypy_path = "src"
 
 [[tool.mypy.overrides]]
 module = [

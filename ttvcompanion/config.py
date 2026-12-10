@@ -145,7 +145,7 @@ def default_config_path() -> Path:
     packaged = Path(__file__).with_name("default.yaml")
     if packaged.exists():
         return packaged
-    return Path(__file__).resolve().parents[2] / "configs" / "default.yaml"
+    return Path(__file__).resolve().parents[1] / "configs" / "default.yaml"
 
 
 def load_config(path: str | Path) -> ExperimentConfig:

@@ -17,7 +17,7 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.0
       - name: Tag must match ttvcompanion.__version__
         run: |
-          version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/ttvcompanion/__init__.py)
+          version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' ttvcompanion/__init__.py)
           test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != v$version"; exit 1; }
       - name: Build sdist and wheel
         run: uv build
