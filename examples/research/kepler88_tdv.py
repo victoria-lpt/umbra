@@ -19,7 +19,7 @@ K00142.01, NASA Exoplanet Archive cumulative table); its light-curve impact
 parameter is koi_impact = 0.77 (+0.06 / -0.34).
 
 Run:
-    uv run python examples/kepler88_tdv.py --results examples/data/kepler88_tdv.json \\
+    uv run python examples/research/kepler88_tdv.py --results examples/data/kepler88_tdv.json \\
         --plot docs/images/kepler88_tdv.png --steps 20000
 """
 

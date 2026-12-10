@@ -2,7 +2,7 @@
 
 Yeh et al. (arXiv 2611.17667) list every mid-transit time they fit in Tables B.1
 (b) and B.2 (c): Kepler times from Thompson et al. (2018, DR25) and the same nine
-TESS times as examples/kepler396_tess_times.py. This writes them as
+TESS times as examples/research/kepler396_tess_times.py. This writes them as
 kepler396{b,c}_yeh2026.ecsv, with their stellar mass (0.946 M_sun, Table 1), so
 the finder's fits can be rerun on their data. Asymmetric TESS errors use the larger
 side, as in kepler396_tess_times.py. Epochs are theirs; they match the Holczer

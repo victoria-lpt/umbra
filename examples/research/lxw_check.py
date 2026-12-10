@@ -24,7 +24,7 @@ with |V| and |V'|. The finder's simulators are trustworthy where they agree to a
 percent (the formula itself drops terms of order e^2, mu/Delta and Delta).
 
 Run:
-    uv run python examples/lxw_check.py --results examples/data/lxw_check.json
+    uv run python examples/research/lxw_check.py --results examples/data/lxw_check.json
 """
 
 from __future__ import annotations

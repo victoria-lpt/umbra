@@ -20,11 +20,11 @@ Each record also stores the best fit's residuals (`fit`), so the statistic can
 be re-tuned without refitting; the committed results files leave them out.
 
 Run (about 2-3 h on 16 cores for the simulations):
-    uv run python examples/extra_planet_calibration.py sims --models models \\
+    uv run python examples/research/extra_planet_calibration.py sims --models models \\
         --results examples/data/catalog/extra_planet_sims.json
-    uv run python examples/extra_planet_calibration.py real --models models \\
+    uv run python examples/research/extra_planet_calibration.py real --models models \\
         --results examples/data/extra_planet_real.json
-    uv run python examples/extra_planet_calibration.py summary \\
+    uv run python examples/research/extra_planet_calibration.py summary \\
         --results examples/data/catalog/extra_planet_sims.json
 """
 
@@ -75,7 +75,7 @@ def _snr(epochs: np.ndarray, dt: np.ndarray, sigma: np.ndarray) -> float:
 def _inject2(
     like: TimingLikelihood, prior: CompanionPrior, names: tuple[str, ...], rng: np.random.Generator
 ) -> tuple[dict[str, float], np.ndarray]:
-    """Same draw as examples/sim_catalog.py (so the null set matches section 18)."""
+    """Same draw as examples/research/sim_catalog.py (so the null set matches section 18)."""
     for _ in range(100):
         sampled, _ = prior.sample(rng)
         truth = dict(zip(prior.sampled_names, map(float, sampled), strict=True))

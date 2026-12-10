@@ -15,7 +15,7 @@ Kepler-396 b, and KOI-620.01 is Kepler-51 b. Writes one ECSV per planet plus a
 pooled file of their error bars for the simulator's noise model.
 
 Run (needs the [data] extra and network access):
-    uv run python examples/benchmarks_data.py
+    uv run python examples/research/benchmarks_data.py
 """
 
 from __future__ import annotations

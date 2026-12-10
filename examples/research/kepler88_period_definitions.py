@@ -17,7 +17,7 @@ The same is done for planet b, whose mean period is known directly from its
 transits: a check that the method recovers a measured number.
 
 Run:
-    uv run python examples/kepler88_period_definitions.py \\
+    uv run python examples/research/kepler88_period_definitions.py \\
         --results examples/data/kepler88_period_definitions.json
 """
 

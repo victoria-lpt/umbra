@@ -5,7 +5,7 @@ the planets causing the TTVs. Here every answer is known. For each real KOI of
 a band (its epochs, error bars, period and stellar mass as a template) the
 script draws a companion from the band's prior, simulates b's transit times at
 the real epochs, adds Gaussian noise with the real error bars, and runs the
-same pipeline as examples/catalog_run.py (network draws, then the physics
+same pipeline as examples/research/catalog_run.py (network draws, then the physics
 check with jitter).
 
 Each injection records the truth, the verdict, every family's status and the
@@ -15,9 +15,9 @@ is right when it commits, and whether it ever excludes the true family, as a
 function of S/N.
 
 Run (after training the band's model):
-    uv run python examples/sim_catalog.py --model models/catalog_10_30/posterior.pt \\
+    uv run python examples/research/sim_catalog.py --model models/catalog_10_30/posterior.pt \\
         --config configs/catalog_10_30.yaml --results examples/data/catalog/sim_10_30.json
-    uv run python examples/sim_catalog.py --summary examples/data/catalog/sim_10_30.json
+    uv run python examples/research/sim_catalog.py --summary examples/data/catalog/sim_10_30.json
 """
 
 from __future__ import annotations

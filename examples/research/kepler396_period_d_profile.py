@@ -11,10 +11,10 @@ the starts are screened by chi2 and the best few refined (quoted errors, no
 jitter unless --jitter-minutes is given).
 
 Run (~45 min on 8 cores):
-    uv run python examples/kepler396_period_d_profile.py
+    uv run python examples/research/kepler396_period_d_profile.py
 
 Kepler + TESS times, d's period up to ~280 d:
-    uv run python examples/kepler396_period_d_profile.py \\
+    uv run python examples/research/kepler396_period_d_profile.py \\
         --config configs/kepler396_three_planet_wide.yaml \\
         --transits examples/data/kepler396b_kepler_tess.ecsv \\
         --companion examples/data/kepler396c_kepler_tess.ecsv \\
@@ -25,8 +25,8 @@ Kepler + TESS times, d's period up to ~280 d:
         --plot docs/images/benchmarks/kepler396_period_d_profile_tess.png
 
 Relaxed Hill pre-filter, seeded with Yeh et al.'s 3pA2 (research log section 23):
-    uv run python examples/kepler396_yeh_seed.py
-    uv run python examples/kepler396_period_d_profile.py --workers 16 \\
+    uv run python examples/research/kepler396_yeh_seed.py
+    uv run python examples/research/kepler396_period_d_profile.py --workers 16 \\
         --config configs/kepler396_three_planet_yeh.yaml \\
         --transits examples/data/kepler396b_yeh2026.ecsv \\
         --companion examples/data/kepler396c_yeh2026.ecsv \\
@@ -37,7 +37,7 @@ Relaxed Hill pre-filter, seeded with Yeh et al.'s 3pA2 (research log section 23)
         --plot docs/images/benchmarks/kepler396_period_d_profile_yeh_hill0.png
 
 Smoke test:
-    uv run python examples/kepler396_period_d_profile.py --periods 144 151 \\
+    uv run python examples/research/kepler396_period_d_profile.py --periods 144 151 \\
         --n-refine-starts 1 --max-evals 15 --results /tmp/pd.json --plot /tmp/pd.png
 """
 

@@ -1,6 +1,6 @@
 """Where does the published Kepler-396 solution miss? O-C of both planets.
 
-The profile fits (examples/kepler396_profile.py) show the published masses
+The profile fits (examples/research/kepler396_profile.py) show the published masses
 (Xie 2014: b 75.5, c 17.9 M_earth) fitting the 31 + 13 transit times much
 worse (chi2 ~420) than low masses along the m_b ~ m_c valley (~56; 43 for the
 full joint fit). This plots the observed O-C (transit time minus a linear
@@ -13,7 +13,7 @@ means the model cannot produce the observed TTV shape; scattered residuals
 mean it is only a noise-level difference.
 
 Run (after the profile):
-    uv run python examples/kepler396_oc_diagnostic.py
+    uv run python examples/research/kepler396_oc_diagnostic.py
 """
 
 from __future__ import annotations

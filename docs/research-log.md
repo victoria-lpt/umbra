@@ -1,6 +1,7 @@
 # TTV Companion Finder research log
 
 The full record of what was tried, what worked and what did not, in order. Each section has the commands to reproduce it. The [README](https://github.com/victoria-lpt/umbra#readme) has the short version.
+Commands below use the old command name `umbra`, which still works as an alias of `ttvcompanion`; one-off scripts are in `examples/research/`.
 
 ## Contents
 
@@ -302,7 +303,7 @@ change that.
 ### 9. Injection test: the network cannot tell 2:1 from 3:1
 
 ```bash
-uv run python examples/kepler88_injection.py --model models/kepler88_conv_online/posterior.pt \
+uv run python examples/research/kepler88_injection.py --model models/kepler88_conv_online/posterior.pt \
     --fits examples/data/kepler88_likelihood_conv_online.json \
     --results examples/data/kepler88_injection.json
 ```
@@ -346,7 +347,7 @@ DeepSets behaves like fixed-data conv. Noise-free inputs give the same numbers.)
 ### 10. MCMC: error bars for Kepler-88 c
 
 ```bash
-uv run python examples/kepler88_mcmc.py --fits examples/data/kepler88_likelihood_conv_online.json \
+uv run python examples/research/kepler88_mcmc.py --fits examples/data/kepler88_likelihood_conv_online.json \
     --results examples/data/kepler88_mcmc.json --plot docs/images/kepler88_mcmc.png
 ```
 
@@ -424,7 +425,7 @@ more systems whose companions are published:
   fail, and say so" case.
 
 ```bash
-uv run python examples/benchmarks_data.py              # Holczer 2016 times + error bars
+uv run python examples/research/benchmarks_data.py              # Holczer 2016 times + error bars
 uv run umbra simulate --config configs/benchmarks.yaml              # 20k (validation only)
 uv run umbra simulate --config configs/benchmarks.yaml --n 300 --seed 1396
 uv run umbra train data/simulations/sims_20000_seed396.npz --config configs/benchmarks.yaml \
@@ -435,7 +436,7 @@ uv run umbra infer models/benchmarks/posterior.pt examples/data/kepler396b.ecsv 
     --config configs/benchmarks.yaml --report examples/data/kepler396_infer_check.json
 uv run umbra infer models/benchmarks/posterior.pt examples/data/kepler51b.ecsv \
     --config configs/benchmarks.yaml --report examples/data/kepler51_infer_check.json
-uv run python examples/benchmarks_published_start.py \
+uv run python examples/research/benchmarks_published_start.py \
     --results examples/data/benchmarks_published_start.json
 ```
 
@@ -444,7 +445,7 @@ so one amortized model covers both (`configs/benchmarks.yaml`): train once, then
 apply to each star in seconds. It uses the conv embedding with fresh simulations
 every epoch (section 5), 200 epochs in 1 h 46 min. The simulated noise is drawn
 from these two planets' real per-transit error bars
-(`examples/data/benchmark_sigmas.ecsv`, written by `examples/benchmarks_data.py`
+(`examples/data/benchmark_sigmas.ecsv`, written by `examples/research/benchmarks_data.py`
 from the Holczer et al. 2016 times). The companion prior is the same broad one
 as for Kepler-88, so the published answer is not built in.
 
@@ -558,7 +559,7 @@ uv run umbra infer models/benchmarks/posterior.pt examples/data/kepler396b.ecsv 
 ```
 
 In Kepler-396, the companion c transits too, so its own 13 transit times are
-measured (`examples/benchmarks_data.py` now also writes `kepler396c.ecsv`).
+measured (`examples/research/benchmarks_data.py` now also writes `kepler396c.ecsv`).
 `--companion-times` fits both planets together:
 
 - **The period ratio is no longer a guess.** It comes straight from the two
@@ -602,7 +603,7 @@ in `tests/unit/test_likelihood.py`).
 ### 15. Which period? Kepler-88 c
 
 ```bash
-uv run python examples/kepler88_period_definitions.py \
+uv run python examples/research/kepler88_period_definitions.py \
     --results examples/data/kepler88_period_definitions.json
 ```
 
@@ -647,7 +648,7 @@ uv run umbra simulate --config $C --n 300 --seed 2030
 uv run umbra train data/simulations/sims_20000_seed1030.npz --config $C
 uv run umbra validate models/catalog_10_30/posterior.pt data/simulations/sims_300_seed2030.npz \
     --config $C --plot docs/images/catalog/calibration_10_30.png
-uv run python examples/catalog_run.py --model models/catalog_10_30/posterior.pt \
+uv run python examples/research/catalog_run.py --model models/catalog_10_30/posterior.pt \
     --config $C --results examples/data/catalog/results_10_30.json
 ```
 
@@ -682,7 +683,7 @@ positives excluded). 35 KOIs have a known neighbour with a ratio inside the prio
 **Is that better than guessing?** Not by the simplest test. Many Kepler pairs sit near
 2:1, so a dumb rule ("the companion is always at ratio 2.0") is a hard baseline. Over
 the same 35 KOIs, matching within 3% of any known neighbour
-(`examples/catalog_baseline.py`):
+(`examples/research/catalog_baseline.py`):
 
 | Guess | Matches (of 35) |
 |---|---|
@@ -742,7 +743,7 @@ family and companion, jitter, residual false-alarm probability, known neighbours
 ### 17. Trusting the simulator: the analytic TTV formula
 
 ```bash
-uv run python examples/lxw_check.py --results examples/data/lxw_check.json
+uv run python examples/research/lxw_check.py --results examples/data/lxw_check.json
 ```
 
 Near a first-order resonance (2:1, 3:2, ...), Lithwick, Xie & Wu (2012) give the TTVs
@@ -783,9 +784,9 @@ super-period, and divides the fitted amplitude by the formula's.
 ### 18. Simulated test catalog: scoring the finder where the answer is known
 
 ```bash
-uv run python examples/sim_catalog.py --model models/catalog_10_30/posterior.pt \
+uv run python examples/research/sim_catalog.py --model models/catalog_10_30/posterior.pt \
     --config configs/catalog_10_30.yaml --results examples/data/catalog/sim_10_30.json
-uv run python examples/sim_catalog.py --summary examples/data/catalog/sim_10_30.json
+uv run python examples/research/sim_catalog.py --summary examples/data/catalog/sim_10_30.json
 ```
 
 Section 16 could only score the finder against known neighbours, which may not be the planets
@@ -843,9 +844,9 @@ signals, or a sequential round around each target). The attempted changes were n
 ### 19. Kepler-396: degeneracy or worse fit? Mass profile and nested sampling
 
 ```bash
-uv run python examples/kepler396_profile.py \
+uv run python examples/research/kepler396_profile.py \
     --plot docs/images/benchmarks/kepler396_profile.png
-uv run python examples/kepler396_oc_diagnostic.py
+uv run python examples/research/kepler396_oc_diagnostic.py
 uv run python examples/nested_joint.py \
     --plot docs/images/benchmarks/kepler396_nested.png
 ```
@@ -863,7 +864,7 @@ converge (autocorrelation up to 1,360 steps). The checks below allow
 eccentricities up to 0.4 (`configs/benchmarks_wide_ecc.yaml`) and use the
 4.9 min jitter from section 14.
 
-**Mass profile** (`examples/kepler396_profile.py`): a 7 × 5 grid of fixed masses
+**Mass profile** (`examples/research/kepler396_profile.py`): a 7 × 5 grid of fixed masses
 (b: 2–120 M⊕, c: 2–30 M⊕). In each cell every other parameter is refit from 8
 starts (eccentricities 0.02 and 0.15, random pericentres, c's mean longitude
 kept because its transits pin it). Best χ² per cell (31 + 13 transits):
@@ -943,7 +944,7 @@ cap matters little.
 
 ![MCMC posterior of the masses, c's period and eccentricity](images/benchmarks/kepler396_joint_mcmc_long.png)
 
-**Where the published masses come from** (`examples/kepler396_oc_diagnostic.py`):
+**Where the published masses come from** (`examples/research/kepler396_oc_diagnostic.py`):
 
 - **Xie (2014) did not fit the masses freely.** The 75.5 / 17.9 M⊕ are "nominal"
   masses from the analytic Lithwick–Xie–Wu (2012) TTV formula, assuming **zero
@@ -973,14 +974,14 @@ cap matters little.
 
 ```bash
 uv run python examples/kepler396_three_planet.py
-uv run python examples/kepler396_period_d_profile.py
-uv run python examples/kepler396_tess_times.py
+uv run python examples/research/kepler396_period_d_profile.py
+uv run python examples/research/kepler396_tess_times.py
 uv run python examples/kepler396_three_planet.py \
     --transits examples/data/kepler396b_kepler_tess.ecsv \
     --companion examples/data/kepler396c_kepler_tess.ecsv \
     --results examples/data/kepler396_three_planet_tess.json \
     --plot docs/images/benchmarks/kepler396_three_planet_tess.png
-uv run python examples/kepler396_period_d_profile.py \
+uv run python examples/research/kepler396_period_d_profile.py \
     --config configs/kepler396_three_planet_wide.yaml \
     --transits examples/data/kepler396b_kepler_tess.ecsv \
     --companion examples/data/kepler396c_kepler_tess.ecsv \
@@ -1010,7 +1011,7 @@ still two-planet.
 - **d is strongly favoured:** ΔBIC = −403 (Yeh et al.: −483 with TESS).
 - **d's period is loose with Kepler alone.** The ten best fits of the first
   search put it at 140–195 d. A profile over d's period
-  (`examples/kepler396_period_d_profile.py`: 108 fixed periods from 135 to
+  (`examples/research/kepler396_period_d_profile.py`: 108 fixed periods from 135 to
   200 d, 12 parameters refit at each) is very jagged. Neighbouring periods
   0.25 d apart can differ by hundreds in χ², so the surface has many narrow
   local minima, and each point is only an upper bound. Its best point is
@@ -1218,7 +1219,7 @@ uv run python examples/kepler396_three_planet.py --workers 16 \
     --seeds examples/data/kepler396_three_planet_tess.json examples/data/kepler396_period_d_profile_tess.json \
     --results examples/data/kepler396_three_planet_yeh.json \
     --plot docs/images/benchmarks/kepler396_three_planet_yeh.png
-uv run python examples/kepler396_period_d_profile.py --workers 16 \
+uv run python examples/research/kepler396_period_d_profile.py --workers 16 \
     --config configs/kepler396_three_planet_yeh.yaml \
     --transits examples/data/kepler396b_yeh2026.ecsv \
     --companion examples/data/kepler396c_yeh2026.ecsv \
@@ -1268,7 +1269,7 @@ now takes `--max-ecc-d` (cap d's eccentricity in the starts) and `--max-ecc-c`
 c's orbit below ~125 d).
 
 ```bash
-uv run python examples/kepler396_period_d_profile.py --workers 4 \
+uv run python examples/research/kepler396_period_d_profile.py --workers 4 \
     --config configs/kepler396_three_planet_yeh.yaml \
     --transits examples/data/kepler396b_yeh2026.ecsv \
     --companion examples/data/kepler396c_yeh2026.ecsv \
@@ -1449,11 +1450,11 @@ in predicted TDV.
 ### 22. Transit durations in the exact fit: Kepler-88 and Kepler-396
 
 ```bash
-uv run python examples/kepler88_tdv.py --steps 20000 \
+uv run python examples/research/kepler88_tdv.py --steps 20000 \
     --results examples/data/kepler88_tdv.json --plot docs/images/kepler88_tdv.png
-uv run python examples/kepler396_profile.py \
+uv run python examples/research/kepler396_profile.py \
     --results examples/data/kepler396_profile_timing.json
-uv run python examples/kepler396_profile.py --durations \
+uv run python examples/research/kepler396_profile.py --durations \
     --results examples/data/kepler396_profile_tdv.json
 ```
 
@@ -1550,8 +1551,8 @@ Feeding durations to the network (design PRs 4–6) stays on hold.
 ### 23. Kepler-396: is the Hill pre-filter too strict?
 
 ```bash
-uv run python examples/kepler396_hill_stability.py --workers 4    # ~80 min on 4 cores
-uv run python examples/kepler396_hill_robustness.py --workers 4   # ~20 min on 4 cores
+uv run python examples/research/kepler396_hill_stability.py --workers 4    # ~80 min on 4 cores
+uv run python examples/research/kepler396_hill_robustness.py --workers 4   # ~20 min on 4 cores
 ```
 
 Section 20 found d at ~158 d (or ~196 d) rather than Yeh et al.'s 144 d, but
@@ -1635,8 +1636,8 @@ order is always checked). `kepler396_period_d_profile.py` gained
 from Yeh's epoch back to the config's t_ref (IAS15) as a start (χ² 103.9 on
 Yeh's times, unchanged by the conversion).
 
-    uv run python examples/kepler396_yeh_seed.py
-    uv run python examples/kepler396_period_d_profile.py \
+    uv run python examples/research/kepler396_yeh_seed.py
+    uv run python examples/research/kepler396_period_d_profile.py \
         --config configs/kepler396_three_planet_yeh.yaml \
         --transits examples/data/kepler396b_yeh2026.ecsv \
         --companion examples/data/kepler396c_yeh2026.ecsv \
@@ -1645,7 +1646,7 @@ Yeh's times, unchanged by the conversion).
         --hill-factor 0 --periods $(seq 135 0.5 165) --workers 16 \
         --results examples/data/kepler396_period_d_profile_yeh_hill0.json \
         --plot docs/images/benchmarks/kepler396_period_d_profile_yeh_hill0.png
-    uv run python examples/kepler396_hill_profile_megno.py --workers 12
+    uv run python examples/research/kepler396_hill_profile_megno.py --workers 12
 
 Three profiles, all with `--hill-factor 0` and 16 workers (~20–24 min each):
 Yeh's times with and without the 3pA2 start (135–165 d in 0.5 d steps), and
@@ -1706,11 +1707,11 @@ and ~196 d modes; and c's TESS transit in sector 121 (section 22), which splits
 ### 24. Warning: "another planet is likely"
 
 ```bash
-uv run python examples/extra_planet_calibration.py sims --models models \
+uv run python examples/research/extra_planet_calibration.py sims --models models \
     --results examples/data/catalog/extra_planet_sims.json      # ~2 h on 16 cores
-uv run python examples/extra_planet_calibration.py real --models models --n 5000 \
+uv run python examples/research/extra_planet_calibration.py real --models models --n 5000 \
     --results examples/data/extra_planet_real.json               # ~25 min
-uv run python examples/extra_planet_calibration.py summary \
+uv run python examples/research/extra_planet_calibration.py summary \
     --results examples/data/catalog/extra_planet_sims.json
 ```
 
