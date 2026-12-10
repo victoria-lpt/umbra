@@ -89,12 +89,21 @@
     <p class="lead" style="margin-top:10px">Light curves are downloaded once and cached in <code>data/raw/lightcurves</code>.</p>
   </div>
   <div class="status" id="s-transits" hidden></div>
+  <div class="sub-step" id="companion-box">
+    <div class="eyebrow">Optional · the companion transits too</div>
+    <p class="lead">If the other planet transits as well, load its times here. The search then fits both planets together: a stronger test, because the companion's own transits pin its period and phase.</p>
+    <div class="field"><label>Companion's transit times</label><select id="f-cfile"></select></div>
+    <div class="field"><label>…or upload an ECSV</label><input type="file" id="f-cup" accept=".ecsv"></div>
+    <div class="cta"><button class="btn" id="cload">Load companion</button><button class="btn" id="cclear" hidden>Remove</button></div>
+    <div class="status" id="s-companion" hidden></div>
+  </div>
 </section>
 
 <section class="drawer" id="d-search">
   <button class="close" data-close>×</button>
   <div class="eyebrow">Step 3</div><h2>Search for a hidden planet</h2>
   <p class="lead">A trained network proposes companions in seconds; the physics check then refits each period-ratio family with an exact N-body simulation and gives the verdict.</p>
+  <p class="lead joint-note" id="joint-note" hidden>The companion's transit times are loaded, so the physics check fits <b>both planets</b> together (a few minutes).</p>
   <div class="tabs"><button class="on" data-tab="s-run">Run a model</button><button data-tab="s-open">Open a saved report</button></div>
   <div id="s-run">
     <div class="field"><label>Model</label><select id="f-model"></select></div>
@@ -156,7 +165,7 @@
     </div>
   </div>
   <div class="grid2" style="margin-top:24px">
-    <div class="card"><h3>Period-ratio families</h3><p class="cap" id="fam-cap"></p><table class="tbl" id="fam-tbl"></table></div>
+    <div class="card"><h3 id="fam-title">Period-ratio families</h3><p class="cap" id="fam-cap"></p><table class="tbl" id="fam-tbl"></table></div>
     <div class="card"><h3>Reproducibility</h3><div class="list" id="repro2" style="margin-top:0;border-top:none"></div></div>
   </div>
 </section>

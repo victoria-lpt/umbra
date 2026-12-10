@@ -237,3 +237,185 @@ def test_posterior_summary_quantiles() -> None:
     assert lo < med < hi
     assert abs(med - 20) < 0.05
     assert abs(out["mass_earth"][1] - 100) < 3
+
+
+# --- joint fit (both planets transit) -----------------------------------------
+
+K396_B = Path("examples/data/kepler396b.ecsv")
+K396_C = Path("examples/data/kepler396c.ecsv")
+K396_JOINT = Path("examples/data/kepler396_joint.json")
+needs_k396 = pytest.mark.skipif(not K396_JOINT.exists(), reason="Kepler-396 data not present")
+
+
+def _kepler396_target(name: str = "Kepler-396 b", koi: str = "") -> None:
+    """The offline archive fixture, renamed and given Kepler-396's star mass."""
+    from dataclasses import replace
+
+    from tests.unit.test_data import ARCHIVE_CSV
+    from umbra.data.archive import parse_planet_csv
+    from umbra.ui import server
+
+    info = parse_planet_csv(ARCHIVE_CSV, "KOI-142 b")
+    info = replace(info, name=name, host="Kepler-396", period_days=42.99, stellar_mass_msun=0.85)
+    server.S.clear()
+    server.S.update(info=info, koi=koi, system=[])
+
+
+def _open_joint(client: TestClient) -> dict:
+    client.post("/api/transits", json={"path": str(K396_B)})
+    st = client.post("/api/companion", json={"path": str(K396_C)}).json()
+    assert st["companion_transits"]["n"] == 13
+    r = client.post(
+        "/api/report", json={"path": str(K396_JOINT), "config": "configs/benchmarks.yaml"}
+    )
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_joint_fit_dict_round_trip() -> None:
+    from umbra.inference.check import ExtraPlanet, JointFit
+
+    d = json.loads(K396_JOINT.read_text()) if K396_JOINT.exists() else None
+    fit = JointFit(
+        theta=np.array([0.3, 2.05, 0.1]),
+        names=("log10_mass_c_earth", "period_ratio", "ecc_c"),
+        chi2=60.0,
+        chi2_b=40.0,
+        chi2_c=20.0,
+        n_b=30,
+        n_c=13,
+        dof=34,
+        p_value=0.004,
+        fits=True,
+        jitter_minutes=1.5,
+        extra_planet=ExtraPlanet.LIKELY,
+        extra_planet_fap=1e-5,
+    )
+    back = JointFit.from_dict(fit.to_dict())
+    assert back.to_dict() == fit.to_dict()
+    assert back.extra_planet is ExtraPlanet.LIKELY
+    if d is not None:  # a report made before the extra-planet test still opens
+        old = JointFit.from_dict(d)
+        assert old.extra_planet is ExtraPlanet.NONE and old.extra_planet_fap is None
+
+
+def test_joint_payload_carries_the_warning() -> None:
+    from umbra.inference.check import ExtraPlanet, JointFit
+    from umbra.ui.analysis import joint_payload, result_payload
+
+    names = ("log10_mass_c_earth", "period_ratio", "ecc_c", "log10_mass_b_earth", "ecc_b")
+    fit = JointFit(
+        theta=np.array([0.3, 2.0588, 0.02, 0.4, 0.01]),
+        names=names,
+        chi2=400.0,
+        chi2_b=150.0,
+        chi2_c=250.0,
+        n_b=35,
+        n_c=17,
+        dof=43,
+        p_value=1e-60,
+        fits=False,
+        extra_planet=ExtraPlanet.LIKELY,
+        extra_planet_fap=1e-9,
+    )
+    out = joint_payload(fit, 42.99)
+    assert result_payload(fit, 42.99) == out
+    assert out["kind"] == "joint" and out["verdict"] == "poor fit"
+    assert out["families"] == []
+    assert out["extra_planet"]["level"] == "likely"
+    assert "Another planet is likely" in out["extra_planet"]["note"]
+    assert out["companion"]["period_days"] == pytest.approx(2.0588 * 42.99)
+    assert out["companion"]["mass_earth"] == pytest.approx(10**0.3)
+    assert out["planet_b"]["mass_earth"] == pytest.approx(10**0.4)
+    assert "c & 17 & 250.0" in out["latex"]
+
+
+@needs_k396
+def test_companion_needs_b_first_and_a_different_planet(client: TestClient) -> None:
+    _kepler396_target()
+    r = client.post("/api/companion", json={"path": str(K396_C)})
+    assert r.status_code == 400 and "visible planet" in r.json()["detail"]
+    client.post("/api/transits", json={"path": str(K396_B)})
+    r = client.post("/api/companion", json={"path": str(K396_B)})
+    assert r.status_code == 400 and "same planet" in r.json()["detail"]
+    # a joint report needs the companion's times
+    r = client.post(
+        "/api/report", json={"path": str(K396_JOINT), "config": "configs/benchmarks.yaml"}
+    )
+    assert r.status_code == 400 and "companion" in r.json()["detail"]
+    client.post("/api/companion", json={"path": str(K396_C)})
+    st = client.post("/api/companion", json={"clear": True}).json()
+    assert "companion_transits" not in st
+
+
+@needs_k396
+def test_joint_report_payload(client: TestClient, tmp_path: Path, monkeypatch) -> None:
+    from umbra.ui import server
+
+    monkeypatch.setattr(server, "HISTORY", tmp_path / "history")
+    _kepler396_target()
+    st = _open_joint(client)
+    ck, fit = st["check"], st["fit"]
+    assert ck["kind"] == "joint" and ck["verdict"] == "poor fit" and not ck["fits"]
+    assert ck["n_c"] == 13 and ck["chi2_b"] + ck["chi2_c"] == pytest.approx(ck["chi2"], abs=0.1)
+    assert ck["extra_planet"]["level"] in {"none", "possible", "likely"}
+    assert 2.0 < ck["companion"]["ratio"] < 2.1
+    assert not fit["mismatch"]  # the re-simulated joint fit reproduces the report's chi2
+    cf = fit["companion"]
+    assert len(cf["oc_min"]) == len(cf["model_oc_min"]) == len(cf["resid_sigma"]) == 13
+    assert len(cf["curve_year"]) >= 13  # every simulated transit over the span
+    assert len(fit["oc_min"]) == st["transits"]["n"]
+    assert "c & 13" in ck["latex"]
+
+
+@needs_k396
+def test_joint_fit_is_saved_and_restored(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from umbra.ui import server
+
+    monkeypatch.setattr(server, "HISTORY", tmp_path / "history")
+    _kepler396_target()
+    _open_joint(client)
+    (saved,) = (tmp_path / "history").iterdir()
+    assert (saved / "joint.json").exists() and (saved / "companion.ecsv").exists()
+    assert not (saved / "check.json").exists()
+    hist = client.get("/api/history").json()
+    assert hist[0]["kind"] == "joint" and hist[0]["verdict"] == "poor fit"
+    assert 85 < hist[0]["period_days"] < 92  # c's osculating period
+    monkeypatch.setattr(server, "_set_target", _kepler396_target)
+    server.S.clear()
+    st = client.post("/api/history/restore", json={"id": hist[0]["id"]}).json()
+    assert st["check"]["kind"] == "joint"
+    assert st["companion_transits"]["n"] == 13
+    assert not st["fit"]["mismatch"]
+    assert json.loads(client.get("/api/download/check.json").text)["n_transits_c"] == 13
+
+
+@needs_example
+def test_old_history_without_kind_still_restores(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Folders saved before joint fits (no `kind`, check.json only) open as before."""
+    from umbra.ui import server
+
+    monkeypatch.setattr(server, "HISTORY", tmp_path / "history")
+    _with_target(client)
+    client.post("/api/transits", json={"path": str(EXAMPLE)})
+    client.post("/api/report", json={"path": str(K88_REPORT), "config": "configs/kepler88.yaml"})
+    (saved,) = (tmp_path / "history").iterdir()
+    meta = json.loads((saved / "meta.json").read_text())
+    for k in ("kind", "companion_source", "jitter"):
+        meta.pop(k)
+    (saved / "meta.json").write_text(json.dumps(meta))
+    from tests.unit.test_data import ARCHIVE_CSV
+    from umbra.data.archive import parse_planet_csv
+
+    def fake_target(name: str, koi: str) -> None:
+        server.S.clear()
+        server.S.update(info=parse_planet_csv(ARCHIVE_CSV, name), koi=koi, system=[])
+
+    monkeypatch.setattr(server, "_set_target", fake_target)
+    st = client.post("/api/history/restore", json={"id": saved.name}).json()
+    assert st["check"]["verdict"] == "confirmed" and "kind" not in st["check"]
+    assert "companion_transits" not in st

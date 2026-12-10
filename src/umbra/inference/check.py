@@ -636,6 +636,27 @@ class JointFit:
             "theta": {n: float(v) for n, v in zip(self.names, self.theta, strict=True)},
         }
 
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> JointFit:
+        """Inverse of `to_dict` (reads an `umbra infer --companion-times --report` file)."""
+        names = tuple(d["theta"])
+        return cls(
+            theta=np.array([d["theta"][n] for n in names], dtype=float),
+            names=names,
+            chi2=float(d["chi2"]),
+            chi2_b=float(d["chi2_b"]),
+            chi2_c=float(d["chi2_c"]),
+            n_b=int(d["n_transits_b"]),
+            n_c=int(d["n_transits_c"]),
+            dof=int(d["dof"]),
+            p_value=float(d["p_value"]),
+            fits=bool(d["fits"]),
+            jitter_minutes=float(d.get("jitter_minutes", 0.0)),
+            # reports made before the extra-planet test have no warning
+            extra_planet=ExtraPlanet(d.get("extra_planet", ExtraPlanet.NONE.value)),
+            extra_planet_fap=d.get("extra_planet_fap"),
+        )
+
 
 def _joint_start(
     like: TimingLikelihood, theta0: FloatArray, bounds: PriorBounds, phases: int

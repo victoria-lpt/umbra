@@ -1,0 +1,24 @@
+{
+  "extra_planet": "likely",
+  "extra_planet_fap": 0.0,
+  "fits": false,
+  "chi2": 2170.63,
+  "chi2_b": 395.94,
+  "chi2_c": 1774.69,
+  "n_transits_b": 35,
+  "n_transits_c": 17,
+  "dof": 44,
+  "p_value": 0.0,
+  "jitter_minutes": 0.0,
+  "theta": {
+    "log10_mass_c_earth": 0.8033284867566052,
+    "period_ratio": 2.0588944091315757,
+    "ecc_c": 0.09377452552809906,
+    "omega_c": 5.288558705856787,
+    "mean_anomaly_c": 2.7146875532985777,
+    "log10_mass_b_earth": 0.9094708867893454,
+    "ecc_b": 0.025650219472721697,
+    "omega_b": 0.6331630609018344,
+    "period_b_offset": -0.0007138294167816639
+  }
+}

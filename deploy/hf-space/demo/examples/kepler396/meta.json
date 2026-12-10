@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-09T20:05:58",
+  "when": "2026-12-10T10:38:44",
   "planet": "Kepler-396 b",
   "koi": "2672.02",
   "source": "examples/data/kepler396b_kepler_tess.ecsv",
@@ -18,8 +18,12 @@
   "cfg_path": "configs/benchmarks.yaml",
   "m_star": 0.85,
   "n": 5000,
-  "verdict": "ambiguous",
-  "best": "2:1",
-  "mass_earth": 15.23288926419859,
-  "period_days": 88.3411584106736
+  "kind": "joint",
+  "companion_source": "examples/data/kepler396c_kepler_tess.ecsv",
+  "jitter": false,
+  "verdict": "poor fit",
+  "best": null,
+  "extra_planet": "likely",
+  "mass_earth": 6.35811658068675,
+  "period_days": 88.51574921878998
 }

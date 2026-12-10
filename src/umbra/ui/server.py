@@ -23,6 +23,7 @@ from pydantic import BaseModel
 
 from umbra.data.store import load_transit_times, save_transit_times
 from umbra.domain import TransitTimes
+from umbra.inference.check import JointFit
 from umbra.runrecord import read_record
 from umbra.timing.ephemeris import fit_linear_ephemeris
 from umbra.ui import analysis as payload
@@ -57,14 +58,20 @@ DOWNSTREAM = (
     "cfg_path",
     "n",
     "report_file",
+    "jitter",
 )
 HISTORY = Path("data/ui_history")  # one folder per finished search (gitignored)
+
+
+def _check_out() -> dict[str, Any]:
+    """The current result as JSON: a family check or a joint fit."""
+    return payload.result_payload(S["check"], S["period_b"], bool(S.get("jitter")))
 
 
 def _keep_previous() -> None:
     """Before a new result replaces the current one, keep it for comparison."""
     if S.get("check") is not None and S.get("fit") is not None:
-        c = payload.check_payload(S["check"], S["period_b"])
+        c = _check_out()
         comp = dict(c.get("companion") or {})
         planets = S["fit"]["system"]["planets"]
         if comp and len(planets) > 1:  # same kind of period as the current result: osculating
@@ -77,6 +84,13 @@ def _keep_previous() -> None:
             "companion": comp or None,
             "oc_min": S["fit"]["oc_min"],
         }
+
+
+def _refit(tt: TransitTimes, res: Any, m_star: float, cfg: Any) -> dict[str, Any] | None:
+    """Model curves of a result (family check or joint fit) for the timeline."""
+    if isinstance(res, JointFit):
+        return payload.joint_best_fit(tt, S["companion"], res, m_star, cfg)
+    return payload.best_fit(tt, res, m_star, cfg)
 
 
 def _save_history() -> None:
@@ -94,10 +108,14 @@ def _save_history() -> None:
         d = base.with_name(f"{base.name}-{n}")
     d.mkdir(parents=True)
     save_transit_times(tt, d / "transits.ecsv", meta={"planet": info.name})
-    (d / "check.json").write_text(json.dumps(res.to_dict(), indent=2))
+    joint = S.get("companion") is not None and isinstance(res, JointFit)
+    if joint:  # a joint fit: keep the companion's times with it
+        save_transit_times(S["companion"], d / "companion.ecsv", meta={"planet": "companion"})
+    (d / ("joint.json" if joint else "check.json")).write_text(json.dumps(res.to_dict(), indent=2))
     if S.get("samples") is not None:
         np.save(d / "samples.npy", S["samples"])
-    c = payload.check_payload(res, S["period_b"]).get("companion") or {}
+    out = _check_out()
+    c = out.get("companion") or {}
     fit = S.get("fit")
     if c and fit and len(fit["system"]["planets"]) > 1:  # osculating, as shown in the UI
         c["period_days"] = fit["system"]["planets"][1]["P"]
@@ -111,8 +129,11 @@ def _save_history() -> None:
         "cfg_path": S.get("cfg_path"),
         "m_star": S.get("m_star"),
         "n": S.get("n"),
-        "verdict": res.verdict.value,
-        "best": res.best,
+        "kind": "joint" if joint else "families",
+        "companion_source": S.get("companion_source") if joint else None,
+        "jitter": bool(S.get("jitter")),
+        "verdict": out["verdict"],
+        "best": out.get("best"),
         "extra_planet": res.extra_planet.value,
         "mass_earth": c.get("mass_earth"),
         "period_days": c.get("period_days"),
@@ -200,8 +221,13 @@ def state() -> dict[str, Any]:
             tt.times_bjd, resid, np.array(tp["sigma_min"]), tp["period"]
         )
         out["periodogram"]["of"] = "residuals" if fit else "raw"
+    ct: TransitTimes | None = S.get("companion")
+    if ct is not None and len(ct) > 1:
+        cp = payload.transits_payload(ct)
+        cp["source"] = S.get("companion_source", "")
+        out["companion_transits"] = cp
     if S.get("check") is not None:
-        out["check"] = payload.check_payload(S["check"], S["period_b"])
+        out["check"] = _check_out()
         out["fit"] = S.get("fit")
     if S.get("samples") is not None:
         from umbra.config import load_config
@@ -318,6 +344,13 @@ class Source(BaseModel):
 def transits(src: Source) -> dict[str, Any]:
     if S.get("info") is None:
         raise HTTPException(400, "Choose a star first.")
+    tt, path = _read_source(src)
+    reset((*DOWNSTREAM, "previous"))
+    S.update(measured=tt, source=str(path))
+    return state()
+
+
+def _read_source(src: Source) -> tuple[TransitTimes, Path]:
     if src.text is not None:
         up = CACHE / "uploads" / Path(src.name or "upload.ecsv").name
         up.parent.mkdir(parents=True, exist_ok=True)
@@ -328,11 +361,34 @@ def transits(src: Source) -> dict[str, Any]:
     else:
         raise HTTPException(400, "No file given.")
     try:
-        tt = load_transit_times(path)
+        return load_transit_times(path), path
     except Exception as exc:
         raise HTTPException(400, f"Could not read {path.name}: {exc}") from exc
+
+
+class Companion(Source):
+    clear: bool = False
+
+
+@app.post("/api/companion")
+def companion(src: Companion) -> dict[str, Any]:
+    """Transit times of the companion too (it transits): the search then fits both planets."""
+    if S.get("measured") is None:
+        raise HTTPException(400, "Load the transit times of the visible planet first.")
+    if src.clear:
+        reset((*DOWNSTREAM, "previous", "companion", "companion_source"))
+        return state()
+    ct, path = _read_source(src)
+    if len(ct) < 2:
+        raise HTTPException(400, "The companion needs at least two transit times.")
+    p_b = fit_linear_ephemeris(S["measured"]).period_days
+    p_c = fit_linear_ephemeris(ct).period_days
+    if abs(p_c / p_b - 1) < 0.02:
+        raise HTTPException(
+            400, f"These look like the same planet's transits (period {p_c:.2f} d vs {p_b:.2f} d)."
+        )
     reset((*DOWNSTREAM, "previous"))
-    S.update(measured=tt, source=str(path))
+    S.update(companion=ct, companion_source=str(path))
     return state()
 
 
@@ -510,11 +566,11 @@ def _infer(job: dict[str, Any], req: Infer) -> None:
     import os
 
     from umbra.config import default_config_path, load_config
+    from umbra.inference import check
     from umbra.inference.apply import encode_observation
-    from umbra.inference.check import physics_check
     from umbra.inference.npe import TrainedPosterior
 
-    tt = S["measured"]
+    tt, companion = S["measured"], S.get("companion")
     rec = read_record(Path(req.model))
     cfg_path = Path(rec.get("config_file") or default_config_path())
     cfg = load_config(cfg_path)
@@ -525,6 +581,10 @@ def _infer(job: dict[str, Any], req: Infer) -> None:
         raise RuntimeError(f"This model can't be applied to this target: {exc}") from exc
     job["log"].append(f"Drawing {req.n} posterior samples…")
     post = TrainedPosterior.load(Path(req.model))
+    if companion is not None and req.check and "log10_mass_b_earth" not in post.theta_names:
+        raise RuntimeError(
+            "This model doesn't fit the visible planet's mass, so it can't fit both planets."
+        )
     samples = post.sample(rows, ctx, n=req.n, seed=0)
     _keep_previous()
     reset(DOWNSTREAM)
@@ -536,12 +596,31 @@ def _infer(job: dict[str, Any], req: Infer) -> None:
         cfg_path=str(cfg_path),
         model=req.model,
         n=req.n,
+        jitter=req.jitter,
     )
-    if req.check:
+    if req.check and companion is not None:
+        job["log"].append(
+            f"Joint fit: exact N-body fit of both planets' transit times "
+            f"({len(tt)} + {len(companion)}, a few minutes)…"
+        )
+        joint = check.joint_physics_check(
+            tt,
+            companion,
+            post.theta_names,
+            req.m_star,
+            cfg,
+            samples,
+            workers=os.cpu_count() or 1,
+            jitter=req.jitter,
+        )
+        S["check"] = joint
+        S["fit"] = payload.joint_best_fit(tt, companion, joint, req.m_star, cfg)
+        _save_history()
+    elif req.check:
         job["log"].append(
             "Physics check: exact N-body fit of each period-ratio family (about a minute)…"
         )
-        res = physics_check(
+        res = check.physics_check(
             tt,
             post.theta_names,
             req.m_star,
@@ -580,10 +659,17 @@ def open_report(req: Report) -> dict[str, Any]:
     if tt is None:
         raise HTTPException(400, "Load transit times first.")
     text = req.text if req.text is not None else Path(req.path or "").read_text()
+    res: CheckResult | JointFit
     try:
-        res = CheckResult.from_dict(json.loads(text))
+        d = json.loads(text)
+        res = JointFit.from_dict(d) if "chi2_b" in d else CheckResult.from_dict(d)
     except Exception as exc:
         raise HTTPException(400, f"Not a physics-check report: {exc}") from exc
+    companion = S.get("companion")
+    if isinstance(res, JointFit) and companion is None:
+        raise HTTPException(
+            400, "This is a joint fit of both planets: load the companion's transit times first."
+        )
     m_star = float(S["info"].stellar_mass_msun)
     _keep_previous()
     reset(DOWNSTREAM)
@@ -594,7 +680,7 @@ def open_report(req: Report) -> dict[str, Any]:
         cfg_path=req.config,
         report_file=req.path or "uploaded",
     )
-    S["fit"] = payload.best_fit(tt, res, m_star, load_config(Path(req.config)))
+    S["fit"] = _refit(tt, res, m_star, load_config(Path(req.config)))
     _save_history()
     return state()
 
@@ -683,8 +769,17 @@ def restore(req: Restore) -> dict[str, Any]:
     meta = json.loads((d / "meta.json").read_text())
     _set_target(meta["planet"], meta.get("koi", ""))
     tt = load_transit_times(d / "transits.ecsv")
-    res = CheckResult.from_dict(json.loads((d / "check.json").read_text()))
+    res: CheckResult | JointFit
+    if (d / "joint.json").exists():  # a joint fit of both planets
+        res = JointFit.from_dict(json.loads((d / "joint.json").read_text()))
+        S.update(
+            companion=load_transit_times(d / "companion.ecsv"),
+            companion_source=meta.get("companion_source") or str(d / "companion.ecsv"),
+        )
+    else:
+        res = CheckResult.from_dict(json.loads((d / "check.json").read_text()))
     S.update(
+        jitter=bool(meta.get("jitter")),
         measured=tt,
         source=meta.get("source") or str(d / "transits.ecsv"),
         check=res,
@@ -698,7 +793,7 @@ def restore(req: Restore) -> dict[str, Any]:
         S.update(samples=np.load(d / "samples.npy"), names=meta["names"])
     if meta.get("cfg_path") and meta.get("m_star"):
         cfg = load_config(Path(meta["cfg_path"]))
-        S["fit"] = payload.best_fit(tt, res, float(meta["m_star"]), cfg)
+        S["fit"] = _refit(tt, res, float(meta["m_star"]), cfg)
     return state()
 
 

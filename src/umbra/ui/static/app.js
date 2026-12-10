@@ -296,7 +296,7 @@ function draw(ts) {
   const planetName = mode === "explore" ? "visible planet" : (ST.target ? ST.target.name.split(" ").pop() : "b");
   const mb = S.sys.planets[0].m ?? NaN;
   setLabel("#lb", bodies[0].xy[0] + 10, bodies[0].xy[1] - 7, `${planetName}${isFinite(mb) ? ` · ${fmt(mb, 1)} M⊕` : ""} · transits`, C.muted);
-  if (bodies[1]) setLabel("#lc", bodies[1].xy[0] + bodies[1].r + 6, bodies[1].xy[1] - 7, `hidden · ${fmt(S.sys.planets[1].m, 0)} M⊕${lined > 0.5 ? " · lined up: strongest pull" : ""}`, C.hid, bodies[1].a);
+  if (bodies[1]) setLabel("#lc", bodies[1].xy[0] + bodies[1].r + 6, bodies[1].xy[1] - 7, `${ST.check && ST.check.kind === "joint" && mode !== "explore" ? "companion" : "hidden"} · ${fmt(S.sys.planets[1].m, 0)} M⊕${lined > 0.5 ? " · lined up: strongest pull" : ""}`, C.hid, bodies[1].a);
   drawEdgeOn(S, left + 32, 118, starCol);
   drawTimeline(S, k);
   requestAnimationFrame(draw);
@@ -616,7 +616,7 @@ function render() {
   $$("[data-view]").forEach((b) => { b.onclick = () => { tlView = b.dataset.view; render(); }; });
 
   if (exploring) setHTML($("#explore-summary"), explorePanel());
-  else setHTML($("#result"), resultPanel());
+  else { setHTML($("#result"), resultPanel()); drawCompanionMini(); }
   $("#hint").textContent = exploring
     ? "Each transit of the visible planet happens when it crosses the line to Earth. Move the hidden planet and watch the timing pattern change."
     : ST.fit
@@ -656,9 +656,11 @@ function resultPanel() {
       <div class="big">${esc(tg.name)} arrives up to ${amp} early or late${periodic ? `, in a pattern that repeats every ~${fmt(pg.peak_period, 0)} days` : ""} — ${ptp / 2 > 5 * sig ? `far more than its ${fmt(sig, 1)}-minute timing errors` : `comparable to its ${fmt(sig, 1)}-minute timing errors`}.</div>
       <div class="kv"><span>Transits</span><span>${tr.n}</span><span>Timing error (median)</span><span>${fmt(sig, 1)} min</span>
       <span>TTV peak-to-peak</span><span class="v">${ptp >= 120 ? fmt(ptp / 60, 1) + " h" : fmt(ptp, 1) + " min"}</span>
-      <span>Strongest period</span><span>${fmt(pg.peak_period, 0)} d</span><span>False-alarm probability</span><span>${pg.peak_fap < 1e-6 ? "< 1e-6" : pg.peak_fap.toExponential(1)}</span></div>
+      <span>Strongest period</span><span>${fmt(pg.peak_period, 0)} d</span><span>False-alarm probability</span><span>${pg.peak_fap < 1e-6 ? "< 1e-6" : pg.peak_fap.toExponential(1)}</span>
+      ${ST.companion_transits ? `<span>Companion's transits</span><span class="h">${ST.companion_transits.n} · fitted too</span>` : ""}</div>
       <div class="cta"><button class="btn solid" data-drawer="search">Search for a hidden planet</button></div>`;
   }
+  if (ck.kind === "joint") return jointPanel(tg, ck);
   const c = { ...(ck.companion || {}) };
   // Show the companion actually simulated in the best fit (osculating elements at the
   // reference time), the same kind of period the archive lists.
@@ -701,6 +703,59 @@ function resultPanel() {
       ${known ? `<span>Known: ${esc(known.pl_name)}</span><span class="p">${fmt(+known.pl_bmasse, 0)} M⊕ · ${fmt(+known.pl_orbper, 2)} d</span>` : ""}
     </div>
     <div class="fams"><div class="eyebrow" style="margin-bottom:8px">Period-ratio families · Δχ² vs best</div>${fams}</div>`;
+}
+
+// Both planets transit: the physics check fitted their transit times together.
+function jointPanel(tg, ck) {
+  const c = { ...(ck.companion || {}) };
+  if (ST.fit && ST.fit.system.planets[1]) { c.period_days = ST.fit.system.planets[1].P; c.osculating = true; }
+  const known = c.period_days ? knownNear(c.period_days) : null;
+  const cName = known ? esc(known.pl_name) : "the companion", bName = esc(tg.name);
+  const badge = ck.fits ? "Both planets fitted · fits" : "Both planets fitted · poor fit";
+  const big = ck.fits
+    ? `Fitted together, ${bName} and ${cName} (a ${massPhrase(c.mass_earth)} on a ${fmt(c.period_days, 1)}-day orbit) explain every transit of both planets to within the error bars.`
+    : `Fitted together, ${bName} and ${cName} can't explain every transit on their own: some arrive far from where the two-planet model puts them.`;
+  const notes = [];
+  if (ST.fit && ST.fit.mismatch) notes.push(`<div class="note warn">Re-simulating the best fit gives χ² = ${fmt(ST.fit.chi2, 1)}, not the reported ${fmt(ST.fit.reported_chi2, 1)}: the config or stellar mass probably differs from the run that made this report, so the curves may be off.</div>`);
+  const xp = ck.extra_planet;
+  if (xp && xp.level !== "none") notes.push(`<div class="banner ${xp.level}" role="status"><b>${xp.level === "likely" ? "This system may have another planet that umbra does not model; the masses below may be wrong." : "Another planet is possible; treat the masses below with caution."}</b><span>${esc(xp.reason || xp.note)}</span></div>`);
+  else if (!ck.fits) notes.push(`<div class="note">Something the two-planet model lacks: another planet, or error bars that are too small.${ck.jitter ? "" : " Try the jitter option in step 3."} Best attempt below, for reference only.</div>`);
+  if (ck.fits) notes.push(`<div class="note">Best-fit values from the exact N-body fit of both planets. For proper error bars, run MCMC from the report.</div>`);
+  const chi = (x, n) => `${fmt(x, 0)} / ${n}`;
+  return `<div class="badge" style="--c:${ck.fits ? C.good : C.bad}">${badge}</div>
+    <div class="big">${big}</div>${notes.join("")}
+    <div class="kv">
+      <span>Companion mass</span><span class="h">${fmt(c.mass_earth, 1)} M⊕</span>
+      <span>Companion period${c.osculating ? " (osculating)" : ""}</span><span class="h">${fmt(c.period_days, 2)} d</span>
+      <span>Period ratio</span><span>${fmt(c.ratio, 3)}</span>
+      <span>Companion eccentricity</span><span>${fmt(c.ecc, 3)}</span>
+      <span>${bName} mass</span><span class="v">${fmt(ck.planet_b.mass_earth, 1)} M⊕</span>
+      <span>χ² ${bName} / transits</span><span>${chi(ck.chi2_b, ck.n_b)}</span>
+      <span>χ² companion / transits</span><span>${chi(ck.chi2_c, ck.n_c)}</span>
+      <span>χ² total / expected</span><span>${chi(ck.chi2, ck.dof)}</span>
+      ${ck.jitter ? `<span>Extra timing error</span><span>${fmt(ck.jitter_min, 1)} min</span>` : ""}
+      ${ST.previous && ST.previous.companion ? `<span>Previous run (${esc(ST.previous.label)})</span><span>${esc(ST.previous.verdict)} · ${fmt(ST.previous.companion.mass_earth, 0)} M⊕ · ${fmt(ST.previous.companion.period_days, 2)} d</span>` : ""}
+      ${known ? `<span>Known: ${esc(known.pl_name)}</span><span class="p">${known.pl_bmasse ? fmt(+known.pl_bmasse, 0) + " M⊕ · " : ""}${fmt(+known.pl_orbper, 2)} d</span>` : ""}
+    </div>
+    ${ST.fit && ST.fit.companion ? `<div class="fams"><div class="eyebrow">${known ? cName : "Companion"}'s transits · O − C</div><div class="plot mini" id="p-cmini"></div>
+    <p class="mini-cap">Dots: measured (1σ bars); line: the joint best fit. The timeline below shows ${bName}.</p></div>` : ""}`;
+}
+
+// The companion's O−C with the joint fit's model, in the result panel.
+function drawCompanionMini() {
+  const el = $("#p-cmini"), cf = ST.fit && ST.fit.companion;
+  if (!el || !cf || el.classList.contains("js-plotly-plot")) return;
+  const all = [...cf.oc_min, ...cf.curve_oc_min].filter(isFinite);
+  const hours = Math.max(...all) - Math.min(...all) > 150, k = hours ? 1 / 60 : 1;
+  const sc = (a) => a.map((v) => (v == null || !isFinite(v) ? null : v * k));
+  Plotly.react(el, [
+    { x: cf.curve_year, y: sc(cf.curve_oc_min), mode: "lines", line: { color: C.model, width: 1.4 }, hoverinfo: "skip" },
+    { x: cf.year, y: sc(cf.oc_min), mode: "markers", marker: { color: C.hid, size: 5 },
+      error_y: { type: "data", array: sc(cf.sigma_min), color: rgba(C.hid, 0.5), thickness: 1, width: 0 },
+      customdata: cf.resid_sigma, hovertemplate: `%{x:.2f}<br>%{y:.${hours ? 2 : 1}f} ${hours ? "h" : "min"}<br>%{customdata:.1f}σ from the model<extra></extra>` },
+  ], { ...PL, height: 170, plot_bgcolor: "rgba(0,0,0,0)", margin: { l: 44, r: 6, t: 6, b: 26 }, font: { color: C.text, size: 10.5 },
+    xaxis: { ...AX, mirror: false, tickformat: "d" }, yaxis: { ...AX, mirror: false, title: { text: hours ? "O − C [h]" : "O − C [min]", font: { size: 10.5 } } } },
+  { displayModeBar: false, responsive: true });
 }
 
 function explorePanel() {
@@ -757,12 +812,20 @@ function fillDrawers() {
     `<div><span>${esc(r.pl_name)} <span style="color:var(--muted)">· ${esc(r.discoverymethod)}</span></span><span>${fmt(+r.pl_orbper, 2)} d · ${r.pl_bmasse ? fmt(+r.pl_bmasse, 0) + " M⊕" : "–"}</span></div>`).join("") : "";
   if (tg && !$("#f-mstar").dataset.touched) $("#f-mstar").value = fmt(tg.mstar, 2);
   $("#tex").textContent = ST.check ? ST.check.latex : "Run the search first.";
+  const ct = ST.companion_transits;
+  $("#companion-box").hidden = !ST.transits;
+  $("#cclear").hidden = !ct;
+  $("#cload").textContent = ct ? "Replace companion" : "Load companion";
+  $("#joint-note").hidden = !ct;
+  if (ct && $("#s-companion").hidden) status("#s-companion", `Loaded ${ct.n} transits (${ct.source.split("/").pop()}). The search will fit both planets.`, "ok");
+  if (!ct && $("#s-companion").classList.contains("ok")) status("#s-companion", "");
   const rep = reproRows().map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("");
   $("#repro").innerHTML = rep; $("#repro2").innerHTML = rep;
 }
 function reproRows() {
   const r = ST.run || {};
-  return [["Transit times", ST.transits ? ST.transits.source : "–"], ["Model", r.model || (r.report_file ? "– (report opened from file)" : "–")],
+  return [["Transit times", ST.transits ? ST.transits.source : "–"],
+    ...(ST.companion_transits ? [["Companion's transit times", ST.companion_transits.source]] : []), ["Model", r.model || (r.report_file ? "– (report opened from file)" : "–")],
     ["Report file", r.report_file || "–"], ["Config", r.cfg_path || "–"], ["Stellar mass", r.m_star ? fmt(r.m_star, 3) + " M☉" : "–"],
     ["Posterior samples", r.n ? String(r.n) : "–"], ["Sampling seed", r.model ? "0" : "–"]];
 }
@@ -771,6 +834,7 @@ async function loadFiles() {
   files = await api("/api/files");
   const opt = (arr, none) => (none ? `<option value="">${none}</option>` : "") + arr.map((p) => `<option>${esc(p)}</option>`).join("");
   $("#f-tfile").innerHTML = opt(files.transits, "choose a file…");
+  $("#f-cfile").innerHTML = opt(files.transits, "choose a file…");
   $("#f-rfile").innerHTML = opt(files.reports, "choose a report…");
   $("#f-rcfg").innerHTML = opt(files.configs);
   $("#f-tcfg").innerHTML = opt(files.configs);
@@ -836,7 +900,7 @@ async function refresh() {
 // Long jobs: live log, elapsed time and a running bar. The orrery shows a
 // searching animation while a model search runs. Jobs can't be stopped midway
 // (the N-body fits run in worker processes), but the panel can be closed.
-const TYPICAL = { infer: "usually 1–3 minutes with the physics check", "infer-quick": "usually under 30 seconds", measure: "a few minutes per mission on first download", forecast: "seconds to a minute" };
+const TYPICAL = { infer: "usually 1–3 minutes with the physics check", "infer-joint": "usually 3–10 minutes for the joint fit", "infer-quick": "usually under 30 seconds", measure: "a few minutes per mission on first download", forecast: "seconds to a minute" };
 async function runJob(req, statusId, kind = "") {
   const el = $(statusId), t0 = Date.now();
   const show = (log, cls) => {
@@ -882,6 +946,17 @@ $("#tload").onclick = async () => {
   if (!up && !body.path) return status("#s-transits", "Choose or upload a file first.", "err");
   if (await act("#s-transits", () => post("/api/transits", body), "Loaded.")) closeDrawers();
 };
+$("#cload").onclick = async () => {
+  const up = $("#f-cup").files[0];
+  const body = up ? { text: await readFile(up), name: up.name } : { path: $("#f-cfile").value };
+  if (!up && !body.path) return status("#s-companion", "Choose or upload the companion's file first.", "err");
+  status("#s-companion", "");
+  await act("#s-companion", () => post("/api/companion", body), "");
+  if (ST.companion_transits) status("#s-companion", `Loaded ${ST.companion_transits.n} transits. The search (step 3) will fit both planets together.`, "ok");
+};
+$("#cclear").onclick = async () => {
+  await act("#s-companion", () => post("/api/companion", { clear: true }), "Removed. The search will fit the visible planet only.");
+};
 $("#measure").onclick = async () => {
   const missions = ["kepler", "tess"].filter((m) => $("#m-" + m).checked);
   if (await runJob(post("/api/measure", { missions, search_h: +$("#f-search").value, thresh: +$("#f-thresh").value }), "#s-transits", "measure")) closeDrawers();
@@ -889,7 +964,8 @@ $("#measure").onclick = async () => {
 $("#infer").onclick = async () => {
   const body = { model: $("#f-model").value, m_star: +$("#f-mstar").value, n: +$("#f-n").value, check: $("#f-check").checked, jitter: $("#f-jitter").checked, override: $("#f-override").checked };
   if (!body.model) return status("#s-search", "No trained model to run.", "err");
-  if (await runJob(post("/api/infer", body), "#s-search", body.check ? "infer" : "infer-quick")) { closeDrawers(); setPlaying(true); }
+  const kind = !body.check ? "infer-quick" : ST.companion_transits ? "infer-joint" : "infer";
+  if (await runJob(post("/api/infer", body), "#s-search", kind)) { closeDrawers(); setPlaying(true); }
 };
 $("#ropen").onclick = async () => {
   const up = $("#f-rup").files[0];
@@ -980,7 +1056,16 @@ $("#forecast").onclick = async () => { if (await runJob(post("/api/forecast", { 
 
 function famTable() {
   const ck = ST.check;
+  $("#fam-title").textContent = ck && ck.kind === "joint" ? "Joint fit of both planets" : "Period-ratio families";
   if (!ck) { $("#fam-tbl").innerHTML = ""; $("#fam-cap").textContent = "Run the search (step 3) to compare families."; return; }
+  if (ck.kind === "joint") {
+    $("#fam-cap").textContent = `Both planets' transit times fitted together with an exact N-body model. χ² measures how far the model's transit times are from the measured ones, in units of the error bars; pure noise gives about ${ck.dof} in total. ${ck.explain}`;
+    const row = (name, n, x) => `<tr><td>${name}</td><td>${n}</td><td>${fmt(x, 1)}</td><td>${fmt(x / n, 1)}</td></tr>`;
+    $("#fam-tbl").innerHTML = `<tr><th>Planet</th><th>Transits</th><th>χ²</th><th>χ² per transit</th></tr>` +
+      row(esc(ST.target ? ST.target.name : "visible planet"), ck.n_b, ck.chi2_b) + row("companion", ck.n_c, ck.chi2_c) +
+      `<tr><td>total (expected ≈ ${ck.dof})</td><td>${ck.n_b + ck.n_c}</td><td>${fmt(ck.chi2, 1)}</td><td></td></tr>`;
+    return;
+  }
   $("#fam-cap").textContent = `χ² measures how far the model's transit times are from the measured ones, in units of the error bars; pure noise gives about ${ck.dof}. A family is excluded when its χ² is worse than the best by more than ${ck.delta_chi2}.` +
     (ck.residual_fap != null ? ` Periodic signal left in the best fit's residuals: false-alarm probability ${ck.residual_fap.toPrecision(2)}.` : "");
   $("#fam-tbl").innerHTML = `<tr><th>Family</th><th>Network share</th><th>χ² (exact fit)</th><th>Status</th>${ck.jitter ? "<th>Jitter [min]</th>" : ""}</tr>` +

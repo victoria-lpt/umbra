@@ -46,6 +46,8 @@ EXAMPLES = [
         "planet": "Kepler-396 b",
         "koi": "2672.02",
         "file": "examples/data/kepler396b_kepler_tess.ecsv",
+        # c transits too: fit both planets (b alone hides the extra-planet signal)
+        "companion": "examples/data/kepler396c_kepler_tess.ecsv",
         "model": "models/benchmarks/posterior.pt",
     },
 ]
@@ -78,13 +80,18 @@ def precompute(models: Path, workers: int, n: int) -> None:
     from umbra.inference import check
     from umbra.ui import server
 
-    orig = check.physics_check  # the UI uses every core; keep it to `workers`
+    # the UI uses every core; keep both checks to `workers`
+    orig = {name: getattr(check, name) for name in ("physics_check", "joint_physics_check")}
 
-    def limited(*p: Any, **k: Any) -> Any:
-        k["workers"] = workers
-        return orig(*p, **k)
+    def limited(fn: Any) -> Any:
+        def run(*p: Any, **k: Any) -> Any:
+            k["workers"] = workers
+            return fn(*p, **k)
 
-    check.physics_check = limited
+        return run
+
+    for name, fn in orig.items():
+        setattr(check, name, limited(fn))
     with workspace(models) as root:
         runs = root / "_runs"
         server.HISTORY, server.CACHE = runs, root / "_raw"
@@ -94,6 +101,11 @@ def precompute(models: Path, workers: int, n: int) -> None:
                 server._set_target(ex["planet"], ex["koi"])
                 tt = load_transit_times(Path(ex["file"]))
                 server.S.update(measured=tt, source=ex["file"])
+                if "companion" in ex:
+                    server.S.update(
+                        companion=load_transit_times(Path(ex["companion"])),
+                        companion_source=ex["companion"],
+                    )
                 m_star = float(server.S["info"].stellar_mass_msun)
                 server._infer({"log": []}, server.Infer(model=ex["model"], m_star=m_star, n=n))
                 (run,) = list(runs.iterdir())  # the one saved analysis (each is moved out)
@@ -101,10 +113,15 @@ def precompute(models: Path, workers: int, n: int) -> None:
                 shutil.rmtree(dest, ignore_errors=True)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.move(run, dest)
-                verdict = server.S["check"].verdict.value
-                print(f"{ex['id']}: {verdict} ({time.time() - t0:.0f} s)")
+                out = server._check_out()
+                fit = server.S.get("fit") or {}
+                print(
+                    f"{ex['id']}: {out['verdict']}, extra planet {out['extra_planet']['level']}, "
+                    f"refit mismatch {fit.get('mismatch')} ({time.time() - t0:.0f} s)"
+                )
         finally:
-            check.physics_check = orig
+            for name, fn in orig.items():
+                setattr(check, name, fn)
         shutil.rmtree(DEMO / "cache", ignore_errors=True)
         shutil.move(root / "_raw" / "cache", DEMO / "cache")
 
