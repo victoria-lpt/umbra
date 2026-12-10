@@ -50,6 +50,28 @@ It is a static page; nothing is computed here.
 - Looking up other stars, uploading transit times, new searches, forecasts and moving the
   planets in the orrery explorer need the installed app.
 
-Run it yourself: `pip install "umbra-ttv[all]"`, then `umbra ui`.
+## How this contributes to AI for science
 
-Code, method and results: [github.com/victoria-lpt/umbra](https://github.com/victoria-lpt/umbra)
+- **Fast ML, checked by physics.** A neural posterior proposes hidden planets in seconds; every answer is then
+  refitted with an exact N-body simulation (TTVFast / REBOUND) and given a plain verdict. The network is a fast
+  guide, the physics has the last word.
+- **Honest about its limits.** When two planets can't explain the timing, it says so ("another planet is likely"),
+  with thresholds calibrated on simulated systems rather than set by hand.
+- **Falsifiable.** For Kepler-396 the candidate orbits (~144, ~158, ~196 days) predict different transit times;
+  the predictions were archived before NASA's TESS observes the star again in September 2027
+  ([doi.org/10.5281/zenodo.25021272](https://doi.org/10.5281/zenodo.25021272)).
+- **Open.** MIT-licensed code, trained models reproducible from the repo, documented data formats.
+
+## Run it yourself
+
+`pip install "umbra-ttv[all]"`, then `umbra ui` (analyse any Kepler/TESS planet, train your own models).
+
+- Code: [github.com/victoria-lpt/umbra](https://github.com/victoria-lpt/umbra)
+- Docs: [victoria-lpt.github.io/umbra](https://victoria-lpt.github.io/umbra/) ·
+  short story: [Finding planets you can't see](https://victoria-lpt.github.io/umbra/story/)
+- Cite: v0.2.0, [doi.org/10.5281/zenodo.25058541](https://doi.org/10.5281/zenodo.25058541)
+
+## Feedback welcome
+
+This is an independent side project and a work in progress. Reviews of the method, the UI or the docs are very
+welcome: open a [GitHub issue](https://github.com/victoria-lpt/umbra/issues) or use this Space's Community tab.
