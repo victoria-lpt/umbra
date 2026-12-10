@@ -437,3 +437,75 @@ def test_old_history_without_kind_still_restores(
     st = client.post("/api/history/restore", json={"id": saved.name}).json()
     assert st["check"]["verdict"] == "confirmed" and "kind" not in st["check"]
     assert "companion_transits" not in st
+
+
+# --- possible extra planet: candidate orbits for the orbit view ----------------
+
+
+def test_candidate_orbits_are_cleaned() -> None:
+    from umbra.ui.analysis import candidate_orbits
+
+    assert candidate_orbits(None) is None
+    assert candidate_orbits({}) is None
+    assert candidate_orbits({"orbits": [{"period_days": "x"}, {"period_days": -3}, {}]}) is None
+    got = candidate_orbits(
+        {
+            "planet": "d",
+            "label": "Possible planet d",
+            "link": "javascript:alert(1)",
+            "orbits": [{"period_days": 196, "preferred": True}, {"period_days": "144"}],
+        }
+    )
+    assert got is not None
+    assert [o["period_days"] for o in got["orbits"]] == [144.0, 196.0]  # sorted, numeric
+    assert got["orbits"][1]["preferred"] and not got["orbits"][0]["preferred"]
+    assert got["link"] == ""  # only http(s) links reach the page
+
+
+def test_kepler396_demo_carries_its_candidate_orbits() -> None:
+    from umbra.ui.analysis import candidate_orbits
+
+    meta = json.loads(Path("deploy/hf-space/demo/examples/kepler396/meta.json").read_text())
+    got = candidate_orbits(meta["candidate_orbits"])
+    assert got is not None
+    assert [round(o["period_days"]) for o in got["orbits"]] == [144, 158, 196]
+    assert [o["preferred"] for o in got["orbits"]] == [False, False, True]
+    assert got["link"].endswith("/releases/tag/kepler396-predictions-2026-12")
+    k88 = json.loads(Path("deploy/hf-space/demo/examples/kepler88/meta.json").read_text())
+    assert "candidate_orbits" not in k88
+
+
+@needs_example
+def test_candidate_orbits_travel_with_a_saved_analysis(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Absent by default (older folders and reports); kept when a folder carries them."""
+    from umbra.ui import server
+
+    monkeypatch.setattr(server, "HISTORY", tmp_path / "history")
+    _with_target(client)
+    client.post("/api/transits", json={"path": str(EXAMPLE)})
+    st = client.post(
+        "/api/report", json={"path": str(K88_REPORT), "config": "configs/kepler88.yaml"}
+    ).json()
+    assert st["check"]["extra_planet"]["candidates"] is None
+    (saved,) = (tmp_path / "history").iterdir()
+    meta = json.loads((saved / "meta.json").read_text())
+    assert "candidate_orbits" not in meta
+    meta["candidate_orbits"] = {"planet": "d", "orbits": [{"period_days": 60.0}]}
+    (saved / "meta.json").write_text(json.dumps(meta))
+    from tests.unit.test_data import ARCHIVE_CSV
+    from umbra.data.archive import parse_planet_csv
+
+    def fake_target(name: str, koi: str) -> None:
+        server.S.clear()
+        server.S.update(info=parse_planet_csv(ARCHIVE_CSV, name), koi=koi, system=[])
+
+    monkeypatch.setattr(server, "_set_target", fake_target)
+    st = client.post("/api/history/restore", json={"id": saved.name}).json()
+    assert st["check"]["extra_planet"]["candidates"]["orbits"][0]["period_days"] == 60.0
+    # a new result replaces them: they belonged to the restored analysis
+    st = client.post(
+        "/api/report", json={"path": str(K88_REPORT), "config": "configs/kepler88.yaml"}
+    ).json()
+    assert st["check"]["extra_planet"]["candidates"] is None

@@ -59,13 +59,17 @@ DOWNSTREAM = (
     "n",
     "report_file",
     "jitter",
+    "candidate_orbits",
 )
 HISTORY = Path("data/ui_history")  # one folder per finished search (gitignored)
 
 
 def _check_out() -> dict[str, Any]:
     """The current result as JSON: a family check or a joint fit."""
-    return payload.result_payload(S["check"], S["period_b"], bool(S.get("jitter")))
+    out = payload.result_payload(S["check"], S["period_b"], bool(S.get("jitter")))
+    # known candidate orbits for the possible extra planet (from research, not the check)
+    out["extra_planet"]["candidates"] = S.get("candidate_orbits")
+    return out
 
 
 def _keep_previous() -> None:
@@ -138,6 +142,8 @@ def _save_history() -> None:
         "mass_earth": c.get("mass_earth"),
         "period_days": c.get("period_days"),
     }
+    if S.get("candidate_orbits"):
+        meta["candidate_orbits"] = S["candidate_orbits"]
     (d / "meta.json").write_text(json.dumps(meta, indent=2))
 
 
@@ -679,6 +685,7 @@ def open_report(req: Report) -> dict[str, Any]:
         m_star=m_star,
         cfg_path=req.config,
         report_file=req.path or "uploaded",
+        candidate_orbits=payload.candidate_orbits(d.get("candidate_orbits")),
     )
     S["fit"] = _refit(tt, res, m_star, load_config(Path(req.config)))
     _save_history()
@@ -788,6 +795,7 @@ def restore(req: Restore) -> dict[str, Any]:
         cfg_path=meta.get("cfg_path"),
         model=meta.get("model"),
         n=meta.get("n"),
+        candidate_orbits=payload.candidate_orbits(meta.get("candidate_orbits")),
     )
     if (d / "samples.npy").exists() and meta.get("names"):
         S.update(samples=np.load(d / "samples.npy"), names=meta["names"])
