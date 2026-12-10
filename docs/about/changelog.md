@@ -7,7 +7,8 @@
 - Documentation site.
 - Web app: plainer words for first-time visitors.
 - Web app: joint fit when both planets transit; the Kepler-396 demo uses it.
-- Physics check: warns when another planet is likely.
+- Physics check: warns when another planet is likely; the orbit view draws the possible
+  extra planet (or known candidate orbits, e.g. Kepler-396 d).
 - Free static demo on Hugging Face Spaces.
 - Kepler-396: dated transit predictions per candidate planet d (December 2026 to
   September 2027), Hill pre-filter check and relaxed-filter period profiles.

@@ -34,10 +34,21 @@ The panel on the right gives the verdict, the companion's mass, period, period r
 eccentricity, and the χ² of the fit. When the companion also transits, both planets are
 fitted together:
 
-![Kepler-396: joint fit of both planets and the extra-planet warning](../images/ui/kepler396.webp)
+![Kepler-396: joint fit of both planets, the extra-planet warning, and dashed candidate orbits for planet d](../images/ui/kepler396.webp)
 
 The banner appears when the [extra-planet check](../reference/verdicts.md#another-planet) finds
-structure that the two-planet model cannot explain.
+structure that the two-planet model cannot explain. The orbit view then draws the
+possible extra planet, clearly marked as hypothetical:
+
+- **No known candidates:** a faint dashed ring and a blurred "?" body just outside the
+  outermost modelled orbit, labelled "Possible extra planet: orbit unknown". The check
+  says that another planet is there, not where, so no period or mass is shown.
+- **Candidate orbits from research:** one dashed ring per candidate, the preferred one
+  stronger. For Kepler-396 these are planet d at ~144 d (Yeh et al. 2026) and ~158 d
+  and ~196 d (this tool's three-planet fits), linked to the
+  [Kepler-396 predictions](../predictions/kepler396.md).
+
+A saved analysis can carry such candidates as `candidate_orbits` in its `meta.json`.
 
 ## Report and orrery explorer
 

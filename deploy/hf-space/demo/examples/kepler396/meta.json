@@ -25,5 +25,28 @@
   "best": null,
   "extra_planet": "likely",
   "mass_earth": 6.35811658068675,
-  "period_days": 88.51574921878998
+  "period_days": 88.51574921878998,
+  "candidate_orbits": {
+    "planet": "d",
+    "label": "Possible planet d: ~144, ~158 or ~196 days. TESS can tell them apart in Sep 2027",
+    "link": "https://github.com/victoria-lpt/umbra/releases/tag/kepler396-predictions-2026-12",
+    "orbits": [
+      {
+        "period_days": 144.0,
+        "source": "Yeh et al. (2026), model 3pA2",
+        "note": "dynamically regular"
+      },
+      {
+        "period_days": 157.5,
+        "source": "this tool's three-planet fit",
+        "note": "fits less well; chaotic"
+      },
+      {
+        "period_days": 195.9,
+        "source": "this tool's three-planet fit",
+        "note": "fits best; dynamically regular",
+        "preferred": true
+      }
+    ]
+  }
 }
