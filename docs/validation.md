@@ -9,7 +9,7 @@
 | 168 injected companions | When the verdict is **confirmed** it is right 9 times in 11; many strong signals stay **ambiguous** |
 | 84 Kepler TTV planets (Holczer, P = 10–30 d) | 5 confirmed, 78 ambiguous, 1 poor fit; the true neighbour's family is never excluded |
 | Kepler-88 | **Confirmed**, matching the published Kepler-88 c to within 1% in mass |
-| Kepler-396, Kepler-51 | **Poor fit**, correctly: two-planet models cannot explain them (a third planet fits Kepler-396, [research log §20](research-log.md#20-kepler-396-a-third-planet)) |
+| Kepler-396, Kepler-51 | **Poor fit**, correctly: two-planet models cannot explain them (a third planet fits Kepler-396, see [Kepler-396 predictions](predictions/kepler396.md)) |
 | Extra-planet warning on 136 simulated two-planet systems (S/N < 30) | Never fired |
 | TESS-only timing | Too noisy so far |
 

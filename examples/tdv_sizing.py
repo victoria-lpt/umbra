@@ -1,6 +1,6 @@
 """Sizing check for transit duration variations (TDVs): is there enough signal?
 
-PR 0 of the TDV design (docs/design/tdv.md). Two parts, no training:
+Two parts, no training:
 
 1. **Observed TDVs** (Holczer et al. 2016, table3). Per KOI: how many rows
    carry a TDV, how many are flagged (`f_TDV = *`, `Out != 0`, `Over = 1`),
@@ -230,9 +230,9 @@ KEPLER88 = Target(
     kois={"b": "142.01"},
     times_b=EXAMPLES / "kepler88b.ecsv",
     times_c=None,
-    p_c=22.2755,  # the finder's MCMC (research log, section 10)
+    p_c=22.2755,  # the finder's MCMC
     solutions=(
-        Solution("finder MCMC", 11.3, 211.9, 0.0555, 0.0581, "research log, section 10"),
+        Solution("finder MCMC", 11.3, 211.9, 0.0555, 0.0581, "finder MCMC"),
         Solution("MCMC masses, circular", 11.3, 211.9, 0.0, 0.0, "free e removed"),
         Solution("half the mass of c", 11.3, 106.0, 0.0555, 0.0581, "scaling check"),
     ),

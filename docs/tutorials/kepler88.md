@@ -67,8 +67,8 @@ uv run python examples/mcmc_from_check.py --check kepler88_report.json
 | Period (osculating, at the start of the Kepler data) | 22.2668 ± 0.0013 d | 22.2649 d |
 | Eccentricity | 0.0581 ± 0.0004 | 0.0572 |
 
-The fit has χ² = 99.8 for 122 transits. Why published period *ratios* differ slightly
-by definition is explained in the [research log](../research-log.md).
+The fit has χ² = 99.8 for 122 transits. Published period *ratios* can differ slightly
+from this one because they use a different period definition (mean versus osculating).
 
 ## Next
 

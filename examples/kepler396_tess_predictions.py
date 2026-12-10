@@ -1,6 +1,6 @@
 """Predicted transit times of Kepler-396 b and c to 2031 for each candidate d.
 
-Section 20 of the research log leaves two candidate periods for the
+The three-planet fits leave two candidate periods for the
 non-transiting planet d: ~196 d (best fit and MCMC on Holczer + TESS times) and
 ~158 d (best profile point on Holczer + TESS times, and on Yeh et al.'s own
 times). Yeh et al. (2026) publish 144 d (model 3pA2). This script integrates

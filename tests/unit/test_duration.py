@@ -1,4 +1,4 @@
-"""TDV simulator tests (design docs/design/tdv.md §5, tests 1-4)."""
+"""Transit duration variation (TDV) simulator tests."""
 
 import numpy as np
 import pytest

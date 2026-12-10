@@ -46,5 +46,3 @@ orbits are known. See [Verdicts and warnings](../reference/verdicts.md).
 ## More detail
 
 - [Architecture](../architecture.md): code layout, what the network infers, costs.
-- [Transit durations (design)](../design/tdv.md): adding duration variations.
-- [Research log](../research-log.md): every experiment, with commands to reproduce it.

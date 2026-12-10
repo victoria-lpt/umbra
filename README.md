@@ -64,8 +64,7 @@ and the [file format](https://victoria-lpt.github.io/umbra/reference/file-format
    likely".
 
 Details: [how it works](https://victoria-lpt.github.io/umbra/explanation/how-it-works/) ·
-[architecture](https://victoria-lpt.github.io/umbra/architecture/) ·
-[research log](https://victoria-lpt.github.io/umbra/research-log/).
+[architecture](https://victoria-lpt.github.io/umbra/architecture/).
 
 ## Validation on real data
 

@@ -40,7 +40,7 @@ D_NAMES: tuple[str, ...] = (
 # can be re-simulated exactly; real data only reveal the mean period.
 DERIVED_NAMES: tuple[str, ...] = ("period_b_offset",)
 DERIVED_BOUNDS: dict[str, tuple[float, float]] = {"period_b_offset": (-0.03, 0.03)}
-# Viewing geometry (design docs/design/tdv.md §3-4): mean impact parameters of
+# Viewing geometry: mean impact parameters of
 # the transiting planet and of the companion. They change only the transit
 # durations, never the dynamics, so they are removed by name before the
 # simulator input is built (`system_from_posterior`), never by position.
