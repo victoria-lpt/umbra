@@ -28,12 +28,14 @@ and does not fit transit shapes (no photodynamical modelling). See
 
 ## Install
 
-Python 3.11–3.13. Earlier versions were published on PyPI as `umbra-ttv`; the
-old command name `umbra` still works as an alias.
+Python 3.11–3.13. Install from GitHub:
 
 ```bash
-pip install "ttv-companion-finder[all]"     # add --extra-index-url https://download.pytorch.org/whl/cpu for CPU-only torch
+pip install "ttv-companion-finder[all] @ git+https://github.com/victoria-lpt/umbra"     # add --extra-index-url https://download.pytorch.org/whl/cpu for CPU-only torch
 ```
+
+The last release on PyPI, `umbra-ttv` 0.2.0, uses the old command name `umbra`
+(still accepted as an alias).
 
 ## Quickstart
 
