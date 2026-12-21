@@ -2,13 +2,15 @@
 
 ## Install
 
-Python 3.11–3.13. The package is published on PyPI as `ttv-companion-finder`; the command and
-the import are both `ttvcompanion`. Earlier versions were published as `umbra-ttv`, and
-`umbra` still works as an alias for the command.
+Python 3.11–3.13. The package is `ttv-companion-finder`; the command and the import are
+both `ttvcompanion`. It is not on PyPI under this name yet, so install it from GitHub:
 
 ```bash
-pip install "ttv-companion-finder[all]"
+pip install "ttv-companion-finder[all] @ git+https://github.com/victoria-lpt/umbra"
 ```
+
+The last PyPI release, `umbra-ttv` 0.2.0, uses the old command name `umbra`, which still
+works as an alias.
 
 For a CPU-only PyTorch, add `--extra-index-url https://download.pytorch.org/whl/cpu`.
 
