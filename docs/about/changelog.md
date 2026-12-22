@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Extra-planet check with Kepler + TESS times: separate error scale for each mission, and
+  every warning is tested again with a free timing offset between the missions.
 - Renamed in code: import package `ttvcompanion`, command `ttvcompanion`, PyPI distribution
   `ttv-companion-finder` (earlier versions: `umbra-ttv`). `umbra` still works as a command
   alias and, with a deprecation warning, as an import name; models saved before the

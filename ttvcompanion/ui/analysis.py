@@ -151,8 +151,12 @@ def check_payload(res: Any, period_b: float) -> dict[str, Any]:
         "extra_planet": {
             "level": res.extra_planet.value,
             "fap": res.extra_planet_fap,
-            "note": extra_planet_note(res.extra_planet, res.extra_planet_fap, res.ttv_snr),
-            "reason": extra_planet_reason(res.extra_planet, res.extra_planet_fap, res.ttv_snr),
+            "note": extra_planet_note(
+                res.extra_planet, res.extra_planet_fap, res.ttv_snr, res.offset_test
+            ),
+            "reason": extra_planet_reason(
+                res.extra_planet, res.extra_planet_fap, res.ttv_snr, res.offset_test
+            ),
         },
         "families": [
             {
@@ -328,8 +332,12 @@ def joint_payload(fit: Any, period_b: float, jitter: bool = False) -> dict[str, 
         "extra_planet": {
             "level": fit.extra_planet.value,
             "fap": fit.extra_planet_fap,
-            "note": extra_planet_note(fit.extra_planet, fit.extra_planet_fap),
-            "reason": extra_planet_reason(fit.extra_planet, fit.extra_planet_fap),
+            "note": extra_planet_note(
+                fit.extra_planet, fit.extra_planet_fap, offsets=fit.offset_test
+            ),
+            "reason": extra_planet_reason(
+                fit.extra_planet, fit.extra_planet_fap, offsets=fit.offset_test
+            ),
         },
         "families": [],
         "latex": joint_latex(fit),

@@ -12,16 +12,21 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from ttvcompanion.domain import Mission
 from ttvcompanion.inference.check import (
     EXTRA_FAP_LIKELY,
     EXTRA_FAP_POSSIBLE,
+    MIN_MISSION_TRANSITS,
     CheckResult,
     ExtraPlanet,
+    JointFit,
+    OffsetTest,
     clustered_fap,
     combined_fap,
     explain,
     extra_planet_note,
     judge_extra_planet,
+    mission_jitter,
     robust_jitter,
     time_chunks,
     unmodelled_signal,
@@ -118,6 +123,70 @@ def test_late_transits_a_fit_cannot_predict_warn() -> None:
     # the clustering test is what catches it
     z = r / np.sqrt(sg**2 + robust_jitter(r, sg) ** 2)
     assert clustered_fap(tt, z, PERIOD) < EXTRA_FAP_LIKELY
+
+
+# --- several missions -----------------------------------------------------------
+
+
+def _two_missions(n_tess: int) -> tuple[np.ndarray, np.ndarray, tuple[Mission, ...]]:
+    t, sig = _kepler_like()
+    t_late = t[-1] + 2500 + PERIOD * np.arange(n_tess)
+    missions = (Mission.KEPLER,) * len(t) + (Mission.TESS,) * n_tess
+    return np.concatenate([t, t_late]), np.concatenate([sig, np.full(n_tess, 5 / DAY)]), missions
+
+
+def test_each_mission_gets_its_own_jitter() -> None:
+    _, sig, missions = _two_missions(40)
+    tess = np.array([m is Mission.TESS for m in missions])
+    r = np.random.default_rng(5).normal(0, np.where(tess, 4 * sig, sig))
+    s = mission_jitter(r, sig, missions)
+    assert np.all(s[~tess] < 3 / DAY)
+    assert np.all(s[tess] > 10 / DAY)
+    # one mission, or none named: the value of all transits, as before
+    assert np.all(mission_jitter(r, sig) == robust_jitter(r, sig))
+    assert np.all(mission_jitter(r, sig, (Mission.KEPLER,) * len(r)) == robust_jitter(r, sig))
+
+
+@pytest.mark.parametrize("n_tess", [4, MIN_MISSION_TRANSITS, 30])
+def test_a_late_mission_is_not_mistaken_for_a_noisy_one(n_tess: int) -> None:
+    t, sig, missions = _two_missions(n_tess)
+    r = np.random.default_rng(6).normal(0, sig)
+    r[-n_tess:] += 180 / DAY
+    s = mission_jitter(r, sig, missions)
+    assert np.max(s) < 10 / DAY
+    _, fap = unmodelled_signal(t, r, sig, PERIOD, missions)
+    assert judge_extra_planet(fap) is ExtraPlanet.LIKELY
+
+
+def test_optimistic_tess_errors_alone_rarely_warn() -> None:
+    t, sig, missions = _two_missions(40)
+    scale = np.where([m is Mission.TESS for m in missions], 3.0, 1.0)
+    rng = np.random.default_rng(7)
+    draws = [rng.normal(0, scale * sig) for _ in range(200)]
+    own = [unmodelled_signal(t, r, sig, PERIOD, missions)[1] < EXTRA_FAP_POSSIBLE for r in draws]
+    shared = [unmodelled_signal(t, r, sig, PERIOD)[1] < EXTRA_FAP_POSSIBLE for r in draws]
+    assert sum(own) <= 3 < sum(shared)
+
+
+def test_offset_test_text_and_round_trip() -> None:
+    def note(level: ExtraPlanet, minutes: float) -> str:
+        test = OffsetTest(level, 0.01, {"b": {"tess": minutes}})
+        assert OffsetTest.from_dict(test.to_dict()) == test
+        return extra_planet_note(ExtraPlanet.LIKELY, 1e-7, offsets=test)
+
+    assert "It stays" in note(ExtraPlanet.LIKELY, 2.0)
+    small, large = note(ExtraPlanet.NONE, 2.0), note(ExtraPlanet.NONE, -350.0)
+    assert "removes it (TESS +2.0 min for planet b)" in small and "could be instrumental" in small
+    assert "unlikely explanation" in large
+    assert "changes to 'possible'" in note(ExtraPlanet.POSSIBLE, 2.0)
+
+    test = OffsetTest(ExtraPlanet.NONE, 0.01, {"b": {"tess": 2.0}})
+    d = json.loads((DATA / "kepler396_infer_check.json").read_text())
+    d |= {"extra_planet": "likely", "extra_planet_fap": 1e-9, "extra_jitter_minutes": 1.5}
+    d |= {"offset_test": test.to_dict()}
+    assert CheckResult.from_dict(d).to_dict() == d
+    j = json.loads((DATA / "kepler396_joint.json").read_text()) | {"offset_test": test.to_dict()}
+    assert JointFit.from_dict(j).offset_test == test
 
 
 # --- reports, text and UI ------------------------------------------------------
@@ -245,3 +314,9 @@ def test_kepler396_with_tess_warns() -> None:
     res = joint_physics_check(b, c, names, m_star, cfg, _starts(theta, names, 8, 0), workers=4)
     assert not res.fits
     assert res.extra_planet is ExtraPlanet.LIKELY
+    # only an absurd offset, hours for c but not for b, could explain it instead
+    assert res.offset_test is not None
+    assert abs(res.offset_test.offsets_minutes["c"]["tess"]) > 120
+    assert "unlikely explanation" in extra_planet_note(
+        res.extra_planet, res.extra_planet_fap, offsets=res.offset_test
+    )

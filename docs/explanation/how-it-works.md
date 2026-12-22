@@ -39,7 +39,8 @@ answer is treated as a first guess:
 After the best two-planet fit, the error bars are inflated until a typical transit fits,
 and the residuals are tested for order in time: a periodic pattern, or a block of
 transits that drift away. Noise left by optimistic error bars is white; a planet the
-model lacks leaves structure. The test says *whether* another planet is likely, not
+model lacks leaves structure. With Kepler and TESS data, each mission gets its own error
+scale, and a warning is tested again with a free timing offset between the missions. The test says *whether* another planet is likely, not
 where it is, so the web app draws it as a dashed orbit of unknown size unless candidate
 orbits are known. See [Verdicts and warnings](../reference/verdicts.md).
 

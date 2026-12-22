@@ -20,5 +20,17 @@
     "ecc_b": 0.025650219472721697,
     "omega_b": 0.6331630609018344,
     "period_b_offset": -0.0007138294167816639
+  },
+  "offset_test": {
+    "extra_planet": "none",
+    "extra_planet_fap": 0.015489373679849039,
+    "offsets_minutes": {
+      "b": {
+        "tess": -3.703
+      },
+      "c": {
+        "tess": 354.849
+      }
+    }
   }
 }

@@ -19,6 +19,11 @@ class Mission(StrEnum):
     KEPLER = "kepler"
     TESS = "tess"
 
+    @property
+    def label(self) -> str:
+        """Name as written in text."""
+        return "TESS" if self is Mission.TESS else self.value.capitalize()
+
 
 def _check_durations(tdv: FloatArray | None, sigma_tdv: FloatArray | None, n: int) -> None:
     """Both or neither; one value per transit; positive errors where measured."""
