@@ -5,82 +5,36 @@ How the code is organised, what the network infers, and what it costs to run. Fo
 ## Architecture
 
 ```mermaid
-flowchart LR
-    subgraph EXT["External sources (free)"]
-        MAST[("MAST<br/>Kepler + TESS<br/>light curves")]
-        VIZ[("VizieR (+ CfA mirror)<br/>Holczer 2016<br/>transit times")]
-        NEA[("NASA Exoplanet<br/>Archive")]
-    end
+flowchart TB
+    REAL[("Kepler + TESS<br/>light curves,<br/>published times")]
+    SIM["Simulated systems<br/>prior → N-body →<br/>gaps and noise"]
+    TT["TransitTimes"]
+    TR["TimingResiduals<br/>O − C"]
+    NPE["Neural posterior<br/>first guess"]
+    CAL["Calibration<br/>on held-out simulations"]
+    CHK["Physics check<br/>exact N-body refit"]
+    OUT(["Verdict +<br/>extra-planet warning"])
 
-    CFG[/"configs/*.yaml<br/>(validated by pydantic)"/]
-
-    subgraph DOM["domain.py — shared types"]
-        TT["TransitTimes"]
-        TR["TimingResiduals"]
-        PS["PlanetarySystem"]
-    end
-
-    subgraph DATA["data/ — I/O + cache"]
-        AR["archive.py<br/>planet + star params"]
-        CAT["catalogs.py<br/>published times"]
-        LC["lightcurves.py<br/>one file at a time"]
-        ST["store.py<br/>ECSV"]
-    end
-
-    subgraph TIM["timing/ — astropy physics"]
-        TS["timesys.py<br/>BKJD/BTJD ↔ BJD_TDB"]
-        ME["measure.py<br/>matched filter + fit"]
-        EP["ephemeris.py<br/>linear fit → O−C"]
-    end
-
-    subgraph SIM["simulation/ — forward model"]
-        PR["prior.py<br/>θ, context"]
-        NB["nbody.py<br/>REBOUND transit times"]
-        OB["observe.py<br/>windows, gaps, noise"]
-        FE["features.py<br/>ragged rows, per-batch padding"]
-        DS["dataset.py<br/>parallel build, ragged float32"]
-    end
-
-    subgraph INF["inference/ — ML (torch, sbi)"]
-        EM["embedding.py<br/>DeepSets · conv · transformer"]
-        NPE["npe.py<br/>training loop + posterior"]
-        AP["apply.py<br/>real data → x_obs"]
-    end
-
-    subgraph VAL["validation/"]
-        CAL["calibration.py<br/>SBC ranks, coverage"]
-    end
-
-    PL["plots.py<br/>O−C, posterior,<br/>predictive, coverage"]
-    OUT[("Posterior samples<br/>per system")]
-    CLI{{"cli.py<br/>simulate · train · validate<br/>measure · infer"}}
-
-    NEA --> AR
-    MAST --> LC
-    VIZ --> CAT
-    AR --> LC
-    LC --> TS --> ME --> TT
-    CAT --> TT
-    TT --> ST
-    TT --> EP --> TR
-
-    CFG --> PR
-    PR --> PS --> NB --> OB --> TT
-    TR --> FE --> DS
-    DS --> NPE
-    EM --> NPE
-    TR --> AP --> NPE
+    REAL -->|measure| TT
+    SIM -->|same format| TT
+    TT -->|remove linear fit| TR
+    TR -->|features| NPE
     NPE --> CAL
-    DS -. held-out sims .-> CAL
-    NPE --> OUT
-    OUT --> PL
-    TR --> PL
-
-    CLI -.-> LC
-    CLI -.-> DS
-    CLI -.-> NPE
-    CLI -.-> CAL
+    NPE -->|samples| CHK
+    TT -->|measured times| CHK
+    CHK --> OUT
 ```
+
+| Package | Files | Job |
+|---|---|---|
+| `domain.py` | | Shared types: `TransitTimes`, `TimingResiduals`, `PlanetarySystem` |
+| `data/` | `archive.py`, `catalogs.py`, `lightcurves.py`, `store.py` | Star and planet parameters (NASA Exoplanet Archive), published times (VizieR), light curves (MAST), ECSV files |
+| `timing/` | `timesys.py`, `measure.py`, `ephemeris.py` | Time scales, transit-time measurement, linear fit → O − C |
+| `simulation/` | `prior.py`, `nbody.py`, `observe.py`, `features.py`, `dataset.py` | Draw systems, integrate them, add observing windows, gaps and noise, build training sets |
+| `inference/` | `embedding.py`, `npe.py`, `apply.py` | Network, training loop and posterior for real data |
+| `inference/` | `likelihood.py`, `check.py`, `mcmc.py` | Exact N-body likelihood, verdict and extra-planet warning, error bars |
+| `validation/` | `calibration.py` | Coverage and rank tests on held-out simulations |
+| `ui/`, `cli.py`, `plots.py` | | Web app, command line, figures |
 
 **The key design idea:** real data and simulated data go through *the same*
 `TransitTimes → TimingResiduals → features` path. The network can only be fooled

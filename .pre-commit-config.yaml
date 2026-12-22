@@ -16,6 +16,11 @@ repos:
       - id: trailing-whitespace
         exclude: ^deploy/hf-space/demo/
       - id: check-yaml
+        exclude: ^mkdocs\.yml$
+      - id: check-yaml # syntax only: mkdocs.yml uses a !!python/name tag (Mermaid)
+        name: check yaml (mkdocs.yml)
+        files: ^mkdocs\.yml$
+        args: [--unsafe]
       - id: check-added-large-files
         args: [--maxkb=500]
         exclude: ^uv\.lock$ # lockfile is meant to be committed
