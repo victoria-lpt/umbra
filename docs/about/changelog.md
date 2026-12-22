@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (22 December 2026)
 
 - Extra-planet check with Kepler + TESS times: separate error scale for each mission, and
   every warning is tested again with a free timing offset between the missions.
@@ -8,10 +8,13 @@
   `ttv-companion-finder` (earlier versions: `umbra-ttv`). `umbra` still works as a command
   alias and, with a deprecation warning, as an import name; models saved before the
   rename load unchanged.
+- Documentation site.
+
+## 0.2.0 (10 December 2026)
+
 - Public name **TTV Companion Finder** in the web app and docs (package `umbra-ttv` and
   command `umbra` unchanged).
-- Documentation site.
-- Web app: plainer words for first-time visitors.
+- Web app: works on phones; plainer words for first-time visitors.
 - Web app: joint fit when both planets transit; the Kepler-396 demo uses it.
 - Physics check: warns when another planet is likely; the orbit view draws the possible
   extra planet (or known candidate orbits, e.g. Kepler-396 d).

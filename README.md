@@ -1,7 +1,7 @@
 # TTV Companion Finder
 
-[![PyPI](https://img.shields.io/pypi/v/umbra-ttv)](https://pypi.org/project/umbra-ttv/)
-[![Python](https://img.shields.io/pypi/pyversions/umbra-ttv)](https://pypi.org/project/umbra-ttv/)
+[![PyPI](https://img.shields.io/pypi/v/ttv-companion-finder)](https://pypi.org/project/ttv-companion-finder/)
+[![Python](https://img.shields.io/pypi/pyversions/ttv-companion-finder)](https://pypi.org/project/ttv-companion-finder/)
 [![CI](https://github.com/victoria-lpt/umbra/actions/workflows/ci.yml/badge.svg)](https://github.com/victoria-lpt/umbra/actions/workflows/ci.yml)
 [![Docs](https://github.com/victoria-lpt/umbra/actions/workflows/docs.yml/badge.svg)](https://victoria-lpt.github.io/umbra/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/victoria-lpt/umbra/blob/main/LICENSE)
@@ -28,14 +28,14 @@ and does not fit transit shapes (no photodynamical modelling). See
 
 ## Install
 
-Python 3.11–3.13. Install from GitHub:
+Python 3.11–3.13.
 
 ```bash
-pip install "ttv-companion-finder[all] @ git+https://github.com/victoria-lpt/umbra"     # add --extra-index-url https://download.pytorch.org/whl/cpu for CPU-only torch
+pip install "ttv-companion-finder[all]"     # add --extra-index-url https://download.pytorch.org/whl/cpu for CPU-only torch
 ```
 
-The last release on PyPI, `umbra-ttv` 0.2.0, uses the old command name `umbra`
-(still accepted as an alias).
+Versions up to 0.2.0 were published as `umbra-ttv`; the old command name `umbra`
+still works as an alias.
 
 ## Quickstart
 
