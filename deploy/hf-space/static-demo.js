@@ -4,7 +4,7 @@
 // installed app is required.
 "use strict";
 (() => {
-  const NEEDS_APP = "This static demo only shows precomputed analyses. To look up stars, load your own transit times or run a search, install the full version: pip install \"ttv-companion-finder[all] @ git+https://github.com/victoria-lpt/umbra\" and run `ttvcompanion ui`.";
+  const NEEDS_APP = "This static demo only shows precomputed analyses. To look up stars, load your own transit times or run a search, install the full version: pip install \"ttv-companion-finder[all]\" and run `ttvcompanion ui`.";
   const KEY = "ttvcompanion-static-example";
   const EMPTY = { busy: false, run: {} };
   let current = null;  // id of the example on screen
@@ -16,7 +16,7 @@
     kepler88: ["Kepler-88", "The textbook case: one hidden planet explains transits that swing by ±10 hours."],
     kepler396: ["Kepler-396", "Both planets transit and are fitted together; the fit says another planet is likely."],
   };
-  const LINKS = `<a href="https://github.com/victoria-lpt/umbra" target="_blank" rel="noopener">GitHub</a> · <a href="https://pypi.org/project/umbra-ttv/" target="_blank" rel="noopener">PyPI</a> · <a href="https://doi.org/10.5281/zenodo.25021272" target="_blank" rel="noopener">Kepler-396 predictions (Zenodo)</a>`;
+  const LINKS = `<a href="https://github.com/victoria-lpt/umbra" target="_blank" rel="noopener">GitHub</a> · <a href="https://pypi.org/project/ttv-companion-finder/" target="_blank" rel="noopener">PyPI</a> · <a href="https://doi.org/10.5281/zenodo.25021272" target="_blank" rel="noopener">Kepler-396 predictions (Zenodo)</a>`;
 
   const fetch0 = window.fetch.bind(window);
   const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -131,7 +131,7 @@
         <li>In Kepler-396 both planets transit, so their Kepler + TESS times are fitted together. The fit shows that another planet is likely.</li>
         <li>Looking up other stars, uploading transit times, new searches, forecasts and the orrery explorer need the installed app.</li>
       </ul>
-      <div>Run it yourself: <code>pip install "ttv-companion-finder[all] @ git+https://github.com/victoria-lpt/umbra"</code>, then <code>ttvcompanion ui</code></div>
+      <div>Run it yourself: <code>pip install "ttv-companion-finder[all]"</code>, then <code>ttvcompanion ui</code></div>
       <div style="margin-top:6px">${LINKS}</div>`;
     pill.onclick = () => { box.hidden = !box.hidden; };
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") box.hidden = true; });

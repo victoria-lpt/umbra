@@ -5,10 +5,10 @@ type: software
 authors:
   - family-names: Lopatynska
     given-names: Victoria
-version: 0.2.0
+version: 0.3.0
 license: MIT
 repository-code: "https://github.com/victoria-lpt/umbra"
-url: "https://pypi.org/project/umbra-ttv/"
+url: "https://pypi.org/project/ttv-companion-finder/"
 abstract: >-
   Amortized simulation-based inference of hidden exoplanets from Kepler and TESS
   transit timing variations, with an exact N-body likelihood check.
