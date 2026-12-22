@@ -1,6 +1,6 @@
 # Finding planets you can't see, from the timing of the ones you can
 
-*December 2026 · TTV Companion Finder v0.2.0 · technical version: [Hugging Science blog](https://huggingface.co/blog/hugging-science/ttv-companion-finder)*
+*December 2026 · TTV Companion Finder v0.3.0 · technical version: [Hugging Science blog](https://huggingface.co/blog/hugging-science/ttv-companion-finder)*
 
 A transiting planet should cross its star like clockwork. When an unseen planet tugs on it, the transits come a few
 minutes (sometimes hours) early or late. These *transit-timing variations* (TTVs) carry the mass and orbit of the
@@ -52,8 +52,8 @@ so the question has a date. The predictions were published before the data exist
 - **Demo** (precomputed examples): [huggingface.co/spaces/victoria-lpt/ttv-companion-finder](https://huggingface.co/spaces/victoria-lpt/ttv-companion-finder)
 - **Full version** (analyse any Kepler/TESS planet, train your own models): `pip install "ttv-companion-finder[all]"`, then
   `ttvcompanion ui`. See [Getting started](getting-started.md).
-- **Code** (MIT): [github.com/victoria-lpt/umbra](https://github.com/victoria-lpt/umbra) · release v0.2.0:
-  [doi.org/10.5281/zenodo.25058541](https://doi.org/10.5281/zenodo.25058541)
+- **Code** (MIT): [github.com/victoria-lpt/umbra](https://github.com/victoria-lpt/umbra) · release v0.3.0:
+  [doi.org/10.5281/zenodo.25524805](https://doi.org/10.5281/zenodo.25524805)
 
 This is a side project and still a work in progress: the network models two planets, mass estimates in resonant
 systems are broad, and the demo only shows precomputed examples
