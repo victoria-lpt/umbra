@@ -672,7 +672,7 @@ const term = (text, key) => `<span class="term" tabindex="0" data-tip="${esc(TER
 // The static demo (deploy/hf-space) sets window.TTVCOMPANION_DEMO (UMBRA_DEMO in older
 // builds): precomputed examples, no server.
 const DEMO = () => window.TTVCOMPANION_DEMO || window.UMBRA_DEMO || null;
-const demoFoot = () => (DEMO() ? `<div class="note demo-foot">Demo: a precomputed analysis. <button class="linkish" data-demo-examples>See the other example</button> · to analyse any star, install the full version (<code>pip install "ttv-companion-finder[all]"</code>).</div>` : "");
+const demoFoot = () => (DEMO() ? `<div class="note demo-foot">Demo: a precomputed analysis. <button class="linkish" data-demo-examples>See the other example</button> · to analyse any star, install the full version (<code>pip install "ttv-companion-finder[all] @ git+https://github.com/victoria-lpt/umbra"</code>).</div>` : "");
 const mcmcNote = () => (DEMO() ? "The full version can also run MCMC for proper error bars." : "For proper error bars, run MCMC from the report (<code>examples/mcmc_from_check.py</code>).");
 
 // --------------------------------------------------------------- panels
