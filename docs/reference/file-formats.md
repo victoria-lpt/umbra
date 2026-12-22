@@ -9,7 +9,7 @@ Kepler/TESS light curves.
 | `epoch` | | Transit number (integer; gaps are fine) |
 | `time_bjd_tdb` | d | Mid-transit time, BJD in the TDB time scale |
 | `sigma` | min | 1σ timing error |
-| `mission` | | `kepler` or `tess` |
+| `mission` | | `kepler` or `tess`; used to [treat the missions separately](verdicts.md#data-from-two-missions) in the extra-planet check |
 
 The metadata must give `stellar_mass_msun` (stellar mass in solar masses); the
 command line can override it with `--stellar-mass`.

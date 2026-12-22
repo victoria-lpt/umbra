@@ -31,6 +31,26 @@ noise; a planet the model lacks leaves structure.
   residuals. For very strong signals it can also mean the search missed the right
   two-planet orbit.
 
+### Data from two missions
+
+When the times come from both Kepler and TESS (the `mission` column of the
+[input file](file-formats.md)), the check treats them separately:
+
+- **Error bars.** Each mission with at least 8 transits gets its own error inflation,
+  measured around that mission's typical offset, so a block of transits that is late as
+  a whole does not pass for a noisy one. Missions with fewer transits share one value.
+- **Offset test.** If the warning fires, the orbit is refitted with a free timing offset
+  between the missions (one per planet). The warning then says whether it stays, and
+  how large the offset would have to be. An offset of a few minutes could be instrumental,
+  so do not rely on that warning alone; an offset of hours could not.
+
+For Kepler-396 an offset could replace the third planet only if TESS saw planet c almost
+six hours late but planet b a few minutes early, which no instrument effect does.
+
+The level itself (*likely*, *possible*) is not changed by the offset test. With only one or
+two transits after the gap, a free offset can absorb almost anything, so a warning that
+goes away there means "not settled", not "no planet".
+
 In the web app, a *possible* or *likely* warning also draws the possible extra planet in
 the orbit view: a dashed ring of unknown orbit, or the candidate orbits when research has
 proposed some (see the [web app tour](../tutorials/web-app.md#result)).

@@ -44,7 +44,7 @@ from numpy.typing import NDArray
 from scipy.stats import chi2 as chi2_dist
 
 from ttvcompanion.config import ExperimentConfig
-from ttvcompanion.domain import FloatArray, TransitTimes
+from ttvcompanion.domain import FloatArray, Mission, TransitTimes
 from ttvcompanion.inference.likelihood import (
     RESONANCES,
     TimingLikelihood,
@@ -86,6 +86,11 @@ EXTRA_FAP_POSSIBLE = 1e-3
 # Above this TTV signal-to-noise the search can miss the right two-planet orbit
 # (section 18), which the test cannot tell from another planet.
 STRONG_SIGNAL_SNR = 30.0
+# A mission gets its own error scale from this many transits on; with fewer, "noisy"
+# and "all late" cannot be told apart, so it shares the scale of all transits.
+MIN_MISSION_TRANSITS = 8
+# Kepler and TESS clocks and light-curve fits agree to seconds or a few minutes.
+LARGE_OFFSET_MINUTES = 10.0
 SEGMENT_GAP_PERIODS = 10.0  # a gap this long (in periods) separates observing campaigns
 
 
@@ -143,21 +148,48 @@ def robust_jitter(resid_days: FloatArray, sigma_days: FloatArray) -> float:
     return 0.5 * (lo + hi)
 
 
+def mission_jitter(
+    resid_days: FloatArray, sigma_days: FloatArray, missions: Sequence[Mission] = ()
+) -> FloatArray:
+    """`robust_jitter` [d] of every transit, fitted per mission where there are enough.
+
+    A mission's scatter is measured around its own median residual, so a block that
+    is late as a whole does not pass for a noisy one. Missions with fewer than
+    `MIN_MISSION_TRANSITS` transits use the value of all transits together.
+    """
+    out: FloatArray = np.full(len(resid_days), robust_jitter(resid_days, sigma_days))
+    if len(set(missions)) < 2:
+        return out
+    for m in set(missions):
+        sel = np.array([x is m for x in missions])
+        if sel.sum() >= MIN_MISSION_TRANSITS:
+            r = resid_days[sel]
+            out[sel] = robust_jitter(r - np.median(r), sigma_days[sel])
+    return out
+
+
 def unmodelled_signal(
-    times: FloatArray, resid_days: FloatArray, sigma_days: FloatArray, period: float
+    times: FloatArray,
+    resid_days: FloatArray,
+    sigma_days: FloatArray,
+    period: float,
+    missions: Sequence[Mission] = (),
 ) -> tuple[float, float]:
-    """Extra error [d] the residuals ask for, and the false-alarm probability of the
+    """Typical extra error [d] the residuals ask for, and the false-alarm probability of the
     structure left once every error bar is inflated by it.
 
-    The inflation is `robust_jitter`, set by the typical transit. Inflating the
+    The inflation is set by the typical transit, separately for each mission
+    (`mission_jitter`); the value returned is the median one. Inflating the
     errors removes white excess (optimistic error bars) but not structure in
     time, so a small probability points to something the two-planet model
     misses, such as another planet. Two tests, combined: the strongest periodic
     signal (Lomb-Scargle) and clustering of residuals in time (`clustered_fap`).
     """
-    s = robust_jitter(resid_days, sigma_days)
+    s = mission_jitter(resid_days, sigma_days, missions)
     z = resid_days / np.sqrt(sigma_days**2 + s**2)
-    return s, combined_fap(residual_fap(times, z, period), clustered_fap(times, z, period))
+    return float(np.median(s)), combined_fap(
+        residual_fap(times, z, period), clustered_fap(times, z, period)
+    )
 
 
 def judge_extra_planet(
@@ -178,6 +210,83 @@ def judge_extra_planet(
 def combined_fap(*faps: float) -> float:
     """Chance that at least one of several independent tests is this extreme by chance."""
     return float(1.0 - (1.0 - min(faps)) ** len(faps))
+
+
+@dataclass(frozen=True, slots=True)
+class OffsetTest:
+    """The extra-planet test repeated with a free timing offset for each mission."""
+
+    level: ExtraPlanet
+    fap: float
+    # planet -> mission -> fitted offset [min]; positive = that mission's transits are late
+    offsets_minutes: dict[str, dict[str, float]]
+
+    @property
+    def largest_minutes(self) -> float:
+        return max((abs(v) for d in self.offsets_minutes.values() for v in d.values()), default=0.0)
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "extra_planet": self.level.value,
+            "extra_planet_fap": self.fap,
+            "offsets_minutes": {
+                p: {m: round(v, 3) for m, v in d.items()} for p, d in self.offsets_minutes.items()
+            },
+        }
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any] | None) -> OffsetTest | None:
+        if d is None:
+            return None
+        return cls(
+            ExtraPlanet(d["extra_planet"]), float(d["extra_planet_fap"]), d["offsets_minutes"]
+        )
+
+
+def extra_planet_fap(like: TimingLikelihood, theta: FloatArray) -> tuple[float, float]:
+    """`unmodelled_signal` of a fit: b's extra error [d] and the false-alarm probability.
+
+    With the companion's times, both planets' tests are combined.
+    """
+    r = (like.residuals(theta) * like.sigma_all)[: like.n_time]
+    sig, n_b = like.quoted_sigma_all, len(like.transits)
+    t, c = like.transits, like.companion
+    s, fap = unmodelled_signal(
+        t.times_bjd, r[:n_b], sig[:n_b], like.ephemeris.period_days, t.missions
+    )
+    if c is None or like.companion_ephemeris is None:
+        return s, fap
+    _, fap_c = unmodelled_signal(
+        c.times_bjd, r[n_b:], sig[n_b:], like.companion_ephemeris.period_days, c.missions
+    )
+    return s, combined_fap(fap, fap_c)
+
+
+def offset_test(
+    like: TimingLikelihood, starts: Sequence[FloatArray], bounds: PriorBounds, workers: int = 1
+) -> OffsetTest | None:
+    """Would a constant timing offset between missions explain the warning instead?
+
+    Refits the orbit from `starts` with the offsets free (each planet has its own)
+    and repeats the test. None when b was observed by a single mission.
+    """
+    if len(set(like.transits.missions)) < 2:
+        return None
+    free = like.with_mission_offsets()
+    if workers > 1 and len(starts) > 1:
+        with ProcessPoolExecutor(max_workers=min(workers, len(starts))) as pool:
+            futures = [pool.submit(refine, free, th, bounds.low, bounds.high) for th in starts]
+            fits = [f.result() for f in futures]
+    else:
+        fits = [refine(free, th, bounds.low, bounds.high) for th in starts]
+    theta, chi2 = min(fits, key=lambda f: f[1])
+    if not np.isfinite(chi2):
+        return None
+    _, fap = extra_planet_fap(free, theta)
+    offsets = {
+        p: {m: v * 1440.0 for m, v in d.items()} for p, d in free.mission_offsets(theta).items()
+    }
+    return OffsetTest(judge_extra_planet(fap), fap, offsets)
 
 
 class FamilyStatus(StrEnum):
@@ -215,6 +324,7 @@ class CheckResult:
     extra_planet_fap: float | None = None  # see `unmodelled_signal`
     extra_jitter_minutes: float = 0.0  # error inflation used for that test
     ttv_snr: float | None = None  # sqrt(chi2) of the data against a straight-line ephemeris
+    offset_test: OffsetTest | None = None  # only when the warning fired on 2+ missions
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> CheckResult:
@@ -254,6 +364,7 @@ class CheckResult:
             extra_planet_fap=d.get("extra_planet_fap"),
             extra_jitter_minutes=float(d.get("extra_jitter_minutes", 0.0)),
             ttv_snr=d.get("ttv_snr"),
+            offset_test=OffsetTest.from_dict(d.get("offset_test")),
         )
 
     def to_dict(self) -> dict[str, object]:
@@ -295,6 +406,8 @@ class CheckResult:
             out["extra_jitter_minutes"] = round(self.extra_jitter_minutes, 3)
         if self.ttv_snr is not None:
             out["ttv_snr"] = round(self.ttv_snr, 2)
+        if self.offset_test is not None:
+            out["offset_test"] = self.offset_test.to_dict()
         return out
 
 
@@ -414,13 +527,12 @@ def check_families(
     # the warning does not depend on the jitter option.
     plain_theta = best_fit[min(best_fit, key=lambda f: best_fit[f][1])][0]
     assert plain_theta is not None
-    n_b = len(like.transits)
-    ex_s, ex_fap = unmodelled_signal(
-        like.transits.times_bjd,
-        (like.residuals(plain_theta) * like.sigma_all)[:n_b],
-        like.quoted_sigma_all[:n_b],
-        like.ephemeris.period_days,
-    )
+    ex_s, ex_fap = extra_planet_fap(like, plain_theta)
+    offsets = None
+    if judge_extra_planet(ex_fap) is not ExtraPlanet.NONE:
+        # every family's best fit: an offset may change which family is best
+        begin = [th for th, c in best_fit.values() if th is not None and np.isfinite(c)]
+        offsets = offset_test(like, begin, bounds, workers)
     verdict, best, status, p, dof = judge(
         scores,
         len(like.transits),
@@ -463,6 +575,7 @@ def check_families(
         extra_planet_fap=ex_fap,
         extra_jitter_minutes=ex_s * 1440.0,
         ttv_snr=ttv_snr(like.transits),
+        offset_test=offsets,
     )
 
 
@@ -513,9 +626,12 @@ def _fap_text(fap: float | None) -> str:
 
 
 def extra_planet_reason(
-    level: ExtraPlanet, fap: float | None = None, snr: float | None = None
+    level: ExtraPlanet,
+    fap: float | None = None,
+    snr: float | None = None,
+    offsets: OffsetTest | None = None,
 ) -> str:
-    """Why the warning fired ("" when it did not).
+    """Why the warning fired ("" when it did not), and whether it survives `offset_test`.
 
     With a very strong signal (`snr` > `STRONG_SIGNAL_SNR`) the pattern can also
     mean that the search missed the right two-planet orbit, and the text says so.
@@ -534,7 +650,30 @@ def extra_planet_reason(
             f" With a signal this strong (S/N {snr:.0f}) the search may also have missed "
             "the right two-planet orbit."
         )
+    if offsets is not None:
+        reason += f" {_offset_text(level, offsets)}"
     return reason
+
+
+def _offset_text(level: ExtraPlanet, test: OffsetTest) -> str:
+    """Whether the warning depends on a timing offset between missions."""
+    shifts = "; ".join(
+        f"{Mission(m).label} {v:+.1f} min for planet {p}"
+        for p, d in test.offsets_minutes.items()
+        for m, v in d.items()
+    )
+    if test.level is level:
+        return f"It stays when each mission gets its own free timing offset (best fit: {shifts})."
+    effect = "removes" if test.level is ExtraPlanet.NONE else f"changes to '{test.level.value}'"
+    size = (
+        "That is far more than Kepler and TESS timing is known to differ, so an "
+        "instrument offset is an unlikely explanation."
+        if test.largest_minutes > LARGE_OFFSET_MINUTES
+        else "An offset this small could be instrumental, so do not rely on this warning alone."
+    )
+    if test.level is ExtraPlanet.NONE:
+        return f"A free timing offset between missions {effect} it ({shifts}). {size}"
+    return f"With a free timing offset between missions it {effect} ({shifts}). {size}"
 
 
 def ttv_snr(transits: TransitTimes) -> float:
@@ -546,10 +685,13 @@ def ttv_snr(transits: TransitTimes) -> float:
 
 
 def extra_planet_note(
-    level: ExtraPlanet, fap: float | None = None, snr: float | None = None
+    level: ExtraPlanet,
+    fap: float | None = None,
+    snr: float | None = None,
+    offsets: OffsetTest | None = None,
 ) -> str:
     """Plain-language warning for `ExtraPlanet` ("" when there is nothing to say)."""
-    reason = extra_planet_reason(level, fap, snr)
+    reason = extra_planet_reason(level, fap, snr, offsets)
     if level is ExtraPlanet.LIKELY:
         return (
             f"Another planet is likely. {reason} This system may have a planet that "
@@ -562,7 +704,7 @@ def extra_planet_note(
 
 def explain(res: CheckResult) -> str:
     """Plain-language summary: the verdict, then the extra-planet warning if any."""
-    note = extra_planet_note(res.extra_planet, res.extra_planet_fap, res.ttv_snr)
+    note = extra_planet_note(res.extra_planet, res.extra_planet_fap, res.ttv_snr, res.offset_test)
     return explain_verdict(res) + (f" {note}" if note else "")
 
 
@@ -619,9 +761,10 @@ class JointFit:
     jitter_minutes: float = 0.0
     extra_planet: ExtraPlanet = ExtraPlanet.NONE  # see CheckResult
     extra_planet_fap: float | None = None  # both planets' tests combined
+    offset_test: OffsetTest | None = None  # see CheckResult
 
     def to_dict(self) -> dict[str, object]:
-        return {
+        out: dict[str, object] = {
             "extra_planet": self.extra_planet.value,
             "extra_planet_fap": self.extra_planet_fap,
             "fits": self.fits,
@@ -635,6 +778,9 @@ class JointFit:
             "jitter_minutes": round(self.jitter_minutes, 3),
             "theta": {n: float(v) for n, v in zip(self.names, self.theta, strict=True)},
         }
+        if self.offset_test is not None:
+            out["offset_test"] = self.offset_test.to_dict()
+        return out
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> JointFit:
@@ -655,6 +801,7 @@ class JointFit:
             # reports made before the extra-planet test have no warning
             extra_planet=ExtraPlanet(d.get("extra_planet", ExtraPlanet.NONE.value)),
             extra_planet_fap=d.get("extra_planet_fap"),
+            offset_test=OffsetTest.from_dict(d.get("offset_test")),
         )
 
 
@@ -740,18 +887,11 @@ def joint_fit(
         )
     else:
         p = float(chi2_dist.sf(chi2, dof))
-    r_days = like.residuals(plain_theta) * like.sigma_all
-    sig = like.quoted_sigma_all
-    _, fap_b = unmodelled_signal(
-        like.transits.times_bjd, r_days[:n_b], sig[:n_b], like.ephemeris.period_days
-    )
-    _, fap_c = unmodelled_signal(
-        like.companion.times_bjd,
-        r_days[n_b : n_b + n_c],
-        sig[n_b:],
-        like.companion_ephemeris.period_days,
-    )
-    ex_fap = combined_fap(fap_b, fap_c)
+    _, ex_fap = extra_planet_fap(like, plain_theta)
+    offsets = None
+    if judge_extra_planet(ex_fap) is not ExtraPlanet.NONE:
+        good = sorted((f for f in fits if np.isfinite(f[1])), key=lambda f: f[1])
+        offsets = offset_test(like, [th for th, _ in good[:4]], bounds, workers)
     return JointFit(
         theta=theta,
         names=names,
@@ -766,6 +906,7 @@ def joint_fit(
         jitter_minutes=jit * 1440.0,
         extra_planet=judge_extra_planet(ex_fap),
         extra_planet_fap=ex_fap,
+        offset_test=offsets,
     )
 
 

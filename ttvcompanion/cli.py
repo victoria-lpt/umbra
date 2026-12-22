@@ -15,7 +15,7 @@ from ttvcompanion.config import default_config_path, load_config
 if TYPE_CHECKING:
     from ttvcompanion.config import ExperimentConfig
     from ttvcompanion.domain import FloatArray, TransitTimes
-    from ttvcompanion.inference.check import ExtraPlanet
+    from ttvcompanion.inference.check import CheckResult, JointFit
 
 app = typer.Typer(
     help="TTV Companion Finder: infer hidden exoplanets from transit timing variations."
@@ -420,18 +420,19 @@ def _physics_check(
             f"{res.residual_fap:.2g} (< 0.001 means a pattern the model misses)"
         )
     typer.echo(f"VERDICT: {explain_verdict(res)}")
-    _echo_extra_planet(res.extra_planet, res.extra_planet_fap, res.ttv_snr)
+    _echo_extra_planet(res)
     if report is not None:
         report.parent.mkdir(parents=True, exist_ok=True)
         report.write_text(json.dumps(res.to_dict(), indent=2) + "\n")
         typer.echo(f"saved physics check to {report}")
 
 
-def _echo_extra_planet(level: ExtraPlanet, fap: float | None, snr: float | None = None) -> None:
+def _echo_extra_planet(res: CheckResult | JointFit) -> None:
     """Print the extra-planet warning, if any, on its own line."""
     from ttvcompanion.inference.check import extra_planet_note
 
-    if note := extra_planet_note(level, fap, snr):
+    snr = getattr(res, "ttv_snr", None)  # family checks only
+    if note := extra_planet_note(res.extra_planet, res.extra_planet_fap, snr, res.offset_test):
         typer.echo(f"WARNING: {note}")
 
 
@@ -479,7 +480,7 @@ def _joint_check(
     what = "residuals' false-alarm probability" if jitter else "p-value"
     verdict = "fits" if res.fits else "poor fit"
     typer.echo(f"VERDICT: two-planet model {verdict} ({what} {res.p_value:.2g})")
-    _echo_extra_planet(res.extra_planet, res.extra_planet_fap)
+    _echo_extra_planet(res)
     if report is not None:
         report.parent.mkdir(parents=True, exist_ok=True)
         report.write_text(json.dumps(res.to_dict(), indent=2) + "\n")

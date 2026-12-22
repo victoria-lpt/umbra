@@ -25,6 +25,7 @@ No torch here: callers pass log q values computed elsewhere.
 from __future__ import annotations
 
 import copy
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Any
@@ -33,7 +34,13 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.optimize import least_squares
 
-from ttvcompanion.domain import FloatArray, LinearEphemeris, PlanetarySystem, TransitTimes
+from ttvcompanion.domain import (
+    FloatArray,
+    LinearEphemeris,
+    Mission,
+    PlanetarySystem,
+    TransitTimes,
+)
 from ttvcompanion.inference.predict import phase_at
 from ttvcompanion.simulation.duration import NonTransitingError, transit_duration_variations
 from ttvcompanion.simulation.nbody import TransitStates, TransitTimeSimulator, UnstableSystemError
@@ -51,14 +58,34 @@ RESONANCES: dict[str, float] = {"2:1": 2.0, "5:2": 2.5, "3:1": 3.0}
 
 
 def linear_marginal_residuals(
-    epochs: NDArray[np.int64], resid: FloatArray, sigma: FloatArray
+    epochs: NDArray[np.int64],
+    resid: FloatArray,
+    sigma: FloatArray,
+    offsets: FloatArray | None = None,
 ) -> FloatArray:
-    """Residuals / sigma after removing the best weighted line a + b * epoch."""
-    w = 1.0 / sigma**2
+    """Residuals / sigma after removing the best weighted line a + b * epoch.
+
+    `offsets` adds columns to the line, e.g. one free shift per mission
+    (`mission_columns`).
+    """
     design = np.column_stack([np.ones(len(epochs)), epochs.astype(np.float64)])
-    coef = np.linalg.solve(design.T @ (design * w[:, None]), design.T @ (w * resid))
-    out: FloatArray = (resid - design @ coef) / sigma
+    if offsets is not None:
+        design = np.column_stack([design, offsets])
+    out: FloatArray = (resid - design @ _weighted_coef(design, resid, sigma)) / sigma
     return out
+
+
+def _weighted_coef(design: FloatArray, y: FloatArray, sigma: FloatArray) -> FloatArray:
+    """Weighted least-squares coefficients of `y` on the columns of `design`."""
+    w = 1.0 / sigma**2
+    coef = np.linalg.solve(design.T @ (design * w[:, None]), design.T @ (w * y))
+    return np.asarray(coef, dtype=np.float64)
+
+
+def mission_columns(transits: TransitTimes, shifted: Sequence[Mission]) -> FloatArray:
+    """One 0/1 column per mission in `shifted`: 1 for the transits it observed."""
+    cols = [[float(m is s) for m in transits.missions] for s in shifted]
+    return np.array(cols, dtype=np.float64).reshape(len(shifted), len(transits)).T
 
 
 def linear_marginal_chi2(epochs: NDArray[np.int64], resid: FloatArray, sigma: FloatArray) -> float:
@@ -160,6 +187,10 @@ class TimingLikelihood:
     TDV residuals come after all timing residuals, so `refine`, `chi2_many`,
     MCMC and nested sampling see one longer residual vector. With the
     default `durations=False` everything is exactly as before.
+
+    `with_mission_offsets()` gives every mission but the one with the most
+    transits of b a free timing offset, separately for each planet. The offsets
+    are linear, so they are solved for exactly, like b's ephemeris.
     """
 
     def __init__(
@@ -198,6 +229,7 @@ class TimingLikelihood:
 
         # Durations (TDVs): which transits have one, and the fixed geometry.
         self.durations = durations
+        self.shifted: tuple[Mission, ...] = ()  # missions with a free offset
         self.tdv_jitter = float(tdv_jitter)
         self.radius_ratio = float(radius_ratio)
         self.radius_ratio_c = float(radius_ratio_c)
@@ -288,6 +320,57 @@ class TimingLikelihood:
         other.tdv_jitter = float(tdv_jitter)
         return other
 
+    def with_mission_offsets(self) -> TimingLikelihood:
+        """The same likelihood with a free timing offset for every mission but the main one.
+
+        Raises ValueError unless b was observed by more than one mission.
+        """
+        counts = Counter(self.transits.missions)
+        if len(counts) < 2:
+            raise ValueError("mission offsets need transits of b from two or more missions")
+        main = counts.most_common(1)[0][0]
+        other = copy.copy(self)
+        other.shifted = tuple(m for m in counts if m is not main)
+        return other
+
+    def _offsets_b(self) -> FloatArray | None:
+        return mission_columns(self.transits, self.shifted) if self.shifted else None
+
+    def _companion_residuals(self, resid: FloatArray, sigma: FloatArray) -> FloatArray:
+        """The companion's residuals / sigma, after its free mission offsets if any."""
+        c = self.companion
+        assert c is not None
+        seen = [m for m in self.shifted if m in c.missions]
+        if seen:
+            cols = mission_columns(c, seen)
+            resid = resid - cols @ _weighted_coef(cols, resid, sigma)
+        out: FloatArray = resid / sigma
+        return out
+
+    def mission_offsets(self, theta: FloatArray) -> dict[str, dict[str, float]]:
+        """Fitted offsets [d] as {"b": {"tess": ...}, "c": {...}}; positive = observed late."""
+        out: dict[str, dict[str, float]] = {"b": {}}
+        if not self.shifted:
+            return out
+        t = self.transits
+        system = self.matched_system(theta)
+        resid = t.times_bjd - self._times_at(system, 0, self.ephemeris, t)
+        cols = mission_columns(t, self.shifted)
+        design = np.column_stack([np.ones(len(t)), t.epochs.astype(np.float64), cols])
+        coef = _weighted_coef(design, resid, self.sigma)[2:]
+        out["b"] = {m.value: float(v) for m, v in zip(self.shifted, coef, strict=True)}
+        c = self.companion
+        if c is None or self.companion_ephemeris is None:
+            return out
+        out["c"] = {}
+        seen = [m for m in self.shifted if m in c.missions]
+        if seen:
+            resid_c = c.times_bjd - self._times_at(system, 1, self.companion_ephemeris, c)
+            sigma_c = np.sqrt(c.sigma_days**2 + self.jitter_days**2)
+            coef = _weighted_coef(mission_columns(c, seen), resid_c, sigma_c)
+            out["c"] = {m.value: float(v) for m, v in zip(seen, coef, strict=True)}
+        return out
+
     def neg2_log_like(self, theta: FloatArray) -> float:
         """-2 log L including the error-bar normalisation (inf if unstable).
 
@@ -360,12 +443,15 @@ class TimingLikelihood:
         w = 1.0 / self.sigma**2
         e_ref = np.ceil((self.t_ref - eph.t0_bjd) / eph.period_days)
         design = np.column_stack([np.ones(len(t)), t.epochs - e_ref])
+        offsets = self._offsets_b()
+        if offsets is not None:  # align with the main mission; the offsets absorb the rest
+            design = np.column_stack([design, offsets])
         normal = design.T @ (design * w[:, None])
         for _ in range(self.match_iterations):
             model = self._simulate(theta, phase, scale)
             if np.any(np.isnan(model)):
                 raise UnstableSystemError("simulated transits do not align with the data")
-            shift, slope = np.linalg.solve(normal, design.T @ (w * (t.times_bjd - model)))
+            shift, slope = np.linalg.solve(normal, design.T @ (w * (t.times_bjd - model)))[:2]
             # Model early (shift > 0) -> less orbital phase elapsed at t_ref.
             phase = (phase - 2 * np.pi * shift / eph.period_days) % (2 * np.pi)
             scale *= 1.0 + slope / eph.period_days
@@ -391,7 +477,8 @@ class TimingLikelihood:
         sb = self._states_at(system, 0, self.ephemeris, t)
         if np.any(np.isnan(sb.times)):
             raise UnstableSystemError("simulated transits do not align with the data")
-        parts = [linear_marginal_residuals(t.epochs, t.times_bjd - sb.times, self.sigma)]
+        resid_b = t.times_bjd - sb.times
+        parts = [linear_marginal_residuals(t.epochs, resid_b, self.sigma, self._offsets_b())]
         sc = None
         c = self.companion
         if c is not None and self.companion_ephemeris is not None:
@@ -399,7 +486,7 @@ class TimingLikelihood:
             if np.any(np.isnan(sc.times)):
                 raise UnstableSystemError("simulated companion transits do not align with the data")
             sigma_c = np.sqrt(c.sigma_days**2 + self.jitter_days**2)
-            parts.append((c.times_bjd - sc.times) / sigma_c)
+            parts.append(self._companion_residuals(c.times_bjd - sc.times, sigma_c))
         if self.n_tdv_b:
             assert t.tdv is not None and t.sigma_tdv is not None
             m = self.tdv_mask_b
@@ -442,7 +529,7 @@ class TimingLikelihood:
             return self._residuals_with_durations(theta)
         t = self.transits
         resid = t.times_bjd - self.model_times(theta)
-        rb = linear_marginal_residuals(t.epochs, resid, self.sigma)
+        rb = linear_marginal_residuals(t.epochs, resid, self.sigma, self._offsets_b())
         if self.companion is None or self.companion_ephemeris is None:
             return rb
         c = self.companion
@@ -450,7 +537,7 @@ class TimingLikelihood:
         if np.any(np.isnan(model_c)):
             raise UnstableSystemError("simulated companion transits do not align with the data")
         sigma_c = np.sqrt(c.sigma_days**2 + self.jitter_days**2)
-        return np.concatenate([rb, (c.times_bjd - model_c) / sigma_c])
+        return np.concatenate([rb, self._companion_residuals(c.times_bjd - model_c, sigma_c)])
 
     def chi2(self, theta: FloatArray) -> float:
         """chi2 after removing a linear ephemeris; inf if unstable or misaligned."""

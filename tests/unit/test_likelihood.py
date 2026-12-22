@@ -217,3 +217,45 @@ def test_refine_survives_unstable_steps_in_a_joint_fit() -> None:
     _, chi2 = refine(like, np.array([0.5, 0.5]), np.zeros(2), np.ones(2), max_evals=5)  # type: ignore[arg-type]
     assert chi2 == float("inf")
     assert like.calls > 1
+
+
+def test_mission_offsets_recover_an_injected_shift() -> None:
+    """A constant shift of one mission ruins the plain fit; free offsets find its size."""
+    pytest.importorskip("ttvfast")
+    from ttvcompanion.domain import Mission, TransitTimes
+    from ttvcompanion.simulation.nbody import TTVFastSimulator
+
+    cfg = load_config(ROOT / "configs" / "benchmarks.yaml")
+    names = CompanionPrior(cfg.prior).names
+    observer = ObservationModel(cfg.observation)
+    sim = TTVFastSimulator()
+    theta = np.array([np.log10(30), 2.06, 0.05, 1.0, 2.0, np.log10(70), 0.03, 0.5])
+    system = to_system(theta, np.array([43.0, 0.85]), phase_b=1.0)
+    rng = np.random.default_rng(8)
+
+    def observed(planet: int, shift_min: float) -> TransitTimes:
+        t = sim.transit_times(system, observer.span_days, planet=planet)
+        late = np.arange(len(t)) >= 0.7 * len(t)
+        sig = np.full(len(t), 1.0 / 1440)
+        return TransitTimes(
+            epochs=np.arange(len(t)),
+            times_bjd=t + observer.t_start + rng.normal(0, sig) + late * shift_min / 1440,
+            sigma_days=sig,
+            missions=tuple(Mission.TESS if x else Mission.KEPLER for x in late),
+        )
+
+    t_b, t_c = observed(0, 20.0), observed(1, -15.0)
+    full = np.append(theta, 43.0 / fit_linear_ephemeris(t_b).period_days - 1.0)
+    like = TimingLikelihood(t_b, names, 0.85, observer.t_start, sim, companion=t_c)
+    free = like.with_mission_offsets()
+    n = like.n_time
+    assert like.chi2(full) > 5 * n
+    assert abs(free.chi2(full) - n) < 4 * np.sqrt(2 * n)
+    offsets = free.mission_offsets(full)
+    assert offsets["b"]["tess"] * 1440 == pytest.approx(20.0, abs=2.0)
+    assert offsets["c"]["tess"] * 1440 == pytest.approx(-15.0, abs=2.0)
+    assert like.mission_offsets(full) == {"b": {}}  # the original is untouched
+
+    one = TransitTimes(t_b.epochs, t_b.times_bjd, t_b.sigma_days)
+    with pytest.raises(ValueError, match="two or more missions"):
+        TimingLikelihood(one, names, 0.85, observer.t_start, sim).with_mission_offsets()
