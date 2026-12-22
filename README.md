@@ -86,7 +86,7 @@ Tests and limitations: [validation](https://victoria-lpt.github.io/umbra/validat
 - Documentation: [victoria-lpt.github.io/umbra](https://victoria-lpt.github.io/umbra/)
 - Demo: [Hugging Face Space](https://huggingface.co/spaces/victoria-lpt/ttv-companion-finder)
 - Article: [Hugging Science blog](https://huggingface.co/blog/hugging-science/ttv-companion-finder)
-- Software DOI (v0.2.0): [10.5281/zenodo.25058541](https://doi.org/10.5281/zenodo.25058541)
+- Software DOI (v0.3.0): [10.5281/zenodo.25524805](https://doi.org/10.5281/zenodo.25524805)
 - Kepler-396 predictions DOI: [10.5281/zenodo.25021272](https://doi.org/10.5281/zenodo.25021272)
 
 ## Citing
