@@ -78,8 +78,8 @@ def linear_marginal_residuals(
 def _weighted_coef(design: FloatArray, y: FloatArray, sigma: FloatArray) -> FloatArray:
     """Weighted least-squares coefficients of `y` on the columns of `design`."""
     w = 1.0 / sigma**2
-    out: FloatArray = np.linalg.solve(design.T @ (design * w[:, None]), design.T @ (w * y))
-    return out
+    coef = np.linalg.solve(design.T @ (design * w[:, None]), design.T @ (w * y))
+    return np.asarray(coef, dtype=np.float64)
 
 
 def mission_columns(transits: TransitTimes, shifted: Sequence[Mission]) -> FloatArray:
